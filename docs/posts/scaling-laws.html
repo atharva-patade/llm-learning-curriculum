@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Pretraining: what scaling laws actually tell you — LLM Notes</title>
+<title>Pretraining: what scaling laws actually tell you | LLM Notes</title>
 <meta name="description" content="Loss falls predictably. Everything else is a budgeting decision." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -29,14 +29,14 @@
     <p class="essay-byline">By Atharva Patade · 2 min read</p>
   </header>
   <article class="essay-body">
-    <p><span class="dropcap">S</span>caling laws say loss decreases smoothly as a power law in parameters, data, and compute. That predictability is the point: you can estimate before you train. Chinchilla refined the recipe — for a fixed compute budget, scale parameters and tokens together, roughly twenty tokens per parameter ($D \approx 20N$).</p>
+    <p><span class="dropcap">S</span>caling laws say loss decreases smoothly as a power law in parameters, data, and compute. That predictability is the point: you can estimate before you train. Chinchilla refined the recipe: for a fixed compute budget, scale parameters and tokens together, roughly twenty tokens per parameter ($D \approx 20N$).</p>
     <p>Modern models deliberately break that ratio. They train far beyond compute-optimal because inference is paid forever while training is paid once; a smaller model that has seen more tokens is cheaper to serve. Recent work folds precision into the laws too: aggressively over-trained models are harder to quantize without damage.</p>
     <p>Scaling laws are a budgeting tool, not a promise of capability. They predict how much loss will drop, not whether the model will follow instructions, reason, or use tools.</p>
     <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Scaling laws tell you where compute is best spent; they say nothing about post-training capabilities.</blockquote>
     <p class="reference"><span class="ref-label">Reference</span> <a href="https://arxiv.org/abs/2203.15556" target="_blank" rel="noopener">Chinchilla (2022)</a></p>
     <p class="filed">Filed under scaling-laws · chinchilla</p>
   </article>
-  <nav class="post-nav"><a class="nav-prev" href="tokenization.html"><span class="nav-dir">← Previous</span><span class="nav-title">Tokenization is a leaky abstraction</span></a><a class="nav-next" href="what-pretraining-buys.html"><span class="nav-dir">Next →</span><span class="nav-title">What pretraining buys — and what it doesn't</span></a></nav>
+  <nav class="post-nav"><a class="nav-prev" href="tokenization.html"><span class="nav-dir">← Previous</span><span class="nav-title">Tokenization is a leaky abstraction</span></a><a class="nav-next" href="what-pretraining-buys.html"><span class="nav-dir">Next →</span><span class="nav-title">What pretraining buys, and what it doesn't</span></a></nav>
   <p class="back-line"><a href="../index.html">← All essays</a></p>
 </main>
 <footer class="colophon">

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Mixture of Experts: capacity without compute — LLM Notes</title>
+<title>Mixture of Experts: capacity without compute | LLM Notes</title>
 <meta name="description" content="More parameters, same electrons per token." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -63,7 +63,7 @@
 </figure>
     <p>DeepSeek-V3 is the classic illustration: 671B parameters in total, roughly 37B active for any token ($\approx 5.5\%$). Most of the model sits unused at any given moment, storing knowledge the router can pull when it is relevant.</p>
     <p>The difficulty is routing. If one expert wins too often it collapses and the rest never train, which is why load-balancing losses are standard. Shared experts that run for every token, and fine-grained experts that specialize more narrowly, tend to improve quality. MoE is a bet that sparse access to a large parameter store beats dense access to a smaller one.</p>
-    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>MoE decouples knowledge capacity from inference cost — if the router learns to balance load.</blockquote>
+    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>MoE decouples knowledge capacity from inference cost, if the router learns to balance load.</blockquote>
     <p class="reference"><span class="ref-label">Reference</span> <a href="https://arxiv.org/abs/2401.06066" target="_blank" rel="noopener">DeepSeekMoE (2024)</a></p>
     <p class="filed">Filed under moe · routing</p>
   </article>

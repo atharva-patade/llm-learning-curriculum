@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Alignment in one arc: RLHF → DPO → RLVR — LLM Notes</title>
+<title>Alignment in one arc: RLHF → DPO → RLVR | LLM Notes</title>
 <meta name="description" content="Three eras, each removing a bottleneck from the last." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -29,7 +29,7 @@
     <p class="essay-byline">By Atharva Patade · 3 min read</p>
   </header>
   <article class="essay-body">
-    <p><span class="dropcap">R</span>LHF trains a reward model on human preference comparisons, then optimizes the policy with PPO against that model plus a KL penalty to stay near the starting point. It works, and it is how the first ChatGPT was aligned — but it keeps a reward model and a value model around, and PPO is finicky.</p>
+    <p><span class="dropcap">R</span>LHF trains a reward model on human preference comparisons, then optimizes the policy with PPO against that model plus a KL penalty to stay near the starting point. It works, and it is how the first ChatGPT was aligned, but it keeps a reward model and a value model around, and PPO is finicky.</p>
     <p>DPO removes the reward model. It reparameterizes the reward in terms of the policy's own log-probabilities and optimizes a binary loss directly on chosen ($y_w$) and rejected ($y_l$) pairs. Simpler, more stable, and now the standard way to do preference tuning.</p>
 <figure class="essay-figure">
   <div class="figure-frame"><svg viewBox="0 0 660 250" role="img" aria-label="RLHF, DPO, and RLVR">
@@ -66,8 +66,8 @@
 </svg></div>
   <figcaption><span class="fig-caption">Three post-training setups: a reward model plus PPO (RLHF), a direct preference loss on pairs (DPO), and a deterministic verifier as reward (RLVR).</span><span class="fig-credit">Original diagram, adapted from Ouyang et al. (2022), Rafailov et al. (2023), and DeepSeek-AI, “DeepSeek-R1” (2025).</span></figcaption>
 </figure>
-    <p>RLVR changes the reward itself: instead of human preferences, it uses deterministic checkers — a math verifier, a code compiler, unit tests. That made post-training scale with compute, because labels are free. DeepSeek-R1 showed reasoning emerges from pure RLVR with GRPO.</p>
-    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Preference data for style and safety; verifiable rewards for reasoning — different problems, different tools.</blockquote>
+    <p>RLVR changes the reward itself: instead of human preferences, it uses deterministic checkers: a math verifier, a code compiler, unit tests. That made post-training scale with compute, because labels are free. DeepSeek-R1 showed reasoning emerges from pure RLVR with GRPO.</p>
+    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Preference data for style and safety; verifiable rewards for reasoning: different problems, different tools.</blockquote>
     <p class="reference"><span class="ref-label">Reference</span> <a href="https://arxiv.org/abs/2501.12948" target="_blank" rel="noopener">DeepSeek-R1 (2025)</a></p>
     <p class="filed">Filed under rlhf · dpo · rlvr</p>
   </article>

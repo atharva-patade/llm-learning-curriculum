@@ -4,18 +4,19 @@
 
 **Live:** https://atharva-patade.github.io/llm-learning-curriculum/
 
-A small, light-themed editorial publication: 25 short original essays covering the LLM stack, from the attention matrix to the agent harness. Not a study site — no progress bars, no modules, no link dumps.
+A small, light-themed editorial publication: 25 short original essays covering the LLM stack, from the attention matrix to the agent harness. Not a study site: no progress bars, no modules, no link dumps.
 
 ## Design
 
 See [DESIGN.md](./DESIGN.md) for the design philosophy, palette, and type scale.
 
-- **Paper, not panels** — warm off-white `#fbfaf7`, ink `#1d1d1f`, hairline rules.
+- **Paper, not panels**: warm off-white `#fbfaf7`, ink `#1d1d1f`, hairline rules.
 - **Newsreader** (serif) for headlines and body, **Inter** for eyebrows, dates, and navigation.
 - Single 668px reading column, 19.5px body, 1.68 line-height.
 - Editorial anatomy: masthead, featured essay, dated archive, drop cap, pull-quote takeaway, prev/next.
-- **Original credited figures** — hand-drawn SVG diagrams (`scripts/figures.py`) with a small italic *"Original diagram, adapted from …"* credit in the caption.
-- **LaTeX math** — inline `$...$` and display `$$...$$` rendered with KaTeX.
+- **Original credited figures**: hand-drawn SVG diagrams (`scripts/figures.py`) with a small italic *"Original diagram, adapted from ..."* credit in the caption.
+- **LaTeX math**: inline `$...$` and display `$$...$$` rendered with KaTeX.
+- **Content review gate**: `python scripts/check_content.py` fails on em dashes, missing citations, or figure credits (rules in [DESIGN.md](./DESIGN.md)).
 
 ## Structure
 

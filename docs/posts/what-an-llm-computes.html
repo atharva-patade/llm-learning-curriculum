@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>What an LLM actually computes — LLM Notes</title>
+<title>What an LLM actually computes | LLM Notes</title>
 <meta name="description" content="A language model isn't thinking in words. It's moving vectors." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -26,9 +26,9 @@
     <p class="essay-byline">By Atharva Patade · 2 min read</p>
   </header>
   <article class="essay-body">
-    <p><span class="dropcap">S</span>trip away the chat interface and an LLM is a function. Feed it a sequence of token IDs, and it returns a probability distribution over the next token. That is the whole contract. Everything else — conversation, code, tool use — is built by calling that function in a loop.</p>
+    <p><span class="dropcap">S</span>trip away the chat interface and an LLM is a function. Feed it a sequence of token IDs, and it returns a probability distribution over the next token. That is the whole contract. Everything else, from conversation to code to tool use, is built by calling that function in a loop.</p>
     <p>Inside, each token ID indexes a row in an embedding table, producing a vector. Transformer blocks then rewrite those vectors twice per layer: attention mixes information across positions, and the feed-forward network transforms each position on its own. A final linear layer projects to vocabulary logits, and softmax turns them into probabilities.</p>
-    <p>The key consequence is that the model has no memory between calls. Its only state is the tokens you hand it. If something matters — a rule, a file, a correction — it has to live in the prompt or in the weights. Context is the program.</p>
+    <p>The key consequence is that the model has no memory between calls. Its only state is the tokens you hand it. If something matters, whether a rule, a file, or a correction, it has to live in the prompt or in the weights. Context is the program.</p>
     <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>An LLM is a next-token predictor with no memory. Context is the only state you control.</blockquote>
     <p class="reference"><span class="ref-label">Reference</span> <a href="https://arxiv.org/abs/1706.03762" target="_blank" rel="noopener">Attention Is All You Need (2017)</a></p>
     <p class="filed">Filed under transformers · embeddings</p>

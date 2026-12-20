@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>LoRA, QLoRA, DoRA: adapting without copying — LLM Notes</title>
+<title>LoRA, QLoRA, DoRA: adapting without copying | LLM Notes</title>
 <meta name="description" content="Freeze the model. Learn a small delta." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -29,7 +29,7 @@
     <p class="essay-byline">By Atharva Patade · 2 min read</p>
   </header>
   <article class="essay-body">
-    <p><span class="dropcap">F</span>ull fine-tuning updates every weight, which needs memory proportional to the whole model plus optimizer state. LoRA freezes the original weight $W$ and learns a low-rank update $\Delta W = BA$ alongside it — often under one percent of parameters. The delta can be merged back for inference ($W + \Delta W$), so nothing gets slower.</p>
+    <p><span class="dropcap">F</span>ull fine-tuning updates every weight, which needs memory proportional to the whole model plus optimizer state. LoRA freezes the original weight $W$ and learns a low-rank update $\Delta W = BA$ alongside it, often under one percent of parameters. The delta can be merged back for inference ($W + \Delta W$), so nothing gets slower.</p>
 <figure class="essay-figure">
   <div class="figure-frame"><svg viewBox="0 0 660 200" role="img" aria-label="LoRA low-rank adaptation">
   <g class="f-stroke">

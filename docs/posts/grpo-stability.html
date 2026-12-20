@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>GRPO and the anatomy of a stable RL run — LLM Notes</title>
+<title>GRPO and the anatomy of a stable RL run | LLM Notes</title>
 <meta name="description" content="Most of reasoning RL is reward design and stability tricks." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -29,9 +29,9 @@
     <p class="essay-byline">By Atharva Patade · 2 min read</p>
   </header>
   <article class="essay-body">
-    <p><span class="dropcap">G</span>RPO generates a group of answers for each prompt and derives advantages from the group's own reward statistics, $A_i = (r_i - \bar r)/\sigma_r$ — no critic model needed. It is cheaper than PPO and became the workhorse after DeepSeek-R1.</p>
+    <p><span class="dropcap">G</span>RPO generates a group of answers for each prompt and derives advantages from the group's own reward statistics, $A_i = (r_i - \bar r)/\sigma_r$, with no critic model needed. It is cheaper than PPO and became the workhorse after DeepSeek-R1.</p>
     <p>Naive implementations destabilize quickly. Zero-variance groups contribute no gradient, length and standard-deviation normalization bias the objective, and a mis-tuned KL term lets the policy drift. Community fixes now standard reading: token-level loss, clipping higher, removing std and length normalization (Dr. GRPO), dynamic sampling, and careful KL handling (DAPO).</p>
-    <p>The reward only scores the final answer. Reasoning traces are learned implicitly, and format tags like <code>[think]</code> are just delimiters — they don't cause reasoning, they mark where it starts and ends.</p>
+    <p>The reward only scores the final answer. Reasoning traces are learned implicitly, and format tags like <code>[think]</code> are just delimiters: they don't cause reasoning, they mark where it starts and ends.</p>
     <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Reasoning RL is reward design plus stability engineering. Budget your time accordingly.</blockquote>
     <p class="reference"><span class="ref-label">Reference</span> <a href="https://arxiv.org/abs/2503.14476" target="_blank" rel="noopener">DAPO (2025)</a></p>
     <p class="filed">Filed under grpo · dapo · rlvr</p>

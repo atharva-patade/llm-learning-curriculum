@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Supervised fine-tuning is mostly data engineering — LLM Notes</title>
-<meta name="description" content="The same loss as pretraining — with prompt tokens masked." />
+<title>Supervised fine-tuning is mostly data engineering | LLM Notes</title>
+<meta name="description" content="The same loss as pretraining, with prompt tokens masked." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
@@ -22,7 +22,7 @@
   <header class="essay-header">
     <p class="eyebrow"><a href="../topics.html#training">Training</a> · 5 December 2026</p>
     <h1 class="essay-title">Supervised fine-tuning is mostly data engineering</h1>
-    <p class="essay-standfirst">The same loss as pretraining — with prompt tokens masked.</p>
+    <p class="essay-standfirst">The same loss as pretraining, with prompt tokens masked.</p>
     <p class="essay-byline">By Atharva Patade · 2 min read</p>
   </header>
   <article class="essay-body">
@@ -30,10 +30,10 @@
     <p>Most SFT failures are data failures: inconsistent templates, truncated answers, leaked reasoning in the prompt, near-duplicate examples, or low diversity. A model trained on sloppy formatting learns sloppy formatting.</p>
     <p>Packing short examples, filtering by length, and validating that every response ends cleanly matter more than tweaking learning rates. A small, clean, well-formatted set routinely beats a large noisy one.</p>
     <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>A small, clean, consistently formatted SFT set beats a big sloppy one.</blockquote>
-    
+    <p class="reference"><span class="ref-label">Reference</span> <a href="https://arxiv.org/abs/2305.11206" target="_blank" rel="noopener">LIMA: Less Is More for Alignment (Zhou et al., 2023)</a></p>
     <p class="filed">Filed under sft · chat-template</p>
   </article>
-  <nav class="post-nav"><a class="nav-prev" href="what-pretraining-buys.html"><span class="nav-dir">← Previous</span><span class="nav-title">What pretraining buys — and what it doesn't</span></a><a class="nav-next" href="lora-qlora-dora.html"><span class="nav-dir">Next →</span><span class="nav-title">LoRA, QLoRA, DoRA: adapting without copying</span></a></nav>
+  <nav class="post-nav"><a class="nav-prev" href="what-pretraining-buys.html"><span class="nav-dir">← Previous</span><span class="nav-title">What pretraining buys, and what it doesn't</span></a><a class="nav-next" href="lora-qlora-dora.html"><span class="nav-dir">Next →</span><span class="nav-title">LoRA, QLoRA, DoRA: adapting without copying</span></a></nav>
   <p class="back-line"><a href="../index.html">← All essays</a></p>
 </main>
 <footer class="colophon">

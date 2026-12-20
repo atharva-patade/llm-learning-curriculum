@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>What pretraining buys — and what it doesn't — LLM Notes</title>
+<title>What pretraining buys, and what it doesn't | LLM Notes</title>
 <meta name="description" content="Knowledge comes from pretraining. Usefulness comes later." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -21,16 +21,16 @@
 <main class="page essay">
   <header class="essay-header">
     <p class="eyebrow"><a href="../topics.html#training">Training</a> · 4 December 2026</p>
-    <h1 class="essay-title">What pretraining buys — and what it doesn't</h1>
+    <h1 class="essay-title">What pretraining buys, and what it doesn't</h1>
     <p class="essay-standfirst">Knowledge comes from pretraining. Usefulness comes later.</p>
     <p class="essay-byline">By Atharva Patade · 2 min read</p>
   </header>
   <article class="essay-body">
     <p><span class="dropcap">N</span>ext-token prediction over huge corpora teaches a model syntax, facts, and a rough model of the world. It also teaches it to imitate whatever text dominates the data. That is an enormous amount of latent capability.</p>
-    <p>What pretraining does *not* teach is instruction-following, a consistent chat format, tool use, or the habit of checking its own work. Those come from post-training — supervised fine-tuning, preference optimization, and reinforcement learning.</p>
+    <p>What pretraining does *not* teach is instruction-following, a consistent chat format, tool use, or the habit of checking its own work. Those come from post-training: supervised fine-tuning, preference optimization, and reinforcement learning.</p>
     <p>Within pretraining, data work often beats architecture work. Filtering, deduplication, and the mix of web, code, and math change outcomes more than swapping RMSNorm for LayerNorm. Data cards matter as much as model cards.</p>
     <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Pretraining gives the model knowledge and fluency. Everything that makes it useful is post-training.</blockquote>
-    
+    <p class="reference"><span class="ref-label">Reference</span> <a href="https://arxiv.org/abs/2407.21783" target="_blank" rel="noopener">The Llama 3 Herd of Models (Meta AI, 2024)</a></p>
     <p class="filed">Filed under pretraining · data</p>
   </article>
   <nav class="post-nav"><a class="nav-prev" href="scaling-laws.html"><span class="nav-dir">← Previous</span><span class="nav-title">Pretraining: what scaling laws actually tell you</span></a><a class="nav-next" href="sft-is-data.html"><span class="nav-dir">Next →</span><span class="nav-title">Supervised fine-tuning is mostly data engineering</span></a></nav>

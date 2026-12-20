@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Why attention is quadratic — and why that's not the real problem — LLM Notes</title>
+<title>Why attention is quadratic, and why that's not the real problem | LLM Notes</title>
 <meta name="description" content="N tokens means N² scores. But bandwidth, not FLOPs, is what hurts." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -21,14 +21,14 @@
 <main class="page essay">
   <header class="essay-header">
     <p class="eyebrow"><a href="../topics.html#foundations">Foundations</a> · 25 November 2026</p>
-    <h1 class="essay-title">Why attention is quadratic — and why that's not the real problem</h1>
+    <h1 class="essay-title">Why attention is quadratic, and why that's not the real problem</h1>
     <p class="essay-standfirst">N tokens means N² scores. But bandwidth, not FLOPs, is what hurts.</p>
     <p class="essay-byline">By Atharva Patade · 2 min read</p>
   </header>
   <article class="essay-body">
     <p><span class="dropcap">W</span>ith N tokens, every token compares against every other token, producing an N×N score matrix. Double the context and attention compute quadruples. That is the textbook objection to transformers.</p>
     <p>In training it is rarely the bottleneck. Attention is memory-bound: writing that N×N matrix to GPU memory and reading it back dominates. FlashAttention made exact attention much faster by tiling the computation so the full matrix never lands in slow memory.</p>
-    <p>At inference the story shifts again. The cost of long context is not the dot products — it is the <strong>KV cache</strong> you must keep for every token at every layer. Nearly every modern attention variant exists to shrink that cache rather than to fix the N² math.</p>
+    <p>At inference the story shifts again. The cost of long context is not the dot products; it is the <strong>KV cache</strong> you must keep for every token at every layer. Nearly every modern attention variant exists to shrink that cache rather than to fix the N² math.</p>
     <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>N² is real, but in practice memory traffic and KV-cache size are what make long context expensive.</blockquote>
     <p class="reference"><span class="ref-label">Reference</span> <a href="https://arxiv.org/abs/2205.14135" target="_blank" rel="noopener">FlashAttention (2022)</a></p>
     <p class="filed">Filed under attention · flash-attention</p>

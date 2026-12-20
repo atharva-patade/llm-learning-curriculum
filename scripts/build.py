@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build LLM Notes — a light, editorial-style static publication from data/posts.json."""
+"""Build LLM Notes: a light, editorial-style static publication from data/posts.json."""
 from __future__ import annotations
 
 import json
@@ -157,7 +157,7 @@ def write_notes(data: dict) -> None:
         for p in posts:
             lines.append(f"### {p['number']}. {p['title']}")
             lines.append("")
-            lines.append(f"*{fmt_date(p.get('date', ''))} — {p['hook']}*")
+            lines.append(f"*{fmt_date(p.get('date', ''))} · {p['hook']}*")
             lines.append("")
             for para in p["body"]:
                 lines.append(para)
@@ -211,7 +211,7 @@ def build_index(data: dict, featured: dict, rest: list[dict]) -> str:
   <p class="topics-line">Browse by topic: {topics_html}</p>
 </main>
 {footer('', author, updated)}"""
-    return page("LLM Notes — essays on how language models work", body, "",
+    return page("LLM Notes: essays on how language models work", body, "",
                 "Short original essays on large language models: attention, architecture, training, reasoning, inference, and agents.")
 
 
@@ -266,7 +266,7 @@ def build_post(data: dict, p: dict, prev: dict | None, nxt: dict | None, katex: 
   <p class="back-line"><a href="../index.html">← All essays</a></p>
 </main>
 {footer('../', author, data['meta']['updated'])}"""
-    return page(f"{p['title']} — {data['meta']['title']}", body, "../", p["hook"], katex=katex)
+    return page(f"{p['title']} | {data['meta']['title']}", body, "../", p["hook"], katex=katex)
 
 
 def build_topics(data: dict) -> str:
@@ -294,7 +294,7 @@ def build_topics(data: dict) -> str:
   {''.join(sections)}
 </main>
 {footer('', author, data['meta']['updated'])}"""
-    return page(f"Topics — {data['meta']['title']}", body, "", "All essay topics.")
+    return page(f"Topics | {data['meta']['title']}", body, "", "All essay topics.")
 
 
 def build_about(data: dict) -> str:
@@ -305,21 +305,21 @@ def build_about(data: dict) -> str:
     <h1 class="page-title">About</h1>
   </section>
   <article class="essay-body about-body">
-    <p><span class="dropcap">L</span>LM Notes is a small publication by {esc(author)}. It collects short, self-contained essays about how large language models work — from the attention matrix to the agent harness — written for engineers who want the idea without the noise.</p>
+    <p><span class="dropcap">L</span>LM Notes is a small publication by {esc(author)}. It collects short, self-contained essays about how large language models work, from the attention matrix to the agent harness, written for engineers who want the idea without the noise.</p>
     <p>Each piece is an original note: a few paragraphs, one thing to remember, and at most a single reference to read next. No link lists, no course scaffolding, no progress bars.</p>
     <p>If something here saves you a detour, that is the point.</p>
   </article>
   <p class="back-line"><a href="index.html">← All essays</a></p>
 </main>
 {footer('', author, data['meta']['updated'])}"""
-    return page(f"About — {data['meta']['title']}", body, "", "About LLM Notes.")
+    return page(f"About | {data['meta']['title']}", body, "", "About LLM Notes.")
 
 
 INDEX_HTML_PLACEHOLDER = ""
 
 
 STYLE_CSS = r"""/* ==========================================================================
-   LLM Notes — light editorial theme
+   LLM Notes: light editorial theme
    Paper, ink, hairlines. Serif for reading, grotesque for structure.
    ========================================================================== */
 

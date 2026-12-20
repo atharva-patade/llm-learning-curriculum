@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Position: why RoPE won — LLM Notes</title>
+<title>Position: why RoPE won | LLM Notes</title>
 <meta name="description" content="Attention is order-blind. Something has to tell it who came first." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -29,7 +29,7 @@
     <p class="essay-byline">By Atharva Patade · 2 min read</p>
   </header>
   <article class="essay-body">
-    <p><span class="dropcap">S</span>elf-attention treats its input as a bag of tokens — swap two words and the scores are unchanged. Early models fixed this with position vectors: GPT-2 learned one per index, the original transformer used fixed sine and cosine waves. Both tie position to absolute index and extrapolate poorly beyond the trained length.</p>
+    <p><span class="dropcap">S</span>elf-attention treats its input as a bag of tokens: swap two words and the scores are unchanged. Early models fixed this with position vectors: GPT-2 learned one per index, the original transformer used fixed sine and cosine waves. Both tie position to absolute index and extrapolate poorly beyond the trained length.</p>
     <p>RoPE rotates each query and key in 2D subspaces by an angle proportional to its position, $\theta_i = m/\text{base}^{2i/d}$. After rotation, the dot product depends only on the *relative* distance between two tokens: $q_m^\top k_n = f(m-n)$. It adds no parameters, behaves well at longer lengths, and can be extended with frequency scaling tricks like YaRN.</p>
 <figure class="essay-figure">
   <div class="figure-frame"><svg viewBox="0 0 660 230" role="img" aria-label="Rotary position embedding">
@@ -49,7 +49,7 @@
   <figcaption><span class="fig-caption">RoPE rotates each query and key by an angle proportional to its position, so their dot product depends only on the relative offset.</span><span class="fig-credit">Original diagram, adapted from Su et al., “RoFormer” (2021).</span></figcaption>
 </figure>
     <p>Newer hybrids sometimes remove explicit position from global layers entirely (NoPE), letting the causal mask carry implicit order. The trend is clear: relative, cheap, and flexible beats fixed and absolute.</p>
-    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>RoPE won because relative position is cheap, parameter-free, and extensible — and it fits every modern attention variant.</blockquote>
+    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>RoPE won because relative position is cheap, parameter-free, and extensible, and it fits every modern attention variant.</blockquote>
     <p class="reference"><span class="ref-label">Reference</span> <a href="https://arxiv.org/abs/2104.09864" target="_blank" rel="noopener">RoFormer (RoPE, 2021)</a></p>
     <p class="filed">Filed under rope · positional-encoding</p>
   </article>

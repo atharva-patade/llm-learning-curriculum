@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Attention is content-based routing — LLM Notes</title>
+<title>Attention is content-based routing | LLM Notes</title>
 <meta name="description" content="Queries match keys; softmax decides how much each value contributes." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -29,7 +29,7 @@
     <p class="essay-byline">By Atharva Patade · 2 min read</p>
   </header>
   <article class="essay-body">
-    <p><span class="dropcap">A</span>ttention answers one question: when updating this token, which other tokens matter — and how much? Each token projects into three vectors: a <strong>query</strong> (what I'm looking for), a <strong>key</strong> (what I offer for matching), and a <strong>value</strong> (what I pass along if chosen).</p>
+    <p><span class="dropcap">A</span>ttention answers one question: when updating this token, which other tokens matter, and how much? Each token projects into three vectors: a <strong>query</strong> (what I'm looking for), a <strong>key</strong> (what I offer for matching), and a <strong>value</strong> (what I pass along if chosen).</p>
     <p>Scores are the dot product of query and key, divided by the square root of the head dimension, masked so a token cannot see the future, and normalized with softmax: $\mathrm{softmax}\!\left(QK^\top/\sqrt{d_k}\right)V$. Those weights blend the value vectors into a new representation. The scaling matters: without it, dot products grow with dimension and softmax saturates.</p>
 <figure class="essay-figure">
   <div class="figure-frame"><svg viewBox="0 0 660 190" role="img" aria-label="Scaled dot-product attention flow">
@@ -70,12 +70,12 @@
 </svg></div>
   <figcaption><span class="fig-caption">Scaled dot-product attention: queries match keys, softmax normalizes the match, and the weights blend the values.</span><span class="fig-credit">Original diagram, adapted from Vaswani et al., “Attention Is All You Need” (2017).</span></figcaption>
 </figure>
-    <p>Multi-head attention simply runs this several times in parallel with different projections. Different heads can track different relationships — nearby syntax, long-range references, repeated patterns — and their outputs are concatenated. Nothing is hand-coded; the routing pattern is learned.</p>
+    <p>Multi-head attention simply runs this several times in parallel with different projections. Different heads can track different relationships, such as nearby syntax, long-range references, or repeated patterns, and their outputs are concatenated. Nothing is hand-coded; the routing pattern is learned.</p>
     <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Attention is a differentiable lookup: queries match keys, and values get blended by the match strength.</blockquote>
-    
+    <p class="reference"><span class="ref-label">Reference</span> <a href="https://arxiv.org/abs/1706.03762" target="_blank" rel="noopener">Attention Is All You Need (Vaswani et al., 2017)</a></p>
     <p class="filed">Filed under attention · qkv</p>
   </article>
-  <nav class="post-nav"><a class="nav-prev" href="what-an-llm-computes.html"><span class="nav-dir">← Previous</span><span class="nav-title">What an LLM actually computes</span></a><a class="nav-next" href="attention-is-quadratic.html"><span class="nav-dir">Next →</span><span class="nav-title">Why attention is quadratic — and why that's not the real problem</span></a></nav>
+  <nav class="post-nav"><a class="nav-prev" href="what-an-llm-computes.html"><span class="nav-dir">← Previous</span><span class="nav-title">What an LLM actually computes</span></a><a class="nav-next" href="attention-is-quadratic.html"><span class="nav-dir">Next →</span><span class="nav-title">Why attention is quadratic, and why that's not the real problem</span></a></nav>
   <p class="back-line"><a href="../index.html">← All essays</a></p>
 </main>
 <footer class="colophon">

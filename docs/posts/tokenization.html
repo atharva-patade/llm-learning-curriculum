@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Tokenization is a leaky abstraction — LLM Notes</title>
+<title>Tokenization is a leaky abstraction | LLM Notes</title>
 <meta name="description" content="The model never sees characters. It sees pieces." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -27,10 +27,10 @@
   </header>
   <article class="essay-body">
     <p><span class="dropcap">L</span>anguage models read token IDs, not text. A tokenizer trained with byte-pair encoding splits common strings into single tokens and rare ones into pieces. English words are often one token; unusual names, many languages, and messy code can shatter into many.</p>
-    <p>Everything downstream inherits that choice. Context limits and cost are counted in tokens. Counting letters in a word, doing digit-level arithmetic, or matching indentation depends on how the text was cut — which is why models that &quot;know&quot; a fact still stumble on a character-level question.</p>
+    <p>Everything downstream inherits that choice. Context limits and cost are counted in tokens. Counting letters in a word, doing digit-level arithmetic, or matching indentation depends on how the text was cut, which is why models that &quot;know&quot; a fact still stumble on a character-level question.</p>
     <p>The tokenizer is frozen at pretraining time; changing it means retraining. When a model fails at a symbolic task, check the tokenization before blaming reasoning.</p>
     <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Tokenization is fixed, invisible, and shapes what the model can easily do. Suspect it first on character-level failures.</blockquote>
-    
+    <p class="reference"><span class="ref-label">Reference</span> <a href="https://arxiv.org/abs/1508.07909" target="_blank" rel="noopener">Neural Machine Translation of Rare Words with Subword Units (Sennrich et al., 2015)</a></p>
     <p class="filed">Filed under bpe · tokenizer</p>
   </article>
   <nav class="post-nav"><a class="nav-prev" href="hybrid-attention.html"><span class="nav-dir">← Previous</span><span class="nav-title">Hybrid attention: when full attention is too expensive</span></a><a class="nav-next" href="scaling-laws.html"><span class="nav-dir">Next →</span><span class="nav-title">Pretraining: what scaling laws actually tell you</span></a></nav>

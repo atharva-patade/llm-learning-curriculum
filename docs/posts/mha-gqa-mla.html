@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>From MHA to GQA to MLA: the KV-cache wars — LLM Notes</title>
+<title>From MHA to GQA to MLA: the KV-cache wars | LLM Notes</title>
 <meta name="description" content="Three ways to shrink the cache, three different trade-offs." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -26,7 +26,7 @@
     <p class="essay-byline">By Atharva Patade · 2 min read</p>
   </header>
   <article class="essay-body">
-    <p><span class="dropcap">M</span>ulti-head attention gives every query head its own keys and values. Best quality, worst cache — one KV pair per head per token.</p>
+    <p><span class="dropcap">M</span>ulti-head attention gives every query head its own keys and values. Best quality, worst cache: one KV pair per head per token.</p>
     <p>Grouped-query attention (GQA) shares a small number of KV heads across groups of query heads. Quality stays close to MHA while the cache drops by the group size. It is simple to implement, easy to train, and now the default in Llama, Qwen, and Gemma.</p>
 <figure class="essay-figure">
   <div class="figure-frame"><svg viewBox="0 0 660 230" role="img" aria-label="MHA versus GQA versus MLA">

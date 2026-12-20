@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>The KV cache: why long context is expensive — LLM Notes</title>
+<title>The KV cache: why long context is expensive | LLM Notes</title>
 <meta name="description" content="Generation is cheap in math and expensive in memory." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -52,10 +52,10 @@
 </figure>
     <p>This is why almost every modern architectural idea is a cache-reduction trick: share KV heads (GQA), compress them into a latent (MLA), bound attention to a window (sliding window), or replace most layers with fixed-size recurrent states (hybrids).</p>
     <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>The KV cache is the true price of long context. Architecture innovation is mostly cache innovation.</blockquote>
-    
+    <p class="reference"><span class="ref-label">Reference</span> <a href="https://arxiv.org/abs/2211.05102" target="_blank" rel="noopener">Efficiently Scaling Transformer Inference (Pope et al., 2022)</a></p>
     <p class="filed">Filed under kv-cache · inference</p>
   </article>
-  <nav class="post-nav"><a class="nav-prev" href="attention-is-quadratic.html"><span class="nav-dir">← Previous</span><span class="nav-title">Why attention is quadratic — and why that's not the real problem</span></a><a class="nav-next" href="position-rope.html"><span class="nav-dir">Next →</span><span class="nav-title">Position: why RoPE won</span></a></nav>
+  <nav class="post-nav"><a class="nav-prev" href="attention-is-quadratic.html"><span class="nav-dir">← Previous</span><span class="nav-title">Why attention is quadratic, and why that's not the real problem</span></a><a class="nav-next" href="position-rope.html"><span class="nav-dir">Next →</span><span class="nav-title">Position: why RoPE won</span></a></nav>
   <p class="back-line"><a href="../index.html">← All essays</a></p>
 </main>
 <footer class="colophon">

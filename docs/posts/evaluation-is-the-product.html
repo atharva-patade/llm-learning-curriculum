@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Evaluation is the product — LLM Notes</title>
+<title>Evaluation is the product | LLM Notes</title>
 <meta name="description" content="Four ways to measure a model, four different questions." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -26,11 +26,11 @@
     <p class="essay-byline">By Atharva Patade · 2 min read</p>
   </header>
   <article class="essay-body">
-    <p><span class="dropcap">M</span>ultiple-choice benchmarks like MMLU measure knowledge recall, not free-form reasoning. Verifiers extract an answer and check it deterministically — the backbone of math and code evaluation, and of RLVR. Leaderboards rank pairwise preference and are sensitive to style. LLM judges score against a rubric and are only as good as the rubric and the judge.</p>
+    <p><span class="dropcap">M</span>ultiple-choice benchmarks like MMLU measure knowledge recall, not free-form reasoning. Verifiers extract an answer and check it deterministically, the backbone of math and code evaluation, and of RLVR. Leaderboards rank pairwise preference and are sensitive to style. LLM judges score against a rubric and are only as good as the rubric and the judge.</p>
     <p>Each method answers a different question, and each can mislead. Benchmarks leak into training data. Judges have position and verbosity biases. Leaderboards can be gamed. Verifiers only exist where answers are checkable.</p>
-    <p>For agents, the useful numbers are pass@1 and pass^k — success on one attempt and consistency across k trials — reported alongside token cost and latency. A single headline score hides most of what matters.</p>
+    <p>For agents, the useful numbers are pass@1 and pass^k (success on one attempt and consistency across k trials), reported alongside token cost and latency. A single headline score hides most of what matters.</p>
     <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Pick the eval that matches your task, and keep a small private set you trust.</blockquote>
-    
+    <p class="reference"><span class="ref-label">Reference</span> <a href="https://arxiv.org/abs/2306.05685" target="_blank" rel="noopener">Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena (Zheng et al., 2023)</a></p>
     <p class="filed">Filed under mmlu · verifiers · llm-judge</p>
   </article>
   <nav class="post-nav"><a class="nav-prev" href="reasoning-is-a-budget.html"><span class="nav-dir">← Previous</span><span class="nav-title">Reasoning is a budget, not a switch</span></a><a class="nav-next" href="serving-memory-wall.html"><span class="nav-dir">Next →</span><span class="nav-title">Serving: prefill, decode, and the memory wall</span></a></nav>

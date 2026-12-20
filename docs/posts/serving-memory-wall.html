@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Serving: prefill, decode, and the memory wall — LLM Notes</title>
+<title>Serving: prefill, decode, and the memory wall | LLM Notes</title>
 <meta name="description" content="Inference is two workloads wearing one name." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -26,9 +26,9 @@
     <p class="essay-byline">By Atharva Patade · 2 min read</p>
   </header>
   <article class="essay-body">
-    <p><span class="dropcap">P</span>refill processes the whole prompt in parallel and is compute-bound. Decode generates one token at a time and is memory-bandwidth-bound: for every token you stream the weights and the KV cache through the GPU. That is why batching helps decode so much — the same weights serve many requests at once.</p>
+    <p><span class="dropcap">P</span>refill processes the whole prompt in parallel and is compute-bound. Decode generates one token at a time and is memory-bandwidth-bound: for every token you stream the weights and the KV cache through the GPU. That is why batching helps decode so much: the same weights serve many requests at once.</p>
     <p>KV memory is managed like an operating system. Paged attention (vLLM) stores the cache in fixed blocks with page tables, eliminating fragmentation and enabling shared prefixes.</p>
-    <p>Two more levers: quantization shrinks weights to 4 or 8 bits with modest quality loss, and speculative decoding lets a small draft model propose several tokens that the big model verifies in one pass — lossless, typically two to three times faster.</p>
+    <p>Two more levers: quantization shrinks weights to 4 or 8 bits with modest quality loss, and speculative decoding lets a small draft model propose several tokens that the big model verifies in one pass. It is lossless and typically two to three times faster.</p>
     <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Measure time-to-first-token and tokens/sec at your real context length. Most serving wins target decode memory.</blockquote>
     <p class="reference"><span class="ref-label">Reference</span> <a href="https://arxiv.org/abs/2309.06180" target="_blank" rel="noopener">vLLM / PagedAttention (2023)</a></p>
     <p class="filed">Filed under vllm · quantization · speculative-decoding</p>

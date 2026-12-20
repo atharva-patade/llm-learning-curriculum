@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Agents are loops — LLM Notes</title>
+<title>Agents are loops | LLM Notes</title>
 <meta name="description" content="An agent is an LLM called repeatedly inside a control loop." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -26,7 +26,7 @@
     <p class="essay-byline">By Atharva Patade · 2 min read</p>
   </header>
   <article class="essay-body">
-    <p><span class="dropcap">A</span>n agent is a loop around a model: observe the environment, decide what to do, call a tool, observe the result, repeat, stop. The canonical pattern is ReAct — reasoning and acting interleaved — and it still underlies every coding agent today.</p>
+    <p><span class="dropcap">A</span>n agent is a loop around a model: observe the environment, decide what to do, call a tool, observe the result, repeat, stop. The canonical pattern is ReAct, reasoning and acting interleaved, and it still underlies every coding agent today.</p>
 <figure class="essay-figure">
   <div class="figure-frame"><svg viewBox="0 0 660 220" role="img" aria-label="ReAct loop">
   <g class="f-stroke">
@@ -52,7 +52,7 @@
   <figcaption><span class="fig-caption">The agent loop: reason about the state, act with a tool, observe the result, repeat until done.</span><span class="fig-credit">Original diagram, adapted from Yao et al., “ReAct” (2022).</span></figcaption>
 </figure>
     <p>Everything interesting lives in the loop, not the model: which tools exist, how results are summarized, how state is carried, when to stop, and what needs approval. Change those and the same model behaves like a different agent.</p>
-    <p>There are reusable patterns — plan-and-execute, reflection, routing, evaluator-optimizer, orchestrator-worker. Use the simplest one that works. For many tasks a fixed pipeline or a single well-chosen tool call beats an autonomous loop: less latency, less cost, less surprise.</p>
+    <p>There are reusable patterns: plan-and-execute, reflection, routing, evaluator-optimizer, orchestrator-worker. Use the simplest one that works. For many tasks a fixed pipeline or a single well-chosen tool call beats an autonomous loop: less latency, less cost, less surprise.</p>
     <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>An agent is an LLM inside a designed loop. Improve the loop before swapping the model.</blockquote>
     <p class="reference"><span class="ref-label">Reference</span> <a href="https://arxiv.org/abs/2210.03629" target="_blank" rel="noopener">ReAct (2022)</a></p>
     <p class="filed">Filed under react · patterns</p>

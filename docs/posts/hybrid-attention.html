@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Hybrid attention: when full attention is too expensive — LLM Notes</title>
+<title>Hybrid attention: when full attention is too expensive | LLM Notes</title>
 <meta name="description" content="The 2026 move: cheap layers most of the time, full attention on occasion." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -26,7 +26,7 @@
     <p class="essay-byline">By Atharva Patade · 2 min read</p>
   </header>
   <article class="essay-body">
-    <p><span class="dropcap">T</span>he strongest open models of 2026 rarely use full attention in every layer. Instead they interleave cheap sequence layers — Mamba-2 state spaces, Gated DeltaNet linear attention, sliding windows, sparse attention — with occasional full-attention layers, often in a 3:1 ratio.</p>
+    <p><span class="dropcap">T</span>he strongest open models of 2026 rarely use full attention in every layer. Instead they interleave cheap sequence layers (Mamba-2 state spaces, Gated DeltaNet linear attention, sliding windows, sparse attention) with occasional full-attention layers, often in a 3:1 ratio.</p>
     <p>The trade-off is real. Recurrent and linear layers keep a fixed-size state: constant memory per token and smooth scaling to long streams, but weaker exact recall. Full attention restores precise lookup at quadratic cost. Mixing them keeps most of the efficiency and most of the recall.</p>
     <p>It is not a free lunch. The MiniMax team moved their M2 model back to full attention after linear layers hurt reasoning and multi-turn accuracy. Hybrids are a bet that works well for long-document and agent workloads, not a universal upgrade.</p>
     <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Hybrid layers buy long-context efficiency; keep a few full-attention layers so retrieval stays sharp.</blockquote>

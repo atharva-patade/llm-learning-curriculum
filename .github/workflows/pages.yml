@@ -24,6 +24,8 @@ jobs:
           python-version: "3.12"
       - name: Rebuild site and notes from data
         run: python scripts/build.py
+      - name: Content review gate
+        run: python scripts/check_content.py
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:

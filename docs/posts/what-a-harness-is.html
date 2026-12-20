@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>What a harness really is — LLM Notes</title>
+<title>What a harness really is | LLM Notes</title>
 <meta name="description" content="Same model, different harness, different agent." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -27,7 +27,7 @@
   </header>
   <article class="essay-body">
     <p><span class="dropcap">T</span>he harness is the software wrapped around the model. It assembles the prompt, exposes validated tools, runs commands in a sandbox, tracks state and memory, enforces approvals, caches a stable prompt prefix, trims context, counts tokens, and records traces.</p>
-    <p>That boundary explains why Claude Code or Codex feels so much stronger than the same model in a chat box. Vanilla frontier models are now close in raw ability; the harness — repo context, tool design, context management — is often the differentiator.</p>
+    <p>That boundary explains why Claude Code or Codex feels so much stronger than the same model in a chat box. Vanilla frontier models are now close in raw ability; the harness (repo context, tool design, context management) is often the differentiator.</p>
 <figure class="essay-figure">
   <div class="figure-frame"><svg viewBox="0 0 660 260" role="img" aria-label="Harness components around a model">
   <g class="f-stroke">
@@ -56,7 +56,7 @@
 </figure>
     <p>Six components of a coding agent make a good checklist: live repo context, a cache-stable prompt shape, schema-validated tools with permissions, context reduction and output clipping, durable transcripts plus working memory, and bounded subagents that inherit just enough context. Build those and you've built an agent.</p>
     <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Harness quality often matters more than model choice in agentic work.</blockquote>
-    
+    <p class="reference"><span class="ref-label">Reference</span> <a href="https://arxiv.org/abs/2405.15793" target="_blank" rel="noopener">SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering (Yang et al., 2024)</a></p>
     <p class="filed">Filed under harness · coding-agent</p>
   </article>
   <nav class="post-nav"><a class="nav-prev" href="agents-are-loops.html"><span class="nav-dir">← Previous</span><span class="nav-title">Agents are loops</span></a><a class="nav-next" href="context-engineering.html"><span class="nav-dir">Next →</span><span class="nav-title">Context engineering is the quiet multiplier</span></a></nav>
