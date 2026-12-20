@@ -28,7 +28,33 @@
   <article class="essay-body">
     <p><span class="dropcap">T</span>he harness is the software wrapped around the model. It assembles the prompt, exposes validated tools, runs commands in a sandbox, tracks state and memory, enforces approvals, caches a stable prompt prefix, trims context, counts tokens, and records traces.</p>
     <p>That boundary explains why Claude Code or Codex feels so much stronger than the same model in a chat box. Vanilla frontier models are now close in raw ability; the harness — repo context, tool design, context management — is often the differentiator.</p>
-    <p>Raschka's six components of a coding agent are a good checklist: live repo context, a cache-stable prompt shape, schema-validated tools with permissions, context reduction and output clipping, durable transcripts plus working memory, and bounded subagents that inherit just enough context. Build those and you've built an agent.</p>
+<figure class="essay-figure">
+  <div class="figure-frame"><svg viewBox="0 0 660 260" role="img" aria-label="Harness components around a model">
+  <g class="f-stroke">
+    <rect x="20" y="18" width="620" height="224"/>
+    <rect x="150" y="62" width="360" height="136"/>
+    <rect x="272" y="104" width="116" height="52"/>
+  </g>
+  <g class="f-label">
+    <text x="330" y="128" text-anchor="middle">model</text><text x="330" y="144" text-anchor="middle" class="f-small">next-token</text>
+    <text x="330" y="86" text-anchor="middle">agent loop</text>
+    <text x="330" y="186" text-anchor="middle" class="f-small">observe · inspect · choose · act</text>
+    <text x="30" y="38" class="f-small">harness</text>
+    <text x="466" y="42" class="f-small">context &amp; cache</text>
+    <text x="24" y="122" class="f-small">tools</text>
+    <text x="24" y="140" class="f-small">validation</text>
+    <text x="24" y="158" class="f-small">permissions</text>
+    <text x="590" y="122" text-anchor="end" class="f-small">memory</text>
+    <text x="590" y="140" text-anchor="end" class="f-small">transcripts</text>
+    <text x="590" y="158" text-anchor="end" class="f-small">compaction</text>
+    <text x="24" y="222" class="f-small">approval gates</text>
+    <text x="330" y="222" text-anchor="middle" class="f-small">sandbox</text>
+    <text x="590" y="222" text-anchor="end" class="f-small">traces &amp; budgets</text>
+  </g>
+</svg></div>
+  <figcaption><span class="fig-caption">A harness wraps the model in a loop, with context, tools, memory, permissions, and traces around it.</span><span class="fig-credit">Original diagram, adapted from Raschka, “Components of a Coding Agent” (2026).</span></figcaption>
+</figure>
+    <p>Six components of a coding agent make a good checklist: live repo context, a cache-stable prompt shape, schema-validated tools with permissions, context reduction and output clipping, durable transcripts plus working memory, and bounded subagents that inherit just enough context. Build those and you've built an agent.</p>
     <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Harness quality often matters more than model choice in agentic work.</blockquote>
     
     <p class="filed">Filed under harness · coding-agent</p>

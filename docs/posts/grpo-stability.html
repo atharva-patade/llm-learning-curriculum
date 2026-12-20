@@ -8,7 +8,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
 <link rel="stylesheet" href="../assets/style.css" />
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous" onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false});"></script>
 </head>
 <body>
 <header class="masthead">
@@ -26,7 +29,7 @@
     <p class="essay-byline">By Atharva Patade · 2 min read</p>
   </header>
   <article class="essay-body">
-    <p><span class="dropcap">G</span>RPO generates a group of answers for each prompt and derives advantages from the group's own reward statistics — no critic model needed. It is cheaper than PPO and became the workhorse after DeepSeek-R1.</p>
+    <p><span class="dropcap">G</span>RPO generates a group of answers for each prompt and derives advantages from the group's own reward statistics, $A_i = (r_i - \bar r)/\sigma_r$ — no critic model needed. It is cheaper than PPO and became the workhorse after DeepSeek-R1.</p>
     <p>Naive implementations destabilize quickly. Zero-variance groups contribute no gradient, length and standard-deviation normalization bias the objective, and a mis-tuned KL term lets the policy drift. Community fixes now standard reading: token-level loss, clipping higher, removing std and length normalization (Dr. GRPO), dynamic sampling, and careful KL handling (DAPO).</p>
     <p>The reward only scores the final answer. Reasoning traces are learned implicitly, and format tags like <code>[think]</code> are just delimiters — they don't cause reasoning, they mark where it starts and ends.</p>
     <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Reasoning RL is reward design plus stability engineering. Budget your time accordingly.</blockquote>

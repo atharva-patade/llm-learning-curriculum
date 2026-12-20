@@ -27,6 +27,30 @@
   </header>
   <article class="essay-body">
     <p><span class="dropcap">A</span>n agent is a loop around a model: observe the environment, decide what to do, call a tool, observe the result, repeat, stop. The canonical pattern is ReAct — reasoning and acting interleaved — and it still underlies every coding agent today.</p>
+<figure class="essay-figure">
+  <div class="figure-frame"><svg viewBox="0 0 660 220" role="img" aria-label="ReAct loop">
+  <g class="f-stroke">
+    <rect x="250" y="20" width="160" height="44"/>
+    <rect x="470" y="88" width="160" height="44"/>
+    <rect x="250" y="156" width="160" height="44"/>
+    <rect x="30" y="88" width="160" height="44"/>
+  </g>
+  <g class="f-line">
+    <path d="M410 42 C450 42 520 54 540 88"/>
+    <path d="M550 132 C520 166 450 178 410 178"/>
+    <path d="M250 178 C170 178 110 166 110 132"/>
+    <path d="M110 88 C130 54 170 42 210 42"/>
+  </g>
+  <g class="f-label">
+    <text x="330" y="46" text-anchor="middle">reason</text>
+    <text x="550" y="114" text-anchor="middle">act</text>
+    <text x="330" y="182" text-anchor="middle">observe</text>
+    <text x="110" y="114" text-anchor="middle">goal / state</text>
+    <text x="330" y="140" text-anchor="middle" class="f-small">repeat until done or budget exhausted</text>
+  </g>
+</svg></div>
+  <figcaption><span class="fig-caption">The agent loop: reason about the state, act with a tool, observe the result, repeat until done.</span><span class="fig-credit">Original diagram, adapted from Yao et al., “ReAct” (2022).</span></figcaption>
+</figure>
     <p>Everything interesting lives in the loop, not the model: which tools exist, how results are summarized, how state is carried, when to stop, and what needs approval. Change those and the same model behaves like a different agent.</p>
     <p>There are reusable patterns — plan-and-execute, reflection, routing, evaluator-optimizer, orchestrator-worker. Use the simplest one that works. For many tasks a fixed pipeline or a single well-chosen tool call beats an autonomous loop: less latency, less cost, less surprise.</p>
     <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>An agent is an LLM inside a designed loop. Improve the loop before swapping the model.</blockquote>

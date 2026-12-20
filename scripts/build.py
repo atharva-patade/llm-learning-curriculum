@@ -7,10 +7,14 @@ import re
 from datetime import date
 from pathlib import Path
 
+from figures import FIGURES
+
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 DOCS = ROOT / "docs"
 NOTES = ROOT / "notes"
+
+MATH_RE = re.compile(r"(\$\$.+?\$\$|\$[^$\n]+?\$)", re.S)
 
 
 def load() -> dict:
@@ -23,10 +27,40 @@ def esc(s: str) -> str:
 
 
 def inline(text: str) -> str:
-    out = esc(text)
-    out = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", out)
-    out = re.sub(r"`(.+?)`", r"<code>\1</code>", out)
-    return out
+    """Escape HTML, keep math verbatim, then apply **bold** and `code`."""
+    parts = MATH_RE.split(text)
+    out_parts = []
+    for i, part in enumerate(parts):
+        if i % 2 == 1:
+            out_parts.append(part)  # math: leave untouched for KaTeX
+            continue
+        chunk = esc(part)
+        chunk = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", chunk)
+        chunk = re.sub(r"`(.+?)`", r"<code>\1</code>", chunk)
+        out_parts.append(chunk)
+    return "".join(out_parts)
+
+
+def has_math(data: dict) -> bool:
+    for p in data["posts"]:
+        blob = " ".join(p["body"]) + " " + p.get("takeaway", "")
+        if MATH_RE.search(blob):
+            return True
+    return False
+
+
+def figure_html(key: str, override_caption: str = "") -> str:
+    fig = FIGURES.get(key)
+    if not fig:
+        return ""
+    caption = override_caption or fig["caption"]
+    return (
+        f'<figure class="essay-figure">\n'
+        f'  <div class="figure-frame">{fig["svg"]}</div>\n'
+        f'  <figcaption><span class="fig-caption">{esc(caption)}</span>'
+        f'<span class="fig-credit">{esc(fig["credit"])}</span></figcaption>\n'
+        f'</figure>'
+    )
 
 
 def fmt_date(iso: str) -> str:
@@ -61,7 +95,18 @@ def track_label(posts_data: dict, tid: str) -> str:
     return tid
 
 
-def page(title: str, body: str, root: str = "", description: str = "", canonical: str = "") -> str:
+def page(title: str, body: str, root: str = "", description: str = "", katex: bool = False) -> str:
+    katex_css = ""
+    katex_js = ""
+    if katex:
+        katex_css = (
+            '\n<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />'
+        )
+        katex_js = (
+            '\n<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>'
+            '\n<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous" '
+            'onload="renderMathInElement(document.body, {delimiters: [{left: \'$$\', right: \'$$\', display: true}, {left: \'$\', right: \'$\', display: false}], throwOnError: false});"></script>'
+        )
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -71,8 +116,8 @@ def page(title: str, body: str, root: str = "", description: str = "", canonical
 <meta name="description" content="{esc(description)}" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="{root}assets/style.css" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />{katex_css}
+<link rel="stylesheet" href="{root}assets/style.css" />{katex_js}
 </head>
 <body>
 {body}
@@ -170,12 +215,19 @@ def build_index(data: dict, featured: dict, rest: list[dict]) -> str:
                 "Short original essays on large language models: attention, architecture, training, reasoning, inference, and agents.")
 
 
-def build_post(data: dict, p: dict, prev: dict | None, nxt: dict | None) -> str:
+def build_post(data: dict, p: dict, prev: dict | None, nxt: dict | None, katex: bool = False) -> str:
     author = data["meta"]["author"]
+    figs_by_after: dict[int, list[dict]] = {}
+    for f in p.get("figures", []) or []:
+        figs_by_after.setdefault(int(f.get("after", 0)), []).append(f)
     body_paras = []
     for i, para in enumerate(p["body"]):
         text = first_letter_html(para) if i == 0 else inline(para)
         body_paras.append(f"    <p>{text}</p>")
+        for f in figs_by_after.get(i, []):
+            body_paras.append(figure_html(f["key"], f.get("caption", "")))
+    for f in figs_by_after.get(-1, []):
+        body_paras.insert(0, figure_html(f["key"], f.get("caption", "")))
     body_html = "\n".join(body_paras)
 
     ref_html = ""
@@ -214,7 +266,7 @@ def build_post(data: dict, p: dict, prev: dict | None, nxt: dict | None) -> str:
   <p class="back-line"><a href="../index.html">← All essays</a></p>
 </main>
 {footer('../', author, data['meta']['updated'])}"""
-    return page(f"{p['title']} — {data['meta']['title']}", body, "../", p["hook"])
+    return page(f"{p['title']} — {data['meta']['title']}", body, "../", p["hook"], katex=katex)
 
 
 def build_topics(data: dict) -> str:
@@ -583,6 +635,56 @@ img{max-width:100%;display:block}
   margin:18px 0 0;
 }
 
+/* ---------- Figures ---------- */
+
+.essay-figure{
+  margin:36px 0 40px;
+  padding:0;
+}
+.figure-frame{
+  border-top:1px solid var(--rule-strong);
+  border-bottom:1px solid var(--rule-strong);
+  padding:26px 6px 22px;
+  background:transparent;
+}
+.figure-frame svg{
+  display:block;
+  width:100%;
+  height:auto;
+  max-width:660px;
+  margin:0 auto;
+  overflow:visible;
+}
+.figure-frame .f-stroke{fill:none;stroke:var(--ink);stroke-width:1.3}
+.figure-frame .f-line{fill:none;stroke:#9b958a;stroke-width:1.1}
+.figure-frame .f-accent-stroke{fill:none;stroke:var(--accent);stroke-width:1.6}
+.figure-frame .f-accent-fill{fill:var(--accent);stroke:none}
+.figure-frame .f-label text{font-family:var(--sans);font-size:12px;fill:var(--ink);letter-spacing:.01em}
+.figure-frame .f-label .f-small{font-size:10.5px;fill:var(--muted)}
+.figure-frame .f-label .f-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;fill:var(--ink-soft)}
+.figure-frame .f-label .f-accent-fill{fill:var(--accent)}
+.essay-figure figcaption{
+  margin-top:12px;
+  font-family:var(--sans);
+  font-size:12px;
+  line-height:1.6;
+  color:var(--ink-soft);
+}
+.fig-caption{display:block;margin-bottom:4px}
+.fig-credit{display:block;color:var(--muted);font-size:11px;font-style:italic}
+
+/* ---------- Math ---------- */
+
+.katex{font-size:1.02em}
+.essay-body .katex-display{
+  margin:26px 0;
+  padding:18px 0;
+  border-top:1px solid var(--rule);
+  border-bottom:1px solid var(--rule);
+  overflow-x:auto;
+  overflow-y:hidden;
+}
+
 /* ---------- Prev / next ---------- */
 
 .post-nav{
@@ -731,7 +833,9 @@ def main() -> None:
     for i, p in enumerate(posts):
         prev_p = posts[i - 1] if i > 0 else None
         nxt_p = posts[i + 1] if i + 1 < len(posts) else None
-        post_dir.joinpath(f"{p['id']}.html").write_text(build_post(data, p, prev_p, nxt_p), encoding="utf-8")
+        blob = " ".join(p["body"]) + " " + p.get("takeaway", "")
+        post_katex = bool(MATH_RE.search(blob))
+        post_dir.joinpath(f"{p['id']}.html").write_text(build_post(data, p, prev_p, nxt_p, katex=post_katex), encoding="utf-8")
 
     # clean up stale generated assets from previous builds
     for stale in ["assets/app.js", "assets/posts.json"]:

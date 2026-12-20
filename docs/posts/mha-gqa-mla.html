@@ -28,7 +28,44 @@
   <article class="essay-body">
     <p><span class="dropcap">M</span>ulti-head attention gives every query head its own keys and values. Best quality, worst cache — one KV pair per head per token.</p>
     <p>Grouped-query attention (GQA) shares a small number of KV heads across groups of query heads. Quality stays close to MHA while the cache drops by the group size. It is simple to implement, easy to train, and now the default in Llama, Qwen, and Gemma.</p>
-    <p>Multi-head latent attention (MLA) takes a different route: compress keys and values into a low-rank latent vector and decompress them at inference. DeepSeek's ablations show it can match or beat MHA quality while cutting the cache further, at the cost of a more intricate implementation. GQA is the pragmatic default; MLA is what you choose when memory is the binding constraint.</p>
+<figure class="essay-figure">
+  <div class="figure-frame"><svg viewBox="0 0 660 230" role="img" aria-label="MHA versus GQA versus MLA">
+  <g class="f-label f-small" text-anchor="middle">
+    <text x="110" y="22">MHA</text><text x="330" y="22">GQA</text><text x="556" y="22">MLA</text>
+  </g>
+  <g class="f-line">
+    <path d="M150 34 V210"/><path d="M420 34 V210"/>
+  </g>
+  <!-- MHA -->
+  <g class="f-stroke">
+    <rect x="30" y="44" width="28" height="18"/><rect x="30" y="70" width="28" height="18"/><rect x="30" y="96" width="28" height="18"/><rect x="30" y="122" width="28" height="18"/>
+    <rect x="150" y="44" width="28" height="18"/><rect x="150" y="70" width="28" height="18"/><rect x="150" y="96" width="28" height="18"/><rect x="150" y="122" width="28" height="18"/>
+  </g>
+  <g class="f-line"><path d="M58 53 H150"/><path d="M58 79 H150"/><path d="M58 105 H150"/><path d="M58 131 H150"/></g>
+  <!-- GQA -->
+  <g class="f-stroke">
+    <rect x="240" y="44" width="28" height="18"/><rect x="240" y="70" width="28" height="18"/><rect x="240" y="96" width="28" height="18"/><rect x="240" y="122" width="28" height="18"/>
+    <rect x="360" y="50" width="28" height="18"/><rect x="360" y="102" width="28" height="18"/>
+  </g>
+  <g class="f-line"><path d="M268 53 H360 V59"/><path d="M268 79 H360 V59"/><path d="M268 105 H360 V111"/><path d="M268 131 H360 V111"/></g>
+  <!-- MLA -->
+  <g class="f-stroke">
+    <rect x="450" y="44" width="28" height="18"/><rect x="450" y="70" width="28" height="18"/><rect x="450" y="96" width="28" height="18"/><rect x="450" y="122" width="28" height="18"/>
+    <rect x="540" y="40" width="44" height="100"/>
+  </g>
+  <g class="f-line"><path d="M478 53 H540"/><path d="M478 79 H540"/><path d="M478 105 H540"/><path d="M478 131 H540"/></g>
+  <g class="f-label f-small">
+    <text x="44" y="176" text-anchor="middle">Q heads</text><text x="164" y="176" text-anchor="middle">KV heads</text>
+    <text x="254" y="176" text-anchor="middle">Q heads</text><text x="374" y="176" text-anchor="middle">KV heads</text>
+    <text x="464" y="176" text-anchor="middle">Q heads</text><text x="562" y="176" text-anchor="middle">KV latent</text>
+  </g>
+  <g class="f-label f-small f-accent-fill">
+    <text x="330" y="202" text-anchor="middle">cache ∝ kv_heads</text><text x="330" y="218" text-anchor="middle">cache ∝ latent rank</text>
+  </g>
+</svg></div>
+  <figcaption><span class="fig-caption">Three ways to shrink the cache: every head keeps its own keys and values (MHA); query heads share KV heads (GQA); or keys and values are compressed into a latent vector (MLA).</span><span class="fig-credit">Original diagram, adapted from Ainslie et al., “GQA” (2023), and DeepSeek-AI, “DeepSeek-V2” (2024).</span></figcaption>
+</figure>
+    <p>Multi-head latent attention (MLA) takes a different route: compress keys and values into a low-rank latent vector and decompress them at inference. Ablations in the MLA paper show it can match or beat MHA quality while cutting the cache further, at the cost of a more intricate implementation. GQA is the pragmatic default; MLA is what you choose when memory is the binding constraint.</p>
     <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>GQA buys most of the cache savings with almost no complexity. MLA buys more, at the price of implementation complexity.</blockquote>
     <p class="reference"><span class="ref-label">Reference</span> <a href="https://arxiv.org/abs/2405.04434" target="_blank" rel="noopener">DeepSeek-V2 (MLA, 2024)</a></p>
     <p class="filed">Filed under gqa · mla · kv-cache</p>

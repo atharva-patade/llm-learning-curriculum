@@ -8,7 +8,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
 <link rel="stylesheet" href="../assets/style.css" />
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous" onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false});"></script>
 </head>
 <body>
 <header class="masthead">
@@ -27,7 +30,42 @@
   </header>
   <article class="essay-body">
     <p><span class="dropcap">R</span>LHF trains a reward model on human preference comparisons, then optimizes the policy with PPO against that model plus a KL penalty to stay near the starting point. It works, and it is how the first ChatGPT was aligned — but it keeps a reward model and a value model around, and PPO is finicky.</p>
-    <p>DPO removes the reward model. It reparameterizes the reward in terms of the policy's own log-probabilities and optimizes a binary loss directly on chosen/rejected pairs. Simpler, more stable, and now the standard way to do preference tuning.</p>
+    <p>DPO removes the reward model. It reparameterizes the reward in terms of the policy's own log-probabilities and optimizes a binary loss directly on chosen ($y_w$) and rejected ($y_l$) pairs. Simpler, more stable, and now the standard way to do preference tuning.</p>
+<figure class="essay-figure">
+  <div class="figure-frame"><svg viewBox="0 0 660 250" role="img" aria-label="RLHF, DPO, and RLVR">
+  <g class="f-line"><path d="M14 88 H646"/><path d="M14 168 H646"/></g>
+  <g class="f-stroke">
+    <!-- RLHF row -->
+    <rect x="20" y="26" width="108" height="46"/><rect x="166" y="26" width="118" height="46"/><rect x="322" y="26" width="118" height="46"/><rect x="478" y="26" width="108" height="46"/>
+    <!-- DPO row -->
+    <rect x="20" y="106" width="108" height="46"/><rect x="166" y="106" width="118" height="46"/><rect x="322" y="106" width="118" height="46"/>
+    <!-- RLVR row -->
+    <rect x="20" y="186" width="108" height="46"/><rect x="166" y="186" width="118" height="46"/><rect x="322" y="186" width="118" height="46"/><rect x="478" y="186" width="108" height="46"/>
+  </g>
+  <g class="f-line">
+    <path d="M128 49 H166"/><path d="M284 49 H322"/><path d="M440 49 H478"/>
+    <path d="M128 129 H166"/><path d="M284 129 H322"/>
+    <path d="M128 209 H166"/><path d="M284 209 H322"/><path d="M440 209 H478"/>
+  </g>
+  <g class="f-label">
+    <text x="74" y="48" text-anchor="middle">prompt</text><text x="74" y="62" text-anchor="middle" class="f-small">+ responses</text>
+    <text x="225" y="48" text-anchor="middle">reward model</text><text x="225" y="62" text-anchor="middle" class="f-small">preference data</text>
+    <text x="381" y="48" text-anchor="middle">PPO + KL</text><text x="381" y="62" text-anchor="middle" class="f-small">policy update</text>
+    <text x="532" y="48" text-anchor="middle">aligned model</text>
+    <text x="74" y="128" text-anchor="middle">prompt</text><text x="74" y="142" text-anchor="middle" class="f-small">chosen / rejected</text>
+    <text x="225" y="128" text-anchor="middle">DPO loss</text><text x="225" y="142" text-anchor="middle" class="f-small">no reward model</text>
+    <text x="381" y="128" text-anchor="middle">policy update</text>
+    <text x="74" y="208" text-anchor="middle">prompt</text><text x="74" y="222" text-anchor="middle" class="f-small">math, code</text>
+    <text x="225" y="208" text-anchor="middle">verifier</text><text x="225" y="222" text-anchor="middle" class="f-small">deterministic 0 / 1</text>
+    <text x="381" y="208" text-anchor="middle">GRPO-style RL</text><text x="381" y="222" text-anchor="middle" class="f-small">group advantage</text>
+    <text x="532" y="208" text-anchor="middle">reasoning model</text>
+  </g>
+  <g class="f-label f-small f-accent-fill">
+    <text x="20" y="16">RLHF</text><text x="20" y="96">DPO</text><text x="20" y="176">RLVR</text>
+  </g>
+</svg></div>
+  <figcaption><span class="fig-caption">Three post-training setups: a reward model plus PPO (RLHF), a direct preference loss on pairs (DPO), and a deterministic verifier as reward (RLVR).</span><span class="fig-credit">Original diagram, adapted from Ouyang et al. (2022), Rafailov et al. (2023), and DeepSeek-AI, “DeepSeek-R1” (2025).</span></figcaption>
+</figure>
     <p>RLVR changes the reward itself: instead of human preferences, it uses deterministic checkers — a math verifier, a code compiler, unit tests. That made post-training scale with compute, because labels are free. DeepSeek-R1 showed reasoning emerges from pure RLVR with GRPO.</p>
     <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Preference data for style and safety; verifiable rewards for reasoning — different problems, different tools.</blockquote>
     <p class="reference"><span class="ref-label">Reference</span> <a href="https://arxiv.org/abs/2501.12948" target="_blank" rel="noopener">DeepSeek-R1 (2025)</a></p>

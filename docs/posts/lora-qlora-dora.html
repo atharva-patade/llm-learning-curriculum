@@ -8,7 +8,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
 <link rel="stylesheet" href="../assets/style.css" />
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous" onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false});"></script>
 </head>
 <body>
 <header class="masthead">
@@ -26,7 +29,38 @@
     <p class="essay-byline">By Atharva Patade · 2 min read</p>
   </header>
   <article class="essay-body">
-    <p><span class="dropcap">F</span>ull fine-tuning updates every weight, which needs memory proportional to the whole model plus optimizer state. LoRA freezes the original weight <code>W</code> and learns a low-rank update <code>ΔW = BA</code> alongside it — often under one percent of parameters. The delta can be merged back for inference, so nothing gets slower.</p>
+    <p><span class="dropcap">F</span>ull fine-tuning updates every weight, which needs memory proportional to the whole model plus optimizer state. LoRA freezes the original weight $W$ and learns a low-rank update $\Delta W = BA$ alongside it — often under one percent of parameters. The delta can be merged back for inference ($W + \Delta W$), so nothing gets slower.</p>
+<figure class="essay-figure">
+  <div class="figure-frame"><svg viewBox="0 0 660 200" role="img" aria-label="LoRA low-rank adaptation">
+  <g class="f-stroke">
+    <rect x="40" y="36" width="120" height="56"/><rect x="40" y="118" width="120" height="56"/>
+    <rect x="232" y="36" width="86" height="48"/><rect x="232" y="126" width="86" height="48"/>
+    <circle cx="404" cy="104" r="18"/>
+    <rect x="486" y="76" width="120" height="56"/>
+  </g>
+  <g class="f-line">
+    <path d="M20 64 H40"/><path d="M20 146 H40"/>
+    <path d="M160 64 H196 V84 H232"/><path d="M160 146 H196 V150 H232"/>
+    <path d="M318 60 H372 V94 H386"/><path d="M318 150 H372 V114 H386"/>
+    <path d="M422 104 H486"/><path d="M546 104 H596"/>
+  </g>
+  <g class="f-line" stroke-dasharray="3 4"><path d="M160 64 C210 64 230 104 260 104"/></g>
+  <g class="f-label">
+    <text x="100" y="60" text-anchor="middle">W (frozen)</text>
+    <text x="100" y="76" text-anchor="middle" class="f-small">pretrained weight</text>
+    <text x="100" y="142" text-anchor="middle">ΔW = B · A</text>
+    <text x="100" y="158" text-anchor="middle" class="f-small">low rank, trainable</text>
+    <text x="275" y="58" text-anchor="middle">B</text><text x="275" y="72" text-anchor="middle" class="f-small">d × r</text>
+    <text x="275" y="148" text-anchor="middle">A</text><text x="275" y="162" text-anchor="middle" class="f-small">r × d</text>
+    <text x="404" y="110" text-anchor="middle">+</text>
+    <text x="546" y="100" text-anchor="middle">W + B·A</text>
+    <text x="546" y="116" text-anchor="middle" class="f-small">merged output</text>
+    <text x="618" y="100" class="f-small">h</text>
+    <text x="20" y="50" class="f-small">x</text>
+  </g>
+</svg></div>
+  <figcaption><span class="fig-caption">LoRA freezes the original weight and learns a low-rank update alongside it; the branch can be merged back after training.</span><span class="fig-credit">Original diagram, adapted from Hu et al., “LoRA” (2021).</span></figcaption>
+</figure>
     <p>QLoRA quantizes the frozen base to 4-bit and trains LoRA adapters on top, bringing 65B models onto a single GPU. DoRA splits each weight into magnitude and direction and adapts the direction, getting closer to full fine-tuning quality at low rank.</p>
     <p>There is a catch: LoRA learns less and forgets less. It is excellent for style, format, and narrow tasks; absorbing a genuinely new domain usually still benefits from full fine-tuning.</p>
     <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>LoRA is the default adaptation tool. Reach for full fine-tuning when you need deep domain absorption.</blockquote>

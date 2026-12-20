@@ -8,7 +8,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
 <link rel="stylesheet" href="../assets/style.css" />
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous" onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false});"></script>
 </head>
 <body>
 <header class="masthead">
@@ -27,7 +30,38 @@
   </header>
   <article class="essay-body">
     <p><span class="dropcap">A</span> mixture-of-experts layer replaces one feed-forward network with many expert networks plus a router. For each token, the router activates only a few experts. Total parameters grow; compute per token does not.</p>
-    <p>DeepSeek-V3 is the classic illustration: 671B parameters in total, roughly 37B active for any token. Most of the model sits unused at any given moment, storing knowledge the router can pull when it is relevant.</p>
+<figure class="essay-figure">
+  <div class="figure-frame"><svg viewBox="0 0 660 210" role="img" aria-label="Mixture of experts routing">
+  <g class="f-stroke">
+    <rect x="20" y="86" width="80" height="40"/><rect x="140" y="74" width="84" height="64"/>
+    <rect x="290" y="30" width="96" height="30"/><rect x="290" y="68" width="96" height="30"/>
+    <rect x="290" y="106" width="96" height="30"/><rect x="290" y="144" width="96" height="30"/>
+    <rect x="470" y="86" width="96" height="40"/>
+  </g>
+  <g class="f-line">
+    <path d="M100 106 H140"/>
+    <path d="M224 90 C250 70 262 48 290 45"/><path d="M224 98 C250 86 262 86 290 83"/>
+    <path d="M224 114 C250 124 262 122 290 121"/><path d="M224 122 C250 140 262 156 290 159"/>
+    <path d="M386 45 C420 60 440 86 470 100"/><path d="M386 83 C420 88 440 96 470 102"/>
+    <path d="M386 121 C420 116 440 110 470 108"/><path d="M386 159 C420 146 440 122 470 112"/>
+  </g>
+  <g class="f-accent-stroke">
+    <path d="M224 90 C250 70 262 48 290 45"/><path d="M224 114 C250 124 262 122 290 121"/>
+    <path d="M386 45 C420 60 440 86 470 100"/><path d="M386 121 C420 116 440 110 470 108"/>
+  </g>
+  <g class="f-label">
+    <text x="60" y="110" text-anchor="middle">token</text>
+    <text x="182" y="103" text-anchor="middle">router</text><text x="182" y="119" text-anchor="middle" class="f-small">top-k</text>
+    <text x="338" y="50" text-anchor="middle">expert 1</text><text x="338" y="88" text-anchor="middle">expert 2</text>
+    <text x="338" y="126" text-anchor="middle">expert 3</text><text x="338" y="164" text-anchor="middle">expert 4</text>
+    <text x="518" y="104" text-anchor="middle">weighted sum</text>
+    <text x="182" y="170" text-anchor="middle" class="f-small">+ shared expert</text>
+  </g>
+  <g class="f-label f-small f-accent-fill"><text x="338" y="198" text-anchor="middle">selected: experts 1 and 3</text></g>
+</svg></div>
+  <figcaption><span class="fig-caption">A router sends each token to a few experts; the rest of the parameters stay idle for that token.</span><span class="fig-credit">Original diagram, adapted from Fedus et al., “Switch Transformers” (2022), and Dai et al., “DeepSeekMoE” (2024).</span></figcaption>
+</figure>
+    <p>DeepSeek-V3 is the classic illustration: 671B parameters in total, roughly 37B active for any token ($\approx 5.5\%$). Most of the model sits unused at any given moment, storing knowledge the router can pull when it is relevant.</p>
     <p>The difficulty is routing. If one expert wins too often it collapses and the rest never train, which is why load-balancing losses are standard. Shared experts that run for every token, and fine-grained experts that specialize more narrowly, tend to improve quality. MoE is a bet that sparse access to a large parameter store beats dense access to a smaller one.</p>
     <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>MoE decouples knowledge capacity from inference cost — if the router learns to balance load.</blockquote>
     <p class="reference"><span class="ref-label">Reference</span> <a href="https://arxiv.org/abs/2401.06066" target="_blank" rel="noopener">DeepSeekMoE (2024)</a></p>

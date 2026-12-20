@@ -24,7 +24,7 @@ Reference: [Attention Is All You Need (2017)](https://arxiv.org/abs/1706.03762)
 
 Attention answers one question: when updating this token, which other tokens matter — and how much? Each token projects into three vectors: a **query** (what I'm looking for), a **key** (what I offer for matching), and a **value** (what I pass along if chosen).
 
-Scores are the dot product of query and key, divided by the square root of the head dimension, masked so a token cannot see the future, and normalized with softmax. Those weights blend the value vectors into a new representation. The scaling matters: without it, dot products grow with dimension and softmax saturates.
+Scores are the dot product of query and key, divided by the square root of the head dimension, masked so a token cannot see the future, and normalized with softmax: $\mathrm{softmax}\!\left(QK^\top/\sqrt{d_k}\right)V$. Those weights blend the value vectors into a new representation. The scaling matters: without it, dot products grow with dimension and softmax saturates.
 
 Multi-head attention simply runs this several times in parallel with different projections. Different heads can track different relationships — nearby syntax, long-range references, repeated patterns — and their outputs are concatenated. Nothing is hand-coded; the routing pattern is learned.
 
@@ -50,7 +50,7 @@ Reference: [FlashAttention (2022)](https://arxiv.org/abs/2205.14135)
 
 To generate one token, a model needs keys and values for every token before it. Without caching, each decode step would recompute them for the whole history. The KV cache stores them once and reuses them, turning generation from quadratic in length into linear.
 
-The bill is simple arithmetic: `2 × layers × tokens × kv_heads × head_dim × bytes`. At 128K context this can dwarf the model weights themselves, and it grows linearly with every turn of a conversation or every tool call in an agent loop.
+The bill is simple arithmetic: $$\mathrm{KV\ bytes} = 2 \cdot L \cdot T \cdot H_{kv} \cdot d_{head} \cdot \text{bytes}$$ At 128K context this can dwarf the model weights themselves, and it grows linearly with every turn of a conversation or every tool call in an agent loop.
 
 This is why almost every modern architectural idea is a cache-reduction trick: share KV heads (GQA), compress them into a latent (MLA), bound attention to a window (sliding window), or replace most layers with fixed-size recurrent states (hybrids).
 
@@ -62,7 +62,7 @@ This is why almost every modern architectural idea is a cache-reduction trick: s
 
 Self-attention treats its input as a bag of tokens — swap two words and the scores are unchanged. Early models fixed this with position vectors: GPT-2 learned one per index, the original transformer used fixed sine and cosine waves. Both tie position to absolute index and extrapolate poorly beyond the trained length.
 
-RoPE rotates each query and key in 2D subspaces by an angle proportional to its position. After rotation, the dot product depends only on the *relative* distance between two tokens. It adds no parameters, behaves well at longer lengths, and can be extended with frequency scaling tricks like YaRN.
+RoPE rotates each query and key in 2D subspaces by an angle proportional to its position, $\theta_i = m/\text{base}^{2i/d}$. After rotation, the dot product depends only on the *relative* distance between two tokens: $q_m^\top k_n = f(m-n)$. It adds no parameters, behaves well at longer lengths, and can be extended with frequency scaling tricks like YaRN.
 
 Newer hybrids sometimes remove explicit position from global layers entirely (NoPE), letting the causal mask carry implicit order. The trend is clear: relative, cheap, and flexible beats fixed and absolute.
 
@@ -104,7 +104,7 @@ Multi-head attention gives every query head its own keys and values. Best qualit
 
 Grouped-query attention (GQA) shares a small number of KV heads across groups of query heads. Quality stays close to MHA while the cache drops by the group size. It is simple to implement, easy to train, and now the default in Llama, Qwen, and Gemma.
 
-Multi-head latent attention (MLA) takes a different route: compress keys and values into a low-rank latent vector and decompress them at inference. DeepSeek's ablations show it can match or beat MHA quality while cutting the cache further, at the cost of a more intricate implementation. GQA is the pragmatic default; MLA is what you choose when memory is the binding constraint.
+Multi-head latent attention (MLA) takes a different route: compress keys and values into a low-rank latent vector and decompress them at inference. Ablations in the MLA paper show it can match or beat MHA quality while cutting the cache further, at the cost of a more intricate implementation. GQA is the pragmatic default; MLA is what you choose when memory is the binding constraint.
 
 **Takeaway.** GQA buys most of the cache savings with almost no complexity. MLA buys more, at the price of implementation complexity.
 
@@ -116,7 +116,7 @@ Reference: [DeepSeek-V2 (MLA, 2024)](https://arxiv.org/abs/2405.04434)
 
 A mixture-of-experts layer replaces one feed-forward network with many expert networks plus a router. For each token, the router activates only a few experts. Total parameters grow; compute per token does not.
 
-DeepSeek-V3 is the classic illustration: 671B parameters in total, roughly 37B active for any token. Most of the model sits unused at any given moment, storing knowledge the router can pull when it is relevant.
+DeepSeek-V3 is the classic illustration: 671B parameters in total, roughly 37B active for any token ($\approx 5.5\%$). Most of the model sits unused at any given moment, storing knowledge the router can pull when it is relevant.
 
 The difficulty is routing. If one expert wins too often it collapses and the rest never train, which is why load-balancing losses are standard. Shared experts that run for every token, and fine-grained experts that specialize more narrowly, tend to improve quality. MoE is a bet that sparse access to a large parameter store beats dense access to a smaller one.
 
@@ -144,7 +144,7 @@ Reference: [Gated Delta Networks (2024)](https://arxiv.org/abs/2412.06464)
 
 *3 December 2026 — Loss falls predictably. Everything else is a budgeting decision.*
 
-Scaling laws say loss decreases smoothly as a power law in parameters, data, and compute. That predictability is the point: you can estimate before you train. Chinchilla refined the recipe — for a fixed compute budget, scale parameters and tokens together, roughly twenty tokens per parameter.
+Scaling laws say loss decreases smoothly as a power law in parameters, data, and compute. That predictability is the point: you can estimate before you train. Chinchilla refined the recipe — for a fixed compute budget, scale parameters and tokens together, roughly twenty tokens per parameter ($D \approx 20N$).
 
 Modern models deliberately break that ratio. They train far beyond compute-optimal because inference is paid forever while training is paid once; a smaller model that has seen more tokens is cheaper to serve. Recent work folds precision into the laws too: aggressively over-trained models are harder to quantize without damage.
 
@@ -182,7 +182,7 @@ Packing short examples, filtering by length, and validating that every response 
 
 *6 December 2026 — Freeze the model. Learn a small delta.*
 
-Full fine-tuning updates every weight, which needs memory proportional to the whole model plus optimizer state. LoRA freezes the original weight `W` and learns a low-rank update `ΔW = BA` alongside it — often under one percent of parameters. The delta can be merged back for inference, so nothing gets slower.
+Full fine-tuning updates every weight, which needs memory proportional to the whole model plus optimizer state. LoRA freezes the original weight $W$ and learns a low-rank update $\Delta W = BA$ alongside it — often under one percent of parameters. The delta can be merged back for inference ($W + \Delta W$), so nothing gets slower.
 
 QLoRA quantizes the frozen base to 4-bit and trains LoRA adapters on top, bringing 65B models onto a single GPU. DoRA splits each weight into magnitude and direction and adapts the direction, getting closer to full fine-tuning quality at low rank.
 
@@ -200,7 +200,7 @@ Reference: [LoRA (2021)](https://arxiv.org/abs/2106.09685)
 
 RLHF trains a reward model on human preference comparisons, then optimizes the policy with PPO against that model plus a KL penalty to stay near the starting point. It works, and it is how the first ChatGPT was aligned — but it keeps a reward model and a value model around, and PPO is finicky.
 
-DPO removes the reward model. It reparameterizes the reward in terms of the policy's own log-probabilities and optimizes a binary loss directly on chosen/rejected pairs. Simpler, more stable, and now the standard way to do preference tuning.
+DPO removes the reward model. It reparameterizes the reward in terms of the policy's own log-probabilities and optimizes a binary loss directly on chosen ($y_w$) and rejected ($y_l$) pairs. Simpler, more stable, and now the standard way to do preference tuning.
 
 RLVR changes the reward itself: instead of human preferences, it uses deterministic checkers — a math verifier, a code compiler, unit tests. That made post-training scale with compute, because labels are free. DeepSeek-R1 showed reasoning emerges from pure RLVR with GRPO.
 
@@ -214,7 +214,7 @@ Reference: [DeepSeek-R1 (2025)](https://arxiv.org/abs/2501.12948)
 
 *8 December 2026 — Most of reasoning RL is reward design and stability tricks.*
 
-GRPO generates a group of answers for each prompt and derives advantages from the group's own reward statistics — no critic model needed. It is cheaper than PPO and became the workhorse after DeepSeek-R1.
+GRPO generates a group of answers for each prompt and derives advantages from the group's own reward statistics, $A_i = (r_i - \bar r)/\sigma_r$ — no critic model needed. It is cheaper than PPO and became the workhorse after DeepSeek-R1.
 
 Naive implementations destabilize quickly. Zero-variance groups contribute no gradient, length and standard-deviation normalization bias the objective, and a mis-tuned KL term lets the policy drift. Community fixes now standard reading: token-level loss, clipping higher, removing std and length normalization (Dr. GRPO), dynamic sampling, and careful KL handling (DAPO).
 
@@ -292,7 +292,7 @@ The harness is the software wrapped around the model. It assembles the prompt, e
 
 That boundary explains why Claude Code or Codex feels so much stronger than the same model in a chat box. Vanilla frontier models are now close in raw ability; the harness — repo context, tool design, context management — is often the differentiator.
 
-Raschka's six components of a coding agent are a good checklist: live repo context, a cache-stable prompt shape, schema-validated tools with permissions, context reduction and output clipping, durable transcripts plus working memory, and bounded subagents that inherit just enough context. Build those and you've built an agent.
+Six components of a coding agent make a good checklist: live repo context, a cache-stable prompt shape, schema-validated tools with permissions, context reduction and output clipping, durable transcripts plus working memory, and bounded subagents that inherit just enough context. Build those and you've built an agent.
 
 **Takeaway.** Harness quality often matters more than model choice in agentic work.
 

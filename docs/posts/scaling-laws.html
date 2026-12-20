@@ -8,7 +8,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
 <link rel="stylesheet" href="../assets/style.css" />
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous" onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false});"></script>
 </head>
 <body>
 <header class="masthead">
@@ -26,7 +29,7 @@
     <p class="essay-byline">By Atharva Patade · 2 min read</p>
   </header>
   <article class="essay-body">
-    <p><span class="dropcap">S</span>caling laws say loss decreases smoothly as a power law in parameters, data, and compute. That predictability is the point: you can estimate before you train. Chinchilla refined the recipe — for a fixed compute budget, scale parameters and tokens together, roughly twenty tokens per parameter.</p>
+    <p><span class="dropcap">S</span>caling laws say loss decreases smoothly as a power law in parameters, data, and compute. That predictability is the point: you can estimate before you train. Chinchilla refined the recipe — for a fixed compute budget, scale parameters and tokens together, roughly twenty tokens per parameter ($D \approx 20N$).</p>
     <p>Modern models deliberately break that ratio. They train far beyond compute-optimal because inference is paid forever while training is paid once; a smaller model that has seen more tokens is cheaper to serve. Recent work folds precision into the laws too: aggressively over-trained models are harder to quantize without damage.</p>
     <p>Scaling laws are a budgeting tool, not a promise of capability. They predict how much loss will drop, not whether the model will follow instructions, reason, or use tools.</p>
     <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Scaling laws tell you where compute is best spent; they say nothing about post-training capabilities.</blockquote>

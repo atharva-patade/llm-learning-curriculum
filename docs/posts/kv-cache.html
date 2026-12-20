@@ -8,7 +8,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
 <link rel="stylesheet" href="../assets/style.css" />
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous" onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false});"></script>
 </head>
 <body>
 <header class="masthead">
@@ -27,7 +30,26 @@
   </header>
   <article class="essay-body">
     <p><span class="dropcap">T</span>o generate one token, a model needs keys and values for every token before it. Without caching, each decode step would recompute them for the whole history. The KV cache stores them once and reuses them, turning generation from quadratic in length into linear.</p>
-    <p>The bill is simple arithmetic: <code>2 × layers × tokens × kv_heads × head_dim × bytes</code>. At 128K context this can dwarf the model weights themselves, and it grows linearly with every turn of a conversation or every tool call in an agent loop.</p>
+    <p>The bill is simple arithmetic: $$\mathrm{KV\ bytes} = 2 \cdot L \cdot T \cdot H_{kv} \cdot d_{head} \cdot \text{bytes}$$ At 128K context this can dwarf the model weights themselves, and it grows linearly with every turn of a conversation or every tool call in an agent loop.</p>
+<figure class="essay-figure">
+  <div class="figure-frame"><svg viewBox="0 0 660 210" role="img" aria-label="KV cache growth">
+  <g class="f-label">
+    <text x="16" y="26" class="f-mono">KV bytes = 2 · layers · tokens · kv_heads · head_dim · bytes</text>
+  </g>
+  <g class="f-line"><path d="M60 190 H620"/><path d="M60 190 V40"/></g>
+  <g class="f-label f-small">
+    <text x="18" y="44">size</text><text x="18" y="58">(GB)</text>
+    <text x="60" y="204" text-anchor="middle">4K</text><text x="212" y="204" text-anchor="middle">32K</text><text x="364" y="204" text-anchor="middle">64K</text><text x="516" y="204" text-anchor="middle">128K</text>
+    <text x="620" y="204" text-anchor="middle">context</text>
+  </g>
+  <g class="f-line" stroke-dasharray="3 4"><path d="M60 140 H620"/></g>
+  <g class="f-label f-small"><text x="624" y="144" text-anchor="end">weights</text></g>
+  <g class="f-stroke"><rect x="52" y="166" width="34" height="24"/><rect x="204" y="132" width="34" height="58"/><rect x="356" y="90" width="34" height="100"/><rect x="508" y="24" width="34" height="166"/></g>
+  <g class="f-accent-fill"><rect x="508" y="24" width="34" height="166" opacity=".18"/></g>
+  <g class="f-label f-small"><text x="69" y="160" text-anchor="middle">1×</text><text x="221" y="126" text-anchor="middle">8×</text><text x="373" y="84" text-anchor="middle">16×</text><text x="525" y="18" text-anchor="middle">32×</text></g>
+</svg></div>
+  <figcaption><span class="fig-caption">The KV cache grows linearly with every token, and at long contexts it can outweigh the model weights.</span><span class="fig-credit">Original diagram; memory term from the KV-cache formulation in the standard transformer literature.</span></figcaption>
+</figure>
     <p>This is why almost every modern architectural idea is a cache-reduction trick: share KV heads (GQA), compress them into a latent (MLA), bound attention to a window (sliding window), or replace most layers with fixed-size recurrent states (hybrids).</p>
     <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>The KV cache is the true price of long context. Architecture innovation is mostly cache innovation.</blockquote>
     

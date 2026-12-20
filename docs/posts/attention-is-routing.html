@@ -8,7 +8,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
 <link rel="stylesheet" href="../assets/style.css" />
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous" onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false});"></script>
 </head>
 <body>
 <header class="masthead">
@@ -27,7 +30,46 @@
   </header>
   <article class="essay-body">
     <p><span class="dropcap">A</span>ttention answers one question: when updating this token, which other tokens matter — and how much? Each token projects into three vectors: a <strong>query</strong> (what I'm looking for), a <strong>key</strong> (what I offer for matching), and a <strong>value</strong> (what I pass along if chosen).</p>
-    <p>Scores are the dot product of query and key, divided by the square root of the head dimension, masked so a token cannot see the future, and normalized with softmax. Those weights blend the value vectors into a new representation. The scaling matters: without it, dot products grow with dimension and softmax saturates.</p>
+    <p>Scores are the dot product of query and key, divided by the square root of the head dimension, masked so a token cannot see the future, and normalized with softmax: $\mathrm{softmax}\!\left(QK^\top/\sqrt{d_k}\right)V$. Those weights blend the value vectors into a new representation. The scaling matters: without it, dot products grow with dimension and softmax saturates.</p>
+<figure class="essay-figure">
+  <div class="figure-frame"><svg viewBox="0 0 660 190" role="img" aria-label="Scaled dot-product attention flow">
+  <g class="f-stroke">
+    <rect x="8" y="66" width="82" height="58"/>
+    <rect x="126" y="20" width="60" height="32"/>
+    <rect x="126" y="79" width="60" height="32"/>
+    <rect x="126" y="138" width="60" height="32"/>
+    <rect x="228" y="44" width="96" height="100"/>
+    <rect x="358" y="58" width="88" height="72"/>
+    <rect x="480" y="58" width="72" height="72"/>
+    <rect x="586" y="58" width="66" height="72"/>
+  </g>
+  <g class="f-line">
+    <path d="M90 95 H108 V36 H126"/><path d="M108 95 V95 H126"/><path d="M108 95 V154 H126"/>
+    <path d="M186 36 H206 V78 H228"/><path d="M186 95 H207 V94 H228"/><path d="M186 154 H206 V112 H228"/>
+    <path d="M324 94 H358"/><path d="M446 94 H480"/><path d="M552 94 H586"/>
+  </g>
+  <g class="f-accent-stroke">
+    <path d="M324 94 H358"/>
+  </g>
+  <g class="f-label">
+    <text x="49" y="100" text-anchor="middle">X</text>
+    <text x="49" y="115" text-anchor="middle" class="f-small">tokens</text>
+    <text x="156" y="41" text-anchor="middle">Q</text>
+    <text x="156" y="100" text-anchor="middle">K</text>
+    <text x="156" y="159" text-anchor="middle">V</text>
+    <text x="276" y="88" text-anchor="middle">QKᵀ / √d</text>
+    <text x="276" y="106" text-anchor="middle" class="f-small">scores</text>
+    <text x="402" y="88" text-anchor="middle">softmax</text>
+    <text x="402" y="106" text-anchor="middle" class="f-small">weights A</text>
+    <text x="516" y="88" text-anchor="middle">A · V</text>
+    <text x="516" y="106" text-anchor="middle" class="f-small">mix values</text>
+    <text x="619" y="88" text-anchor="middle">Z</text>
+    <text x="619" y="106" text-anchor="middle" class="f-small">context</text>
+    <text x="268" y="128" text-anchor="middle" class="f-small">causal mask</text>
+  </g>
+</svg></div>
+  <figcaption><span class="fig-caption">Scaled dot-product attention: queries match keys, softmax normalizes the match, and the weights blend the values.</span><span class="fig-credit">Original diagram, adapted from Vaswani et al., “Attention Is All You Need” (2017).</span></figcaption>
+</figure>
     <p>Multi-head attention simply runs this several times in parallel with different projections. Different heads can track different relationships — nearby syntax, long-range references, repeated patterns — and their outputs are concatenated. Nothing is hand-coded; the routing pattern is learned.</p>
     <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Attention is a differentiable lookup: queries match keys, and values get blended by the match strength.</blockquote>
     

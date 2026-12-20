@@ -14,12 +14,15 @@ See [DESIGN.md](./DESIGN.md) for the design philosophy, palette, and type scale.
 - **Newsreader** (serif) for headlines and body, **Inter** for eyebrows, dates, and navigation.
 - Single 668px reading column, 19.5px body, 1.68 line-height.
 - Editorial anatomy: masthead, featured essay, dated archive, drop cap, pull-quote takeaway, prev/next.
+- **Original credited figures** — hand-drawn SVG diagrams (`scripts/figures.py`) with a small italic *"Original diagram, adapted from …"* credit in the caption.
+- **LaTeX math** — inline `$...$` and display `$$...$$` rendered with KaTeX.
 
 ## Structure
 
 ```
-data/posts.json      # source of truth: 25 essays (title, hook, body, takeaway, date, track)
+data/posts.json      # source of truth: 25 essays (title, hook, body with LaTeX, figures, takeaway, date)
 scripts/build.py     # generates docs/ + notes/NOTES.md
+scripts/figures.py   # original SVG diagrams + credits
 docs/                # static site (GitHub Pages)
   index.html         # featured essay + dated archive
   topics.html        # all essays grouped by topic

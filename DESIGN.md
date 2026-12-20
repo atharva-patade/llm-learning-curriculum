@@ -49,5 +49,11 @@ A publication, not a study tool. The site should read like a well-set essay maga
 - **Topics** — each topic as a small heading followed by its dated essays.
 - **About** — who writes this and why.
 
+## Figures & math
+- **Original diagrams, credited.** Figures are hand-drawn SVGs in the site's own style (ink lines, oxblood accents, Inter labels). Each caption carries an italic credit: *"Original diagram, adapted from …"* — inspiration is acknowledged once, in small type, not in the prose.
+- **Figures sit in the reading column**, framed by hairlines rather than cards, with a caption and a credit line.
+- **Math is typeset, not coerced.** Inline `$...$` and display `$$...$$` LaTeX render with KaTeX; display equations sit between hairlines so they read like a journal page.
+- **No one else's prose.** Prose references ideas, not people; names appear only in the reference line and figure credits.
+
 ## What we deliberately removed
 Progress bars, checkboxes, notes panels, card grids, emoji headers, dark glass UI, track chips, "modules/lessons" language, and link lists. The site is a reading experience.

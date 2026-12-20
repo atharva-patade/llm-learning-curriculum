@@ -28,6 +28,29 @@
   <article class="essay-body">
     <p><span class="dropcap">R</span>easoning models spend tokens before committing to an answer. That opens a dial: you can sample many chains and vote (self-consistency), score candidates with a verifier (best-of-N), search over steps, or force the model to keep thinking with &quot;wait&quot; tokens and budget forcing.</p>
     <p>The payoff can be large. With a good verifier and enough samples, a smaller model can match a much bigger one's single greedy pass — the trade is latency, cost, and complexity. Research shows the right strategy depends on difficulty: revise hard problems, but don't force extra thinking on easy ones.</p>
+<figure class="essay-figure">
+  <div class="figure-frame"><svg viewBox="0 0 660 240" role="img" aria-label="Accuracy versus test-time compute">
+  <g class="f-line"><path d="M70 200 H620"/><path d="M70 200 V24"/></g>
+  <g class="f-label f-small">
+    <text x="20" y="30">accuracy</text>
+    <text x="614" y="222" text-anchor="end">tokens at inference</text>
+    <text x="70" y="216" text-anchor="middle">1×</text><text x="250" y="216" text-anchor="middle">8×</text><text x="430" y="216" text-anchor="middle">32×</text><text x="610" y="216" text-anchor="middle">128×</text>
+  </g>
+  <g class="f-line" stroke-dasharray="3 4"><path d="M70 70 H620"/></g>
+  <g class="f-label f-small"><text x="624" y="74" text-anchor="end">ceiling</text></g>
+  <g class="f-stroke">
+    <path d="M70 150 C180 130 260 118 360 110 C460 103 540 98 610 96"/>
+    <path d="M70 162 C170 140 250 108 360 82 C450 64 540 52 610 46" class="f-accent-stroke"/>
+    <path d="M70 170 C160 166 250 158 360 148 C460 139 540 132 610 128"/>
+  </g>
+  <g class="f-label f-small">
+    <text x="612" y="112" text-anchor="end">self-consistency</text>
+    <text x="612" y="40" text-anchor="end" class="f-accent-fill">verifier-guided best-of-N</text>
+    <text x="612" y="148" text-anchor="end">single chain (effort)</text>
+  </g>
+</svg></div>
+  <figcaption><span class="fig-caption">Spending more tokens at inference time buys accuracy — but the returns depend on the method and the task.</span><span class="fig-credit">Original chart, illustrative; adapted from Snell et al. (2024) and Muennighoff et al., “s1” (2025).</span></figcaption>
+</figure>
     <p>Production models now expose effort levels — low, medium, high — trained through length targets and effort tokens. Effort is a setting you tune per request, not a property of the model.</p>
     <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Treat test-time compute as a hyperparameter: decide where accuracy is worth latency.</blockquote>
     <p class="reference"><span class="ref-label">Reference</span> <a href="https://arxiv.org/abs/2408.03314" target="_blank" rel="noopener">Scaling test-time compute (2024)</a></p>

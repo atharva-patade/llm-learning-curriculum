@@ -8,7 +8,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
 <link rel="stylesheet" href="../assets/style.css" />
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous" onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false});"></script>
 </head>
 <body>
 <header class="masthead">
@@ -27,7 +30,24 @@
   </header>
   <article class="essay-body">
     <p><span class="dropcap">S</span>elf-attention treats its input as a bag of tokens — swap two words and the scores are unchanged. Early models fixed this with position vectors: GPT-2 learned one per index, the original transformer used fixed sine and cosine waves. Both tie position to absolute index and extrapolate poorly beyond the trained length.</p>
-    <p>RoPE rotates each query and key in 2D subspaces by an angle proportional to its position. After rotation, the dot product depends only on the *relative* distance between two tokens. It adds no parameters, behaves well at longer lengths, and can be extended with frequency scaling tricks like YaRN.</p>
+    <p>RoPE rotates each query and key in 2D subspaces by an angle proportional to its position, $\theta_i = m/\text{base}^{2i/d}$. After rotation, the dot product depends only on the *relative* distance between two tokens: $q_m^\top k_n = f(m-n)$. It adds no parameters, behaves well at longer lengths, and can be extended with frequency scaling tricks like YaRN.</p>
+<figure class="essay-figure">
+  <div class="figure-frame"><svg viewBox="0 0 660 230" role="img" aria-label="Rotary position embedding">
+  <g class="f-line"><path d="M330 115 m-78 0 a78 78 0 1 1 156 0 a78 78 0 1 1 -156 0"/></g>
+  <g class="f-line"><path d="M252 115 H408"/><path d="M330 37 V193"/></g>
+  <g class="f-accent-stroke"><path d="M330 115 L382 78"/></g>
+  <g class="f-stroke"><path d="M330 115 L366 152"/></g>
+  <g class="f-line"><path d="M330 115 L366 152"/></g>
+  <g class="f-label f-small">
+    <text x="392" y="74" class="f-accent-fill">q at position m</text>
+    <text x="374" y="166">k at position n</text>
+    <text x="150" y="44">rotate q by mθ,</text><text x="150" y="58">k by nθ</text>
+    <text x="500" y="88">qᵀk depends on</text><text x="500" y="102" class="f-accent-fill">(m − n)</text>
+    <text x="330" y="216" text-anchor="middle">2D slice of one RoPE subspace</text>
+  </g>
+</svg></div>
+  <figcaption><span class="fig-caption">RoPE rotates each query and key by an angle proportional to its position, so their dot product depends only on the relative offset.</span><span class="fig-credit">Original diagram, adapted from Su et al., “RoFormer” (2021).</span></figcaption>
+</figure>
     <p>Newer hybrids sometimes remove explicit position from global layers entirely (NoPE), letting the causal mask carry implicit order. The trend is clear: relative, cheap, and flexible beats fixed and absolute.</p>
     <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>RoPE won because relative position is cheap, parameter-free, and extensible — and it fits every modern attention variant.</blockquote>
     <p class="reference"><span class="ref-label">Reference</span> <a href="https://arxiv.org/abs/2104.09864" target="_blank" rel="noopener">RoFormer (RoPE, 2021)</a></p>
