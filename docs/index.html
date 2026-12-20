@@ -3,34 +3,212 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>LLM Notes — short essays on how LLMs work</title>
-<meta name="description" content="Short, plain-English essays on large language models — attention, architecture, training, reasoning, inference, and agent harnesses." />
+<title>LLM Notes — essays on how language models work</title>
+<meta name="description" content="Short original essays on large language models: attention, architecture, training, reasoning, inference, and agents." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="assets/style.css" />
 </head>
 <body>
-<header class="site-header">
-  <a class="wordmark" href="index.html">LLM Notes</a>
-  <span class="byline">Atharva Patade</span>
-  <nav class="top-links"><a href="#all">All</a><a href="#tracks">Tracks</a><a href="#about">About</a></nav>
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="wordmark" href="index.html">LLM Notes</a>
+    <p class="tagline">Essays on how large language models are built, trained, and put to work.</p>
+    <nav class="masthead-nav"><a href="index.html">Essays</a><a href="topics.html">Topics</a><a href="about.html">About</a></nav>
+  </div>
 </header>
-<main>
-  <section class="intro">
-    <h1>Short notes on how large language models work.</h1>
-    <p class="lede">Plain-English essays, two to three minutes each. No link dumps, no filler — just the idea, why it matters, and one thing to remember. Read top to bottom, or pick a track.</p>
+<main class="page">
+  <section class="frontmatter">
+    <h1 class="page-title">Notes on language models, plainly written.</h1>
+    <p class="standfirst">Twenty-five short essays on attention, architectures, training, reasoning, serving, and the harnesses that turn models into agents.</p>
   </section>
-
-  <section id="tracks" class="tracks-wrap">
-    <div id="track-filters" class="chips"></div>
+  <section class="featured">
+  <p class="eyebrow">Agents &amp; Harness · 13 December 2026</p>
+  <h2 class="featured-title"><a href="posts/what-a-harness-is.html">What a harness really is</a></h2>
+  <p class="featured-standfirst">Same model, different harness, different agent.</p>
+  <p class="featured-byline">By Atharva Patade</p>
+</section>
+  <section class="archive">
+    <h2 class="section-label">The archive</h2>
+    <article class="index-item">
+  <time class="index-date" datetime="2026-12-17">17 December 2026</time>
+  <div class="index-main">
+    <h3 class="index-title"><a href="posts/frontier-2026.html">The 2026 frontier in five shifts</a></h3>
+    <p class="index-hook">Where the field actually moved this year.</p>
+    <p class="index-meta">Frontier · 2 min read</p>
+  </div>
+</article><article class="index-item">
+  <time class="index-date" datetime="2026-12-16">16 December 2026</time>
+  <div class="index-main">
+    <h3 class="index-title"><a href="posts/reading-research.html">Reading research without drowning</a></h3>
+    <p class="index-hook">Reproduce more than you read. Write more than you collect.</p>
+    <p class="index-meta">Frontier · 2 min read</p>
+  </div>
+</article><article class="index-item">
+  <time class="index-date" datetime="2026-12-15">15 December 2026</time>
+  <div class="index-main">
+    <h3 class="index-title"><a href="posts/trusting-agents.html">Trusting agents: evals, sandboxes, and pass^k</a></h3>
+    <p class="index-hook">Measure agents like systems, not like models.</p>
+    <p class="index-meta">Agents &amp; Harness · 2 min read</p>
+  </div>
+</article><article class="index-item">
+  <time class="index-date" datetime="2026-12-14">14 December 2026</time>
+  <div class="index-main">
+    <h3 class="index-title"><a href="posts/context-engineering.html">Context engineering is the quiet multiplier</a></h3>
+    <p class="index-hook">A lot of apparent model quality is really context quality.</p>
+    <p class="index-meta">Agents &amp; Harness · 2 min read</p>
+  </div>
+</article><article class="index-item">
+  <time class="index-date" datetime="2026-12-12">12 December 2026</time>
+  <div class="index-main">
+    <h3 class="index-title"><a href="posts/agents-are-loops.html">Agents are loops</a></h3>
+    <p class="index-hook">An agent is an LLM called repeatedly inside a control loop.</p>
+    <p class="index-meta">Agents &amp; Harness · 2 min read</p>
+  </div>
+</article><article class="index-item">
+  <time class="index-date" datetime="2026-12-11">11 December 2026</time>
+  <div class="index-main">
+    <h3 class="index-title"><a href="posts/serving-memory-wall.html">Serving: prefill, decode, and the memory wall</a></h3>
+    <p class="index-hook">Inference is two workloads wearing one name.</p>
+    <p class="index-meta">Inference · 2 min read</p>
+  </div>
+</article><article class="index-item">
+  <time class="index-date" datetime="2026-12-10">10 December 2026</time>
+  <div class="index-main">
+    <h3 class="index-title"><a href="posts/evaluation-is-the-product.html">Evaluation is the product</a></h3>
+    <p class="index-hook">Four ways to measure a model, four different questions.</p>
+    <p class="index-meta">Evaluation · 2 min read</p>
+  </div>
+</article><article class="index-item">
+  <time class="index-date" datetime="2026-12-09">9 December 2026</time>
+  <div class="index-main">
+    <h3 class="index-title"><a href="posts/reasoning-is-a-budget.html">Reasoning is a budget, not a switch</a></h3>
+    <p class="index-hook">More tokens before the answer can beat a bigger model.</p>
+    <p class="index-meta">Reasoning · 2 min read</p>
+  </div>
+</article><article class="index-item">
+  <time class="index-date" datetime="2026-12-08">8 December 2026</time>
+  <div class="index-main">
+    <h3 class="index-title"><a href="posts/grpo-stability.html">GRPO and the anatomy of a stable RL run</a></h3>
+    <p class="index-hook">Most of reasoning RL is reward design and stability tricks.</p>
+    <p class="index-meta">Reasoning · 2 min read</p>
+  </div>
+</article><article class="index-item">
+  <time class="index-date" datetime="2026-12-07">7 December 2026</time>
+  <div class="index-main">
+    <h3 class="index-title"><a href="posts/alignment-arc.html">Alignment in one arc: RLHF → DPO → RLVR</a></h3>
+    <p class="index-hook">Three eras, each removing a bottleneck from the last.</p>
+    <p class="index-meta">Post-training · 3 min read</p>
+  </div>
+</article><article class="index-item">
+  <time class="index-date" datetime="2026-12-06">6 December 2026</time>
+  <div class="index-main">
+    <h3 class="index-title"><a href="posts/lora-qlora-dora.html">LoRA, QLoRA, DoRA: adapting without copying</a></h3>
+    <p class="index-hook">Freeze the model. Learn a small delta.</p>
+    <p class="index-meta">Training · 2 min read</p>
+  </div>
+</article><article class="index-item">
+  <time class="index-date" datetime="2026-12-05">5 December 2026</time>
+  <div class="index-main">
+    <h3 class="index-title"><a href="posts/sft-is-data.html">Supervised fine-tuning is mostly data engineering</a></h3>
+    <p class="index-hook">The same loss as pretraining — with prompt tokens masked.</p>
+    <p class="index-meta">Training · 2 min read</p>
+  </div>
+</article><article class="index-item">
+  <time class="index-date" datetime="2026-12-04">4 December 2026</time>
+  <div class="index-main">
+    <h3 class="index-title"><a href="posts/what-pretraining-buys.html">What pretraining buys — and what it doesn't</a></h3>
+    <p class="index-hook">Knowledge comes from pretraining. Usefulness comes later.</p>
+    <p class="index-meta">Training · 2 min read</p>
+  </div>
+</article><article class="index-item">
+  <time class="index-date" datetime="2026-12-03">3 December 2026</time>
+  <div class="index-main">
+    <h3 class="index-title"><a href="posts/scaling-laws.html">Pretraining: what scaling laws actually tell you</a></h3>
+    <p class="index-hook">Loss falls predictably. Everything else is a budgeting decision.</p>
+    <p class="index-meta">Training · 2 min read</p>
+  </div>
+</article><article class="index-item">
+  <time class="index-date" datetime="2026-12-02">2 December 2026</time>
+  <div class="index-main">
+    <h3 class="index-title"><a href="posts/tokenization.html">Tokenization is a leaky abstraction</a></h3>
+    <p class="index-hook">The model never sees characters. It sees pieces.</p>
+    <p class="index-meta">Foundations · 2 min read</p>
+  </div>
+</article><article class="index-item">
+  <time class="index-date" datetime="2026-12-01">1 December 2026</time>
+  <div class="index-main">
+    <h3 class="index-title"><a href="posts/hybrid-attention.html">Hybrid attention: when full attention is too expensive</a></h3>
+    <p class="index-hook">The 2026 move: cheap layers most of the time, full attention on occasion.</p>
+    <p class="index-meta">Architecture · 2 min read</p>
+  </div>
+</article><article class="index-item">
+  <time class="index-date" datetime="2026-11-30">30 November 2026</time>
+  <div class="index-main">
+    <h3 class="index-title"><a href="posts/mixture-of-experts.html">Mixture of Experts: capacity without compute</a></h3>
+    <p class="index-hook">More parameters, same electrons per token.</p>
+    <p class="index-meta">Architecture · 2 min read</p>
+  </div>
+</article><article class="index-item">
+  <time class="index-date" datetime="2026-11-29">29 November 2026</time>
+  <div class="index-main">
+    <h3 class="index-title"><a href="posts/mha-gqa-mla.html">From MHA to GQA to MLA: the KV-cache wars</a></h3>
+    <p class="index-hook">Three ways to shrink the cache, three different trade-offs.</p>
+    <p class="index-meta">Architecture · 2 min read</p>
+  </div>
+</article><article class="index-item">
+  <time class="index-date" datetime="2026-11-28">28 November 2026</time>
+  <div class="index-main">
+    <h3 class="index-title"><a href="posts/modern-block.html">The modern transformer block</a></h3>
+    <p class="index-hook">Seven years of small refinements, not a reinvention.</p>
+    <p class="index-meta">Architecture · 2 min read</p>
+  </div>
+</article><article class="index-item">
+  <time class="index-date" datetime="2026-11-27">27 November 2026</time>
+  <div class="index-main">
+    <h3 class="index-title"><a href="posts/position-rope.html">Position: why RoPE won</a></h3>
+    <p class="index-hook">Attention is order-blind. Something has to tell it who came first.</p>
+    <p class="index-meta">Foundations · 2 min read</p>
+  </div>
+</article><article class="index-item">
+  <time class="index-date" datetime="2026-11-26">26 November 2026</time>
+  <div class="index-main">
+    <h3 class="index-title"><a href="posts/kv-cache.html">The KV cache: why long context is expensive</a></h3>
+    <p class="index-hook">Generation is cheap in math and expensive in memory.</p>
+    <p class="index-meta">Foundations · 2 min read</p>
+  </div>
+</article><article class="index-item">
+  <time class="index-date" datetime="2026-11-25">25 November 2026</time>
+  <div class="index-main">
+    <h3 class="index-title"><a href="posts/attention-is-quadratic.html">Why attention is quadratic — and why that's not the real problem</a></h3>
+    <p class="index-hook">N tokens means N² scores. But bandwidth, not FLOPs, is what hurts.</p>
+    <p class="index-meta">Foundations · 2 min read</p>
+  </div>
+</article><article class="index-item">
+  <time class="index-date" datetime="2026-11-24">24 November 2026</time>
+  <div class="index-main">
+    <h3 class="index-title"><a href="posts/attention-is-routing.html">Attention is content-based routing</a></h3>
+    <p class="index-hook">Queries match keys; softmax decides how much each value contributes.</p>
+    <p class="index-meta">Foundations · 2 min read</p>
+  </div>
+</article><article class="index-item">
+  <time class="index-date" datetime="2026-11-23">23 November 2026</time>
+  <div class="index-main">
+    <h3 class="index-title"><a href="posts/what-an-llm-computes.html">What an LLM actually computes</a></h3>
+    <p class="index-hook">A language model isn't thinking in words. It's moving vectors.</p>
+    <p class="index-meta">Foundations · 2 min read</p>
+  </div>
+</article>
   </section>
-
-  <section id="all" class="notes-wrap">
-    <div id="note-list" class="note-list"></div>
-  </section>
+  <p class="topics-line">Browse by topic: <a href="topics.html#foundations">Foundations</a> · <a href="topics.html#architecture">Architecture</a> · <a href="topics.html#training">Training</a> · <a href="topics.html#post-training">Post-training</a> · <a href="topics.html#reasoning">Reasoning</a> · <a href="topics.html#evaluation">Evaluation</a> · <a href="topics.html#inference">Inference</a> · <a href="topics.html#agents">Agents &amp; Harness</a> · <a href="topics.html#frontier">Frontier</a></p>
 </main>
-<footer id="about" class="site-footer">
-  <p>Written by Atharva Patade. These are original study notes distilled from papers, blog posts, and hands-on practice; every note links to at most one source to go deeper.</p>
-  <p>Last updated <span id="updated"></span>.</p>
+<footer class="colophon">
+  <div class="colophon-inner">
+    <p class="colophon-mark">LLM Notes</p>
+    <p>Written by Atharva Patade. Short, original essays on large language models, distilled from papers, code, and practice.</p>
+    <p>Last revised 20 December 2026. <a href="https://github.com/atharva-patade" target="_blank" rel="noopener">GitHub</a>.</p>
+  </div>
 </footer>
-<script src="assets/app.js"></script>
 </body>
 </html>

@@ -5,25 +5,43 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Serving: prefill, decode, and the memory wall — LLM Notes</title>
 <meta name="description" content="Inference is two workloads wearing one name." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="../assets/style.css" />
 </head>
 <body>
-<header class="site-header"><a class="wordmark" href="../index.html">LLM Notes</a><span class="byline">Atharva Patade</span></header>
-<main class="post-page">
-  <p class="post-kicker"><a href="../tracks/inference.html" class="pill" style="--pill:#ffd166">Inference</a> · 2 min read</p>
-  <h1 class="post-title">Serving: prefill, decode, and the memory wall</h1>
-  <p class="post-hook">Inference is two workloads wearing one name.</p>
-  <article class="post-body">
-    <p>Prefill processes the whole prompt in parallel and is compute-bound. Decode generates one token at a time and is memory-bandwidth-bound: for every token you stream the weights and the KV cache through the GPU. That is why batching helps decode so much — the same weights serve many requests at once.</p>
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="wordmark" href="../index.html">LLM Notes</a>
+    <p class="tagline">Essays on how large language models are built, trained, and put to work.</p>
+    <nav class="masthead-nav"><a href="../index.html">Essays</a><a href="../topics.html">Topics</a><a href="../about.html">About</a></nav>
+  </div>
+</header>
+<main class="page essay">
+  <header class="essay-header">
+    <p class="eyebrow"><a href="../topics.html#inference">Inference</a> · 11 December 2026</p>
+    <h1 class="essay-title">Serving: prefill, decode, and the memory wall</h1>
+    <p class="essay-standfirst">Inference is two workloads wearing one name.</p>
+    <p class="essay-byline">By Atharva Patade · 2 min read</p>
+  </header>
+  <article class="essay-body">
+    <p><span class="dropcap">P</span>refill processes the whole prompt in parallel and is compute-bound. Decode generates one token at a time and is memory-bandwidth-bound: for every token you stream the weights and the KV cache through the GPU. That is why batching helps decode so much — the same weights serve many requests at once.</p>
     <p>KV memory is managed like an operating system. Paged attention (vLLM) stores the cache in fixed blocks with page tables, eliminating fragmentation and enabling shared prefixes.</p>
     <p>Two more levers: quantization shrinks weights to 4 or 8 bits with modest quality loss, and speculative decoding lets a small draft model propose several tokens that the big model verifies in one pass — lossless, typically two to three times faster.</p>
-    <blockquote class="takeaway"><strong>Takeaway.</strong> Measure time-to-first-token and tokens/sec at your real context length. Most serving wins target decode memory.</blockquote>
-    <aside class="deeper"><h4>Go deeper</h4><ul><li><a href="https://arxiv.org/abs/2309.06180" target="_blank" rel="noopener">vLLM / PagedAttention (2023)</a></li></ul></aside>
-    <div class="post-tags"><span class="tag">vllm</span><span class="tag">quantization</span><span class="tag">speculative-decoding</span></div>
+    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Measure time-to-first-token and tokens/sec at your real context length. Most serving wins target decode memory.</blockquote>
+    <p class="reference"><span class="ref-label">Reference</span> <a href="https://arxiv.org/abs/2309.06180" target="_blank" rel="noopener">vLLM / PagedAttention (2023)</a></p>
+    <p class="filed">Filed under vllm · quantization · speculative-decoding</p>
   </article>
-  <hr />
-  <nav class="post-nav"><a href="../index.html">← All notes</a></nav>
+  <nav class="post-nav"><a class="nav-prev" href="evaluation-is-the-product.html"><span class="nav-dir">← Previous</span><span class="nav-title">Evaluation is the product</span></a><a class="nav-next" href="agents-are-loops.html"><span class="nav-dir">Next →</span><span class="nav-title">Agents are loops</span></a></nav>
+  <p class="back-line"><a href="../index.html">← All essays</a></p>
 </main>
-<footer class="site-footer">Written by Atharva Patade. Last updated 2026-12-20.</footer>
+<footer class="colophon">
+  <div class="colophon-inner">
+    <p class="colophon-mark">LLM Notes</p>
+    <p>Written by Atharva Patade. Short, original essays on large language models, distilled from papers, code, and practice.</p>
+    <p>Last revised 20 December 2026. <a href="https://github.com/atharva-patade" target="_blank" rel="noopener">GitHub</a>.</p>
+  </div>
+</footer>
 </body>
 </html>

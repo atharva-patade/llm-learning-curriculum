@@ -5,25 +5,43 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Hybrid attention: when full attention is too expensive — LLM Notes</title>
 <meta name="description" content="The 2026 move: cheap layers most of the time, full attention on occasion." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="../assets/style.css" />
 </head>
 <body>
-<header class="site-header"><a class="wordmark" href="../index.html">LLM Notes</a><span class="byline">Atharva Patade</span></header>
-<main class="post-page">
-  <p class="post-kicker"><a href="../tracks/architecture.html" class="pill" style="--pill:#9b6cff">Architecture</a> · 2 min read</p>
-  <h1 class="post-title">Hybrid attention: when full attention is too expensive</h1>
-  <p class="post-hook">The 2026 move: cheap layers most of the time, full attention on occasion.</p>
-  <article class="post-body">
-    <p>The strongest open models of 2026 rarely use full attention in every layer. Instead they interleave cheap sequence layers — Mamba-2 state spaces, Gated DeltaNet linear attention, sliding windows, sparse attention — with occasional full-attention layers, often in a 3:1 ratio.</p>
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="wordmark" href="../index.html">LLM Notes</a>
+    <p class="tagline">Essays on how large language models are built, trained, and put to work.</p>
+    <nav class="masthead-nav"><a href="../index.html">Essays</a><a href="../topics.html">Topics</a><a href="../about.html">About</a></nav>
+  </div>
+</header>
+<main class="page essay">
+  <header class="essay-header">
+    <p class="eyebrow"><a href="../topics.html#architecture">Architecture</a> · 1 December 2026</p>
+    <h1 class="essay-title">Hybrid attention: when full attention is too expensive</h1>
+    <p class="essay-standfirst">The 2026 move: cheap layers most of the time, full attention on occasion.</p>
+    <p class="essay-byline">By Atharva Patade · 2 min read</p>
+  </header>
+  <article class="essay-body">
+    <p><span class="dropcap">T</span>he strongest open models of 2026 rarely use full attention in every layer. Instead they interleave cheap sequence layers — Mamba-2 state spaces, Gated DeltaNet linear attention, sliding windows, sparse attention — with occasional full-attention layers, often in a 3:1 ratio.</p>
     <p>The trade-off is real. Recurrent and linear layers keep a fixed-size state: constant memory per token and smooth scaling to long streams, but weaker exact recall. Full attention restores precise lookup at quadratic cost. Mixing them keeps most of the efficiency and most of the recall.</p>
     <p>It is not a free lunch. The MiniMax team moved their M2 model back to full attention after linear layers hurt reasoning and multi-turn accuracy. Hybrids are a bet that works well for long-document and agent workloads, not a universal upgrade.</p>
-    <blockquote class="takeaway"><strong>Takeaway.</strong> Hybrid layers buy long-context efficiency; keep a few full-attention layers so retrieval stays sharp.</blockquote>
-    <aside class="deeper"><h4>Go deeper</h4><ul><li><a href="https://arxiv.org/abs/2412.06464" target="_blank" rel="noopener">Gated Delta Networks (2024)</a></li></ul></aside>
-    <div class="post-tags"><span class="tag">mamba</span><span class="tag">gated-deltanet</span><span class="tag">hybrid</span></div>
+    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Hybrid layers buy long-context efficiency; keep a few full-attention layers so retrieval stays sharp.</blockquote>
+    <p class="reference"><span class="ref-label">Reference</span> <a href="https://arxiv.org/abs/2412.06464" target="_blank" rel="noopener">Gated Delta Networks (2024)</a></p>
+    <p class="filed">Filed under mamba · gated-deltanet · hybrid</p>
   </article>
-  <hr />
-  <nav class="post-nav"><a href="../index.html">← All notes</a></nav>
+  <nav class="post-nav"><a class="nav-prev" href="mixture-of-experts.html"><span class="nav-dir">← Previous</span><span class="nav-title">Mixture of Experts: capacity without compute</span></a><a class="nav-next" href="tokenization.html"><span class="nav-dir">Next →</span><span class="nav-title">Tokenization is a leaky abstraction</span></a></nav>
+  <p class="back-line"><a href="../index.html">← All essays</a></p>
 </main>
-<footer class="site-footer">Written by Atharva Patade. Last updated 2026-12-20.</footer>
+<footer class="colophon">
+  <div class="colophon-inner">
+    <p class="colophon-mark">LLM Notes</p>
+    <p>Written by Atharva Patade. Short, original essays on large language models, distilled from papers, code, and practice.</p>
+    <p>Last revised 20 December 2026. <a href="https://github.com/atharva-patade" target="_blank" rel="noopener">GitHub</a>.</p>
+  </div>
+</footer>
 </body>
 </html>

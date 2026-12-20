@@ -5,25 +5,43 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Alignment in one arc: RLHF → DPO → RLVR — LLM Notes</title>
 <meta name="description" content="Three eras, each removing a bottleneck from the last." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="../assets/style.css" />
 </head>
 <body>
-<header class="site-header"><a class="wordmark" href="../index.html">LLM Notes</a><span class="byline">Atharva Patade</span></header>
-<main class="post-page">
-  <p class="post-kicker"><a href="../tracks/post-training.html" class="pill" style="--pill:#f368e0">Post-training</a> · 3 min read</p>
-  <h1 class="post-title">Alignment in one arc: RLHF → DPO → RLVR</h1>
-  <p class="post-hook">Three eras, each removing a bottleneck from the last.</p>
-  <article class="post-body">
-    <p>RLHF trains a reward model on human preference comparisons, then optimizes the policy with PPO against that model plus a KL penalty to stay near the starting point. It works, and it is how the first ChatGPT was aligned — but it keeps a reward model and a value model around, and PPO is finicky.</p>
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="wordmark" href="../index.html">LLM Notes</a>
+    <p class="tagline">Essays on how large language models are built, trained, and put to work.</p>
+    <nav class="masthead-nav"><a href="../index.html">Essays</a><a href="../topics.html">Topics</a><a href="../about.html">About</a></nav>
+  </div>
+</header>
+<main class="page essay">
+  <header class="essay-header">
+    <p class="eyebrow"><a href="../topics.html#post-training">Post-training</a> · 7 December 2026</p>
+    <h1 class="essay-title">Alignment in one arc: RLHF → DPO → RLVR</h1>
+    <p class="essay-standfirst">Three eras, each removing a bottleneck from the last.</p>
+    <p class="essay-byline">By Atharva Patade · 3 min read</p>
+  </header>
+  <article class="essay-body">
+    <p><span class="dropcap">R</span>LHF trains a reward model on human preference comparisons, then optimizes the policy with PPO against that model plus a KL penalty to stay near the starting point. It works, and it is how the first ChatGPT was aligned — but it keeps a reward model and a value model around, and PPO is finicky.</p>
     <p>DPO removes the reward model. It reparameterizes the reward in terms of the policy's own log-probabilities and optimizes a binary loss directly on chosen/rejected pairs. Simpler, more stable, and now the standard way to do preference tuning.</p>
     <p>RLVR changes the reward itself: instead of human preferences, it uses deterministic checkers — a math verifier, a code compiler, unit tests. That made post-training scale with compute, because labels are free. DeepSeek-R1 showed reasoning emerges from pure RLVR with GRPO.</p>
-    <blockquote class="takeaway"><strong>Takeaway.</strong> Preference data for style and safety; verifiable rewards for reasoning — different problems, different tools.</blockquote>
-    <aside class="deeper"><h4>Go deeper</h4><ul><li><a href="https://arxiv.org/abs/2501.12948" target="_blank" rel="noopener">DeepSeek-R1 (2025)</a></li></ul></aside>
-    <div class="post-tags"><span class="tag">rlhf</span><span class="tag">dpo</span><span class="tag">rlvr</span></div>
+    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Preference data for style and safety; verifiable rewards for reasoning — different problems, different tools.</blockquote>
+    <p class="reference"><span class="ref-label">Reference</span> <a href="https://arxiv.org/abs/2501.12948" target="_blank" rel="noopener">DeepSeek-R1 (2025)</a></p>
+    <p class="filed">Filed under rlhf · dpo · rlvr</p>
   </article>
-  <hr />
-  <nav class="post-nav"><a href="../index.html">← All notes</a></nav>
+  <nav class="post-nav"><a class="nav-prev" href="lora-qlora-dora.html"><span class="nav-dir">← Previous</span><span class="nav-title">LoRA, QLoRA, DoRA: adapting without copying</span></a><a class="nav-next" href="grpo-stability.html"><span class="nav-dir">Next →</span><span class="nav-title">GRPO and the anatomy of a stable RL run</span></a></nav>
+  <p class="back-line"><a href="../index.html">← All essays</a></p>
 </main>
-<footer class="site-footer">Written by Atharva Patade. Last updated 2026-12-20.</footer>
+<footer class="colophon">
+  <div class="colophon-inner">
+    <p class="colophon-mark">LLM Notes</p>
+    <p>Written by Atharva Patade. Short, original essays on large language models, distilled from papers, code, and practice.</p>
+    <p>Last revised 20 December 2026. <a href="https://github.com/atharva-patade" target="_blank" rel="noopener">GitHub</a>.</p>
+  </div>
+</footer>
 </body>
 </html>

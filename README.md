@@ -1,36 +1,32 @@
 ﻿# LLM Notes
 
-> Short, plain-English essays on how large language models work — from attention to agent harnesses.
+> Essays on how large language models are built, trained, and put to work.
 
 **Live:** https://atharva-patade.github.io/llm-learning-curriculum/
 
-## What this is
+A small, light-themed editorial publication: 25 short original essays covering the LLM stack, from the attention matrix to the agent harness. Not a study site — no progress bars, no modules, no link dumps.
 
-25 original short notes (about 2 minutes each) covering the full arc of LLM engineering:
+## Design
 
-- **Foundations** — what an LLM computes, attention, quadratic cost, KV cache, RoPE, tokenization
-- **Architecture** — modern block, MHA/GQA/MLA, MoE, hybrid attention
-- **Training** — scaling laws, pretraining vs post-training, SFT, LoRA/QLoRA/DoRA
-- **Post-training** — RLHF → DPO → RLVR, GRPO stability
-- **Reasoning** — test-time compute as a budget
-- **Evaluation** — the four eval methods
-- **Inference** — prefill/decode, quantization, speculative decoding
-- **Agents & Harness** — agents as loops, what a harness is, context engineering, trusting agents
-- **Frontier** — reading research, the 2026 frontier
+See [DESIGN.md](./DESIGN.md) for the design philosophy, palette, and type scale.
 
-Each note is a short essay with a one-line hook, a takeaway, and at most one optional link to go deeper.
+- **Paper, not panels** — warm off-white `#fbfaf7`, ink `#1d1d1f`, hairline rules.
+- **Newsreader** (serif) for headlines and body, **Inter** for eyebrows, dates, and navigation.
+- Single 668px reading column, 19.5px body, 1.68 line-height.
+- Editorial anatomy: masthead, featured essay, dated archive, drop cap, pull-quote takeaway, prev/next.
 
 ## Structure
 
 ```
-data/posts.json        # source of truth: all notes
-scripts/build.py       # generates docs/ + notes/NOTES.md
-docs/                  # static site (GitHub Pages)
-  index.html           # home: track filters + all notes
-  posts/<id>.html      # static post pages
-  tracks/<id>.html     # static track pages
-  assets/              # style.css, app.js, posts.json
-notes/NOTES.md         # all notes as markdown
+data/posts.json      # source of truth: 25 essays (title, hook, body, takeaway, date, track)
+scripts/build.py     # generates docs/ + notes/NOTES.md
+docs/                # static site (GitHub Pages)
+  index.html         # featured essay + dated archive
+  topics.html        # all essays grouped by topic
+  about.html
+  posts/<id>.html    # essay pages
+  assets/style.css
+notes/NOTES.md       # all essays as markdown
 ```
 
 ## Editing
@@ -39,7 +35,7 @@ Edit `data/posts.json`, then:
 
 ```powershell
 python scripts\build.py
-git add -A; git commit -m "Update notes"; git push
+git add -A; git commit -m "Update essays"; git push
 ```
 
-The GitHub Actions workflow republishes `docs/` to GitHub Pages automatically.
+The GitHub Actions workflow rebuilds and republishes `docs/` to GitHub Pages.

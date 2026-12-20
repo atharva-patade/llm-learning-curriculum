@@ -5,25 +5,43 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>What a harness really is — LLM Notes</title>
 <meta name="description" content="Same model, different harness, different agent." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="../assets/style.css" />
 </head>
 <body>
-<header class="site-header"><a class="wordmark" href="../index.html">LLM Notes</a><span class="byline">Atharva Patade</span></header>
-<main class="post-page">
-  <p class="post-kicker"><a href="../tracks/agents.html" class="pill" style="--pill:#0ea5e9">Agents &amp; Harness</a> · 3 min read</p>
-  <h1 class="post-title">What a harness really is</h1>
-  <p class="post-hook">Same model, different harness, different agent.</p>
-  <article class="post-body">
-    <p>The harness is the software wrapped around the model. It assembles the prompt, exposes validated tools, runs commands in a sandbox, tracks state and memory, enforces approvals, caches a stable prompt prefix, trims context, counts tokens, and records traces.</p>
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="wordmark" href="../index.html">LLM Notes</a>
+    <p class="tagline">Essays on how large language models are built, trained, and put to work.</p>
+    <nav class="masthead-nav"><a href="../index.html">Essays</a><a href="../topics.html">Topics</a><a href="../about.html">About</a></nav>
+  </div>
+</header>
+<main class="page essay">
+  <header class="essay-header">
+    <p class="eyebrow"><a href="../topics.html#agents">Agents &amp; Harness</a> · 13 December 2026</p>
+    <h1 class="essay-title">What a harness really is</h1>
+    <p class="essay-standfirst">Same model, different harness, different agent.</p>
+    <p class="essay-byline">By Atharva Patade · 3 min read</p>
+  </header>
+  <article class="essay-body">
+    <p><span class="dropcap">T</span>he harness is the software wrapped around the model. It assembles the prompt, exposes validated tools, runs commands in a sandbox, tracks state and memory, enforces approvals, caches a stable prompt prefix, trims context, counts tokens, and records traces.</p>
     <p>That boundary explains why Claude Code or Codex feels so much stronger than the same model in a chat box. Vanilla frontier models are now close in raw ability; the harness — repo context, tool design, context management — is often the differentiator.</p>
     <p>Raschka's six components of a coding agent are a good checklist: live repo context, a cache-stable prompt shape, schema-validated tools with permissions, context reduction and output clipping, durable transcripts plus working memory, and bounded subagents that inherit just enough context. Build those and you've built an agent.</p>
-    <blockquote class="takeaway"><strong>Takeaway.</strong> Harness quality often matters more than model choice in agentic work.</blockquote>
+    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Harness quality often matters more than model choice in agentic work.</blockquote>
     
-    <div class="post-tags"><span class="tag">harness</span><span class="tag">coding-agent</span></div>
+    <p class="filed">Filed under harness · coding-agent</p>
   </article>
-  <hr />
-  <nav class="post-nav"><a href="../index.html">← All notes</a></nav>
+  <nav class="post-nav"><a class="nav-prev" href="agents-are-loops.html"><span class="nav-dir">← Previous</span><span class="nav-title">Agents are loops</span></a><a class="nav-next" href="context-engineering.html"><span class="nav-dir">Next →</span><span class="nav-title">Context engineering is the quiet multiplier</span></a></nav>
+  <p class="back-line"><a href="../index.html">← All essays</a></p>
 </main>
-<footer class="site-footer">Written by Atharva Patade. Last updated 2026-12-20.</footer>
+<footer class="colophon">
+  <div class="colophon-inner">
+    <p class="colophon-mark">LLM Notes</p>
+    <p>Written by Atharva Patade. Short, original essays on large language models, distilled from papers, code, and practice.</p>
+    <p>Last revised 20 December 2026. <a href="https://github.com/atharva-patade" target="_blank" rel="noopener">GitHub</a>.</p>
+  </div>
+</footer>
 </body>
 </html>

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Topics — LLM Notes</title>
+<meta name="description" content="All essay topics." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="wordmark" href="index.html">LLM Notes</a>
+    <p class="tagline">Essays on how large language models are built, trained, and put to work.</p>
+    <nav class="masthead-nav"><a href="index.html">Essays</a><a href="topics.html">Topics</a><a href="about.html">About</a></nav>
+  </div>
+</header>
+<main class="page">
+  <section class="frontmatter">
+    <h1 class="page-title">Topics</h1>
+    <p class="standfirst">Every essay, grouped by the part of the stack it explains.</p>
+  </section>
+  <section class="topic-section" id="foundations">
+  <h2 class="topic-heading">Foundations</h2>
+  <ul class="topic-list"><li><span class="topic-date">23 November 2026</span><a href="posts/what-an-llm-computes.html">What an LLM actually computes</a></li><li><span class="topic-date">24 November 2026</span><a href="posts/attention-is-routing.html">Attention is content-based routing</a></li><li><span class="topic-date">25 November 2026</span><a href="posts/attention-is-quadratic.html">Why attention is quadratic — and why that's not the real problem</a></li><li><span class="topic-date">26 November 2026</span><a href="posts/kv-cache.html">The KV cache: why long context is expensive</a></li><li><span class="topic-date">27 November 2026</span><a href="posts/position-rope.html">Position: why RoPE won</a></li><li><span class="topic-date">2 December 2026</span><a href="posts/tokenization.html">Tokenization is a leaky abstraction</a></li></ul>
+</section><section class="topic-section" id="architecture">
+  <h2 class="topic-heading">Architecture</h2>
+  <ul class="topic-list"><li><span class="topic-date">28 November 2026</span><a href="posts/modern-block.html">The modern transformer block</a></li><li><span class="topic-date">29 November 2026</span><a href="posts/mha-gqa-mla.html">From MHA to GQA to MLA: the KV-cache wars</a></li><li><span class="topic-date">30 November 2026</span><a href="posts/mixture-of-experts.html">Mixture of Experts: capacity without compute</a></li><li><span class="topic-date">1 December 2026</span><a href="posts/hybrid-attention.html">Hybrid attention: when full attention is too expensive</a></li></ul>
+</section><section class="topic-section" id="training">
+  <h2 class="topic-heading">Training</h2>
+  <ul class="topic-list"><li><span class="topic-date">3 December 2026</span><a href="posts/scaling-laws.html">Pretraining: what scaling laws actually tell you</a></li><li><span class="topic-date">4 December 2026</span><a href="posts/what-pretraining-buys.html">What pretraining buys — and what it doesn't</a></li><li><span class="topic-date">5 December 2026</span><a href="posts/sft-is-data.html">Supervised fine-tuning is mostly data engineering</a></li><li><span class="topic-date">6 December 2026</span><a href="posts/lora-qlora-dora.html">LoRA, QLoRA, DoRA: adapting without copying</a></li></ul>
+</section><section class="topic-section" id="post-training">
+  <h2 class="topic-heading">Post-training</h2>
+  <ul class="topic-list"><li><span class="topic-date">7 December 2026</span><a href="posts/alignment-arc.html">Alignment in one arc: RLHF → DPO → RLVR</a></li></ul>
+</section><section class="topic-section" id="reasoning">
+  <h2 class="topic-heading">Reasoning</h2>
+  <ul class="topic-list"><li><span class="topic-date">8 December 2026</span><a href="posts/grpo-stability.html">GRPO and the anatomy of a stable RL run</a></li><li><span class="topic-date">9 December 2026</span><a href="posts/reasoning-is-a-budget.html">Reasoning is a budget, not a switch</a></li></ul>
+</section><section class="topic-section" id="evaluation">
+  <h2 class="topic-heading">Evaluation</h2>
+  <ul class="topic-list"><li><span class="topic-date">10 December 2026</span><a href="posts/evaluation-is-the-product.html">Evaluation is the product</a></li></ul>
+</section><section class="topic-section" id="inference">
+  <h2 class="topic-heading">Inference</h2>
+  <ul class="topic-list"><li><span class="topic-date">11 December 2026</span><a href="posts/serving-memory-wall.html">Serving: prefill, decode, and the memory wall</a></li></ul>
+</section><section class="topic-section" id="agents">
+  <h2 class="topic-heading">Agents &amp; Harness</h2>
+  <ul class="topic-list"><li><span class="topic-date">12 December 2026</span><a href="posts/agents-are-loops.html">Agents are loops</a></li><li><span class="topic-date">13 December 2026</span><a href="posts/what-a-harness-is.html">What a harness really is</a></li><li><span class="topic-date">14 December 2026</span><a href="posts/context-engineering.html">Context engineering is the quiet multiplier</a></li><li><span class="topic-date">15 December 2026</span><a href="posts/trusting-agents.html">Trusting agents: evals, sandboxes, and pass^k</a></li></ul>
+</section><section class="topic-section" id="frontier">
+  <h2 class="topic-heading">Frontier</h2>
+  <ul class="topic-list"><li><span class="topic-date">16 December 2026</span><a href="posts/reading-research.html">Reading research without drowning</a></li><li><span class="topic-date">17 December 2026</span><a href="posts/frontier-2026.html">The 2026 frontier in five shifts</a></li></ul>
+</section>
+</main>
+<footer class="colophon">
+  <div class="colophon-inner">
+    <p class="colophon-mark">LLM Notes</p>
+    <p>Written by Atharva Patade. Short, original essays on large language models, distilled from papers, code, and practice.</p>
+    <p>Last revised 20 December 2026. <a href="https://github.com/atharva-patade" target="_blank" rel="noopener">GitHub</a>.</p>
+  </div>
+</footer>
+</body>
+</html>

@@ -5,27 +5,45 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>The 2026 frontier in five shifts — LLM Notes</title>
 <meta name="description" content="Where the field actually moved this year." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="../assets/style.css" />
 </head>
 <body>
-<header class="site-header"><a class="wordmark" href="../index.html">LLM Notes</a><span class="byline">Atharva Patade</span></header>
-<main class="post-page">
-  <p class="post-kicker"><a href="../tracks/frontier.html" class="pill" style="--pill:#a0a0ff">Frontier</a> · 2 min read</p>
-  <h1 class="post-title">The 2026 frontier in five shifts</h1>
-  <p class="post-hook">Where the field actually moved this year.</p>
-  <article class="post-body">
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="wordmark" href="../index.html">LLM Notes</a>
+    <p class="tagline">Essays on how large language models are built, trained, and put to work.</p>
+    <nav class="masthead-nav"><a href="../index.html">Essays</a><a href="../topics.html">Topics</a><a href="../about.html">About</a></nav>
+  </div>
+</header>
+<main class="page essay">
+  <header class="essay-header">
+    <p class="eyebrow"><a href="../topics.html#frontier">Frontier</a> · 17 December 2026</p>
+    <h1 class="essay-title">The 2026 frontier in five shifts</h1>
+    <p class="essay-standfirst">Where the field actually moved this year.</p>
+    <p class="essay-byline">By Atharva Patade · 2 min read</p>
+  </header>
+  <article class="essay-body">
     <p><strong>Architecture:</strong> full attention is no longer the default. Hybrid stacks — Gated DeltaNet, Mamba-2, sliding window, sparse attention — dominate new open models, with a few full-attention layers kept for recall.</p>
     <p><strong>Post-training:</strong> RLVR has extended beyond math and code, and process/explanation scoring with a second model is coming back after DeepSeek-R1 called it unsuccessful at scale.</p>
     <p><strong>Inference:</strong> effort control is now a product feature. Models ship with low/medium/high thinking modes trained into them, and inference-time scaling is applied per request.</p>
     <p><strong>Agents:</strong> the harness became the battleground — context management, subagents, tool validation, and computer-use training. Agent RL directly on real harnesses is a live research area.</p>
     <p><strong>Research:</strong> looped transformers (reusing blocks across depth), sparse and compressed attention, and continual learning are the open questions. Pre-training is not plateauing; it's just quiet.</p>
-    <blockquote class="takeaway"><strong>Takeaway.</strong> Five places to watch: hybrid attention, RLVR extensions, effort control, harness design, and looped depth.</blockquote>
+    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Five places to watch: hybrid attention, RLVR extensions, effort control, harness design, and looped depth.</blockquote>
     
-    <div class="post-tags"><span class="tag">2026</span><span class="tag">trends</span></div>
+    <p class="filed">Filed under 2026 · trends</p>
   </article>
-  <hr />
-  <nav class="post-nav"><a href="../index.html">← All notes</a></nav>
+  <nav class="post-nav"><a class="nav-prev" href="reading-research.html"><span class="nav-dir">← Previous</span><span class="nav-title">Reading research without drowning</span></a></nav>
+  <p class="back-line"><a href="../index.html">← All essays</a></p>
 </main>
-<footer class="site-footer">Written by Atharva Patade. Last updated 2026-12-20.</footer>
+<footer class="colophon">
+  <div class="colophon-inner">
+    <p class="colophon-mark">LLM Notes</p>
+    <p>Written by Atharva Patade. Short, original essays on large language models, distilled from papers, code, and practice.</p>
+    <p>Last revised 20 December 2026. <a href="https://github.com/atharva-patade" target="_blank" rel="noopener">GitHub</a>.</p>
+  </div>
+</footer>
 </body>
 </html>

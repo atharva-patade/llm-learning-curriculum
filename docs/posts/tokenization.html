@@ -5,25 +5,43 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Tokenization is a leaky abstraction — LLM Notes</title>
 <meta name="description" content="The model never sees characters. It sees pieces." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="../assets/style.css" />
 </head>
 <body>
-<header class="site-header"><a class="wordmark" href="../index.html">LLM Notes</a><span class="byline">Atharva Patade</span></header>
-<main class="post-page">
-  <p class="post-kicker"><a href="../tracks/foundations.html" class="pill" style="--pill:#4f8cff">Foundations</a> · 2 min read</p>
-  <h1 class="post-title">Tokenization is a leaky abstraction</h1>
-  <p class="post-hook">The model never sees characters. It sees pieces.</p>
-  <article class="post-body">
-    <p>Language models read token IDs, not text. A tokenizer trained with byte-pair encoding splits common strings into single tokens and rare ones into pieces. English words are often one token; unusual names, many languages, and messy code can shatter into many.</p>
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="wordmark" href="../index.html">LLM Notes</a>
+    <p class="tagline">Essays on how large language models are built, trained, and put to work.</p>
+    <nav class="masthead-nav"><a href="../index.html">Essays</a><a href="../topics.html">Topics</a><a href="../about.html">About</a></nav>
+  </div>
+</header>
+<main class="page essay">
+  <header class="essay-header">
+    <p class="eyebrow"><a href="../topics.html#foundations">Foundations</a> · 2 December 2026</p>
+    <h1 class="essay-title">Tokenization is a leaky abstraction</h1>
+    <p class="essay-standfirst">The model never sees characters. It sees pieces.</p>
+    <p class="essay-byline">By Atharva Patade · 2 min read</p>
+  </header>
+  <article class="essay-body">
+    <p><span class="dropcap">L</span>anguage models read token IDs, not text. A tokenizer trained with byte-pair encoding splits common strings into single tokens and rare ones into pieces. English words are often one token; unusual names, many languages, and messy code can shatter into many.</p>
     <p>Everything downstream inherits that choice. Context limits and cost are counted in tokens. Counting letters in a word, doing digit-level arithmetic, or matching indentation depends on how the text was cut — which is why models that &quot;know&quot; a fact still stumble on a character-level question.</p>
     <p>The tokenizer is frozen at pretraining time; changing it means retraining. When a model fails at a symbolic task, check the tokenization before blaming reasoning.</p>
-    <blockquote class="takeaway"><strong>Takeaway.</strong> Tokenization is fixed, invisible, and shapes what the model can easily do. Suspect it first on character-level failures.</blockquote>
+    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Tokenization is fixed, invisible, and shapes what the model can easily do. Suspect it first on character-level failures.</blockquote>
     
-    <div class="post-tags"><span class="tag">bpe</span><span class="tag">tokenizer</span></div>
+    <p class="filed">Filed under bpe · tokenizer</p>
   </article>
-  <hr />
-  <nav class="post-nav"><a href="../index.html">← All notes</a></nav>
+  <nav class="post-nav"><a class="nav-prev" href="hybrid-attention.html"><span class="nav-dir">← Previous</span><span class="nav-title">Hybrid attention: when full attention is too expensive</span></a><a class="nav-next" href="scaling-laws.html"><span class="nav-dir">Next →</span><span class="nav-title">Pretraining: what scaling laws actually tell you</span></a></nav>
+  <p class="back-line"><a href="../index.html">← All essays</a></p>
 </main>
-<footer class="site-footer">Written by Atharva Patade. Last updated 2026-12-20.</footer>
+<footer class="colophon">
+  <div class="colophon-inner">
+    <p class="colophon-mark">LLM Notes</p>
+    <p>Written by Atharva Patade. Short, original essays on large language models, distilled from papers, code, and practice.</p>
+    <p>Last revised 20 December 2026. <a href="https://github.com/atharva-patade" target="_blank" rel="noopener">GitHub</a>.</p>
+  </div>
+</footer>
 </body>
 </html>

@@ -5,25 +5,43 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>What an LLM actually computes — LLM Notes</title>
 <meta name="description" content="A language model isn't thinking in words. It's moving vectors." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="../assets/style.css" />
 </head>
 <body>
-<header class="site-header"><a class="wordmark" href="../index.html">LLM Notes</a><span class="byline">Atharva Patade</span></header>
-<main class="post-page">
-  <p class="post-kicker"><a href="../tracks/foundations.html" class="pill" style="--pill:#4f8cff">Foundations</a> · 2 min read</p>
-  <h1 class="post-title">What an LLM actually computes</h1>
-  <p class="post-hook">A language model isn't thinking in words. It's moving vectors.</p>
-  <article class="post-body">
-    <p>Strip away the chat interface and an LLM is a function. Feed it a sequence of token IDs, and it returns a probability distribution over the next token. That is the whole contract. Everything else — conversation, code, tool use — is built by calling that function in a loop.</p>
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="wordmark" href="../index.html">LLM Notes</a>
+    <p class="tagline">Essays on how large language models are built, trained, and put to work.</p>
+    <nav class="masthead-nav"><a href="../index.html">Essays</a><a href="../topics.html">Topics</a><a href="../about.html">About</a></nav>
+  </div>
+</header>
+<main class="page essay">
+  <header class="essay-header">
+    <p class="eyebrow"><a href="../topics.html#foundations">Foundations</a> · 23 November 2026</p>
+    <h1 class="essay-title">What an LLM actually computes</h1>
+    <p class="essay-standfirst">A language model isn't thinking in words. It's moving vectors.</p>
+    <p class="essay-byline">By Atharva Patade · 2 min read</p>
+  </header>
+  <article class="essay-body">
+    <p><span class="dropcap">S</span>trip away the chat interface and an LLM is a function. Feed it a sequence of token IDs, and it returns a probability distribution over the next token. That is the whole contract. Everything else — conversation, code, tool use — is built by calling that function in a loop.</p>
     <p>Inside, each token ID indexes a row in an embedding table, producing a vector. Transformer blocks then rewrite those vectors twice per layer: attention mixes information across positions, and the feed-forward network transforms each position on its own. A final linear layer projects to vocabulary logits, and softmax turns them into probabilities.</p>
     <p>The key consequence is that the model has no memory between calls. Its only state is the tokens you hand it. If something matters — a rule, a file, a correction — it has to live in the prompt or in the weights. Context is the program.</p>
-    <blockquote class="takeaway"><strong>Takeaway.</strong> An LLM is a next-token predictor with no memory. Context is the only state you control.</blockquote>
-    <aside class="deeper"><h4>Go deeper</h4><ul><li><a href="https://arxiv.org/abs/1706.03762" target="_blank" rel="noopener">Attention Is All You Need (2017)</a></li></ul></aside>
-    <div class="post-tags"><span class="tag">transformers</span><span class="tag">embeddings</span></div>
+    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>An LLM is a next-token predictor with no memory. Context is the only state you control.</blockquote>
+    <p class="reference"><span class="ref-label">Reference</span> <a href="https://arxiv.org/abs/1706.03762" target="_blank" rel="noopener">Attention Is All You Need (2017)</a></p>
+    <p class="filed">Filed under transformers · embeddings</p>
   </article>
-  <hr />
-  <nav class="post-nav"><a href="../index.html">← All notes</a></nav>
+  <nav class="post-nav"><span></span><a class="nav-next" href="attention-is-routing.html"><span class="nav-dir">Next →</span><span class="nav-title">Attention is content-based routing</span></a></nav>
+  <p class="back-line"><a href="../index.html">← All essays</a></p>
 </main>
-<footer class="site-footer">Written by Atharva Patade. Last updated 2026-12-20.</footer>
+<footer class="colophon">
+  <div class="colophon-inner">
+    <p class="colophon-mark">LLM Notes</p>
+    <p>Written by Atharva Patade. Short, original essays on large language models, distilled from papers, code, and practice.</p>
+    <p>Last revised 20 December 2026. <a href="https://github.com/atharva-patade" target="_blank" rel="noopener">GitHub</a>.</p>
+  </div>
+</footer>
 </body>
 </html>

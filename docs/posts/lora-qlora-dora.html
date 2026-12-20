@@ -5,25 +5,43 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>LoRA, QLoRA, DoRA: adapting without copying — LLM Notes</title>
 <meta name="description" content="Freeze the model. Learn a small delta." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="../assets/style.css" />
 </head>
 <body>
-<header class="site-header"><a class="wordmark" href="../index.html">LLM Notes</a><span class="byline">Atharva Patade</span></header>
-<main class="post-page">
-  <p class="post-kicker"><a href="../tracks/training.html" class="pill" style="--pill:#2fbf8f">Training</a> · 2 min read</p>
-  <h1 class="post-title">LoRA, QLoRA, DoRA: adapting without copying</h1>
-  <p class="post-hook">Freeze the model. Learn a small delta.</p>
-  <article class="post-body">
-    <p>Full fine-tuning updates every weight, which needs memory proportional to the whole model plus optimizer state. LoRA freezes the original weight <code>W</code> and learns a low-rank update <code>ΔW = BA</code> alongside it — often under one percent of parameters. The delta can be merged back for inference, so nothing gets slower.</p>
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="wordmark" href="../index.html">LLM Notes</a>
+    <p class="tagline">Essays on how large language models are built, trained, and put to work.</p>
+    <nav class="masthead-nav"><a href="../index.html">Essays</a><a href="../topics.html">Topics</a><a href="../about.html">About</a></nav>
+  </div>
+</header>
+<main class="page essay">
+  <header class="essay-header">
+    <p class="eyebrow"><a href="../topics.html#training">Training</a> · 6 December 2026</p>
+    <h1 class="essay-title">LoRA, QLoRA, DoRA: adapting without copying</h1>
+    <p class="essay-standfirst">Freeze the model. Learn a small delta.</p>
+    <p class="essay-byline">By Atharva Patade · 2 min read</p>
+  </header>
+  <article class="essay-body">
+    <p><span class="dropcap">F</span>ull fine-tuning updates every weight, which needs memory proportional to the whole model plus optimizer state. LoRA freezes the original weight <code>W</code> and learns a low-rank update <code>ΔW = BA</code> alongside it — often under one percent of parameters. The delta can be merged back for inference, so nothing gets slower.</p>
     <p>QLoRA quantizes the frozen base to 4-bit and trains LoRA adapters on top, bringing 65B models onto a single GPU. DoRA splits each weight into magnitude and direction and adapts the direction, getting closer to full fine-tuning quality at low rank.</p>
     <p>There is a catch: LoRA learns less and forgets less. It is excellent for style, format, and narrow tasks; absorbing a genuinely new domain usually still benefits from full fine-tuning.</p>
-    <blockquote class="takeaway"><strong>Takeaway.</strong> LoRA is the default adaptation tool. Reach for full fine-tuning when you need deep domain absorption.</blockquote>
-    <aside class="deeper"><h4>Go deeper</h4><ul><li><a href="https://arxiv.org/abs/2106.09685" target="_blank" rel="noopener">LoRA (2021)</a></li></ul></aside>
-    <div class="post-tags"><span class="tag">lora</span><span class="tag">peft</span></div>
+    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>LoRA is the default adaptation tool. Reach for full fine-tuning when you need deep domain absorption.</blockquote>
+    <p class="reference"><span class="ref-label">Reference</span> <a href="https://arxiv.org/abs/2106.09685" target="_blank" rel="noopener">LoRA (2021)</a></p>
+    <p class="filed">Filed under lora · peft</p>
   </article>
-  <hr />
-  <nav class="post-nav"><a href="../index.html">← All notes</a></nav>
+  <nav class="post-nav"><a class="nav-prev" href="sft-is-data.html"><span class="nav-dir">← Previous</span><span class="nav-title">Supervised fine-tuning is mostly data engineering</span></a><a class="nav-next" href="alignment-arc.html"><span class="nav-dir">Next →</span><span class="nav-title">Alignment in one arc: RLHF → DPO → RLVR</span></a></nav>
+  <p class="back-line"><a href="../index.html">← All essays</a></p>
 </main>
-<footer class="site-footer">Written by Atharva Patade. Last updated 2026-12-20.</footer>
+<footer class="colophon">
+  <div class="colophon-inner">
+    <p class="colophon-mark">LLM Notes</p>
+    <p>Written by Atharva Patade. Short, original essays on large language models, distilled from papers, code, and practice.</p>
+    <p>Last revised 20 December 2026. <a href="https://github.com/atharva-patade" target="_blank" rel="noopener">GitHub</a>.</p>
+  </div>
+</footer>
 </body>
 </html>

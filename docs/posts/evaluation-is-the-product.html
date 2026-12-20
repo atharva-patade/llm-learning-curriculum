@@ -5,25 +5,43 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Evaluation is the product — LLM Notes</title>
 <meta name="description" content="Four ways to measure a model, four different questions." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="../assets/style.css" />
 </head>
 <body>
-<header class="site-header"><a class="wordmark" href="../index.html">LLM Notes</a><span class="byline">Atharva Patade</span></header>
-<main class="post-page">
-  <p class="post-kicker"><a href="../tracks/evaluation.html" class="pill" style="--pill:#ef476f">Evaluation</a> · 2 min read</p>
-  <h1 class="post-title">Evaluation is the product</h1>
-  <p class="post-hook">Four ways to measure a model, four different questions.</p>
-  <article class="post-body">
-    <p>Multiple-choice benchmarks like MMLU measure knowledge recall, not free-form reasoning. Verifiers extract an answer and check it deterministically — the backbone of math and code evaluation, and of RLVR. Leaderboards rank pairwise preference and are sensitive to style. LLM judges score against a rubric and are only as good as the rubric and the judge.</p>
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="wordmark" href="../index.html">LLM Notes</a>
+    <p class="tagline">Essays on how large language models are built, trained, and put to work.</p>
+    <nav class="masthead-nav"><a href="../index.html">Essays</a><a href="../topics.html">Topics</a><a href="../about.html">About</a></nav>
+  </div>
+</header>
+<main class="page essay">
+  <header class="essay-header">
+    <p class="eyebrow"><a href="../topics.html#evaluation">Evaluation</a> · 10 December 2026</p>
+    <h1 class="essay-title">Evaluation is the product</h1>
+    <p class="essay-standfirst">Four ways to measure a model, four different questions.</p>
+    <p class="essay-byline">By Atharva Patade · 2 min read</p>
+  </header>
+  <article class="essay-body">
+    <p><span class="dropcap">M</span>ultiple-choice benchmarks like MMLU measure knowledge recall, not free-form reasoning. Verifiers extract an answer and check it deterministically — the backbone of math and code evaluation, and of RLVR. Leaderboards rank pairwise preference and are sensitive to style. LLM judges score against a rubric and are only as good as the rubric and the judge.</p>
     <p>Each method answers a different question, and each can mislead. Benchmarks leak into training data. Judges have position and verbosity biases. Leaderboards can be gamed. Verifiers only exist where answers are checkable.</p>
     <p>For agents, the useful numbers are pass@1 and pass^k — success on one attempt and consistency across k trials — reported alongside token cost and latency. A single headline score hides most of what matters.</p>
-    <blockquote class="takeaway"><strong>Takeaway.</strong> Pick the eval that matches your task, and keep a small private set you trust.</blockquote>
+    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Pick the eval that matches your task, and keep a small private set you trust.</blockquote>
     
-    <div class="post-tags"><span class="tag">mmlu</span><span class="tag">verifiers</span><span class="tag">llm-judge</span></div>
+    <p class="filed">Filed under mmlu · verifiers · llm-judge</p>
   </article>
-  <hr />
-  <nav class="post-nav"><a href="../index.html">← All notes</a></nav>
+  <nav class="post-nav"><a class="nav-prev" href="reasoning-is-a-budget.html"><span class="nav-dir">← Previous</span><span class="nav-title">Reasoning is a budget, not a switch</span></a><a class="nav-next" href="serving-memory-wall.html"><span class="nav-dir">Next →</span><span class="nav-title">Serving: prefill, decode, and the memory wall</span></a></nav>
+  <p class="back-line"><a href="../index.html">← All essays</a></p>
 </main>
-<footer class="site-footer">Written by Atharva Patade. Last updated 2026-12-20.</footer>
+<footer class="colophon">
+  <div class="colophon-inner">
+    <p class="colophon-mark">LLM Notes</p>
+    <p>Written by Atharva Patade. Short, original essays on large language models, distilled from papers, code, and practice.</p>
+    <p>Last revised 20 December 2026. <a href="https://github.com/atharva-patade" target="_blank" rel="noopener">GitHub</a>.</p>
+  </div>
+</footer>
 </body>
 </html>
