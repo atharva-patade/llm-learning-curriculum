@@ -4,11 +4,14 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>What a harness really is | LLM Notes</title>
-<meta name="description" content="Same model, different harness, different agent." />
+<meta name="description" content="A model predicts tokens; the harness decides which tokens it ever sees." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
 <link rel="stylesheet" href="../assets/style.css" />
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous" onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false});"></script>
 </head>
 <body>
 <header class="masthead">
@@ -22,12 +25,13 @@
   <header class="essay-header">
     <p class="eyebrow"><a href="../topics.html#agents">Agents &amp; Harness</a> · 13 December 2026</p>
     <h1 class="essay-title">What a harness really is</h1>
-    <p class="essay-standfirst">Same model, different harness, different agent.</p>
-    <p class="essay-byline">By Atharva Patade · 1 min read</p>
+    <p class="essay-standfirst">A model predicts tokens; the harness decides which tokens it ever sees.</p>
+    <p class="essay-byline">By Atharva Patade · 3 min read</p>
   </header>
   <article class="essay-body">
-    <p><span class="dropcap">T</span>he harness is the software wrapped around the model. It assembles the prompt, exposes validated tools, runs commands in a sandbox, tracks state and memory, enforces approvals, caches a stable prompt prefix, trims context, counts tokens, and records traces.</p>
-    <p>That boundary explains why a coding harness can feel much stronger than the same model in a plain chat box. Frontier models are now close in raw ability; the harness (repo context, tool design, context management) is often the differentiator.</p>
+    <p><span class="dropcap">A</span> harness is the software wrapped around a model: it builds the prompt, exposes tools, runs the loop, and decides what the model sees next. A language model only maps a sequence of tokens to a distribution over the next token. Alone in a chat box it can read the conversation and write text, nothing more. The harness turns that text into file reads, shell commands, test runs, and edits, and it is what remembers state, clips output, asks for approval, and stops the run. Change the harness and the same weights behave like a different agent.</p>
+    <p>Evidence that the harness matters comes from a controlled interface study. SWE-agent varied the commands and feedback format around a fixed model, without retraining it: showing 100 lines of a file instead of 30 raised the resolve rate on SWE-bench Lite from 14.3% to 18.0%, and an edit guardrail that lints before applying raised it from 15.0% to 18.0%. The full system resolved 12.47% of the SWE-bench test set against 3.8% for the best prior non-interactive retrieval system; on a 300-instance subset it solved 10.7 percentage points more tasks than the same model driving a plain shell. The weights never changed; the agent-computer interface did.</p>
+    <p>Six pieces recur in published coding-agent designs, and the diagram shows the loop they support. Live repository context means the harness gathers the branch, project instructions, and directory layout before the first turn so the model starts oriented. Prompt shape and cache reuse keeps a stable prefix, holding system prompt, tool schemas, and repo map, at the front so the server can reuse its cached computation. Structured tools, validation, and permissions give each tool a typed schema, return an error instead of running on malformed input, and hold risky calls for approval. Context reduction and output management clips long outputs, summarizes old turns, and drops dead passages before they crowd the window. Transcripts, memory, and resumption record the run so it can be inspected, resumed, or mined for notes. Delegation and bounded subagents let the lead model hand a slice of work to a helper that receives just enough context and returns a result.</p>
 <figure class="essay-figure">
   <div class="figure-frame"><svg viewBox="0 0 660 260" role="img" aria-label="Harness components around a model">
   <g class="f-stroke">
@@ -54,12 +58,14 @@
 </svg></div>
   <figcaption><span class="fig-caption">A harness wraps the model in a loop, with context, tools, memory, permissions, and traces around it.</span><span class="fig-credit">Original diagram, adapted from Raschka, “Components of a Coding Agent” (2026).</span></figcaption>
 </figure>
-    <p>Six components of a coding agent form a good checklist: live repo context, a cache-stable prompt shape, schema-validated tools with permissions, context reduction and output clipping, durable transcripts plus working memory, and bounded subagents that inherit just enough context. Build those and you've built an agent.</p>
-    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Harness quality often matters more than model choice in agentic work.</blockquote>
+    <p>The arithmetic of a window explains why several components exist. In a 128K-token window, a 12,000-token prefix and 2,000 tokens added per turn fill the space after $(128{,}000-12{,}000)/2{,}000 = 58$ turns. At turn 59 the harness must compact history, clip tool output, or silently lose the oldest observations, which may include the goal or the failing test. The same arithmetic drives caching: that 12,000-token prefix is recomputed on every turn unless it stays identical from turn to turn, so a harness that reorders its prompt breaks the cache and pays full prefill again.</p>
+    <p>Most harness failures are ordinary software failures. Truncation drops the constraint that mattered, stale memory reasserts a file state that later edits changed, a schema loose enough to accept a vague argument lets a tool act on the wrong path, approval prompts train the user to click yes, and unbounded delegation burns the token budget. A loop can also repeat an action that already failed, and a missing transcript leaves all of this invisible.</p>
+    <p>What the harness does not buy you is capability the model lacks, or a correct plan. A weak model in a good harness still fails, and a strong model in a good harness can still be misled by an untrusted README. The interface study shows that design choices move benchmark scores by points on a fixed model; it does not show that the harness replaces the model. Harness and model are usually tuned together, so a reported score belongs to a pair and a task, not to a recipe.</p>
+    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Harness quality often matters as much as model choice in agentic work, and every component is a design decision you can measure.</blockquote>
     <p class="reference"><span class="ref-label">References</span> <a href="https://arxiv.org/abs/2405.15793" target="_blank" rel="noopener">Yang et al., SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering (2024)</a>; <a href="https://magazine.sebastianraschka.com/p/components-of-a-coding-agent" target="_blank" rel="noopener">Raschka, Components of a Coding Agent (2026)</a></p>
-    <p class="filed">Filed under harness · coding-agent</p>
+    <p class="filed">Filed under harness · agents · coding-agent</p>
   </article>
-  <nav class="post-nav"><a class="nav-prev" href="agents-are-loops.html"><span class="nav-dir">← Previous</span><span class="nav-title">Agents are loops</span></a><a class="nav-next" href="context-engineering.html"><span class="nav-dir">Next →</span><span class="nav-title">Context engineering is the quiet multiplier</span></a></nav>
+  <nav class="post-nav"><a class="nav-prev" href="agents-are-loops.html"><span class="nav-dir">← Previous</span><span class="nav-title">Agents are loops</span></a><a class="nav-next" href="context-engineering.html"><span class="nav-dir">Next →</span><span class="nav-title">Context engineering is a budgeting problem</span></a></nav>
   <p class="back-line"><a href="../index.html">← All essays</a></p>
 </main>
 <footer class="colophon">

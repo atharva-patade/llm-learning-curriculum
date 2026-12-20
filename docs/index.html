@@ -21,183 +21,239 @@
 <main class="page">
   <section class="frontmatter">
     <h1 class="page-title">Notes on language models, plainly written.</h1>
-    <p class="standfirst">25 short essays on attention, architectures, training, reasoning, serving, and the harnesses that turn models into agents.</p>
+    <p class="standfirst">33 short essays on attention, architectures, training, reasoning, serving, and the harnesses that turn models into agents.</p>
   </section>
   <section class="featured">
   <p class="eyebrow">Agents &amp; Harness · 13 December 2026</p>
   <h2 class="featured-title"><a href="posts/what-a-harness-is.html">What a harness really is</a></h2>
-  <p class="featured-standfirst">Same model, different harness, different agent.</p>
+  <p class="featured-standfirst">A model predicts tokens; the harness decides which tokens it ever sees.</p>
   <p class="featured-byline">By Atharva Patade</p>
 </section>
   <section class="archive">
     <h2 class="section-label">The archive</h2>
     <article class="index-item">
+  <time class="index-date" datetime="2026-12-20">20 December 2026</time>
+  <div class="index-main">
+    <h3 class="index-title"><a href="posts/token-sampling.html">How a token gets chosen: temperature, top-p, and greedy decoding</a></h3>
+    <p class="index-hook">The model outputs a probability for every token in its vocabulary, and something still has to pick one.</p>
+    <p class="index-meta">Foundations · 3 min read</p>
+  </div>
+</article><article class="index-item">
+  <time class="index-date" datetime="2026-12-20">20 December 2026</time>
+  <div class="index-main">
+    <h3 class="index-title"><a href="posts/embeddings-rag.html">Embeddings and retrieval: how RAG actually works</a></h3>
+    <p class="index-hook">A model cannot look things up inside its weights, so retrieval hands it a search engine instead.</p>
+    <p class="index-meta">Foundations · 3 min read</p>
+  </div>
+</article><article class="index-item">
+  <time class="index-date" datetime="2026-12-20">20 December 2026</time>
+  <div class="index-main">
+    <h3 class="index-title"><a href="posts/quantization.html">Quantization: what you lose when you round</a></h3>
+    <p class="index-hook">Fewer bits per weight means less memory to move, and a little more error in every multiply.</p>
+    <p class="index-meta">Inference · 3 min read</p>
+  </div>
+</article><article class="index-item">
+  <time class="index-date" datetime="2026-12-20">20 December 2026</time>
+  <div class="index-main">
+    <h3 class="index-title"><a href="posts/long-context.html">Long context, honestly</a></h3>
+    <p class="index-hook">A one-million-token window is a capacity claim, not an accuracy claim.</p>
+    <p class="index-meta">Architecture · 2 min read</p>
+  </div>
+</article><article class="index-item">
+  <time class="index-date" datetime="2026-12-20">20 December 2026</time>
+  <div class="index-main">
+    <h3 class="index-title"><a href="posts/rl-toolkit.html">The RL toolkit, without the notation</a></h3>
+    <p class="index-hook">Reinforcement learning tunes a model by rewarding the samples it already produces.</p>
+    <p class="index-meta">Post-training · 2 min read</p>
+  </div>
+</article><article class="index-item">
+  <time class="index-date" datetime="2026-12-20">20 December 2026</time>
+  <div class="index-main">
+    <h3 class="index-title"><a href="posts/multimodal.html">Multimodal models: putting an image in the token stream</a></h3>
+    <p class="index-hook">To a language model, an image is just more tokens, if a vision encoder can make them.</p>
+    <p class="index-meta">Architecture · 2 min read</p>
+  </div>
+</article><article class="index-item">
+  <time class="index-date" datetime="2026-12-20">20 December 2026</time>
+  <div class="index-main">
+    <h3 class="index-title"><a href="posts/prompt-injection.html">Prompt injection and the trust boundary of an agent</a></h3>
+    <p class="index-hook">An agent that reads the internet will eventually read an instruction meant for it.</p>
+    <p class="index-meta">Agents &amp; Harness · 2 min read</p>
+  </div>
+</article><article class="index-item">
+  <time class="index-date" datetime="2026-12-20">20 December 2026</time>
+  <div class="index-main">
+    <h3 class="index-title"><a href="posts/distillation.html">Distillation and small models: copying the teacher's distribution</a></h3>
+    <p class="index-hook">A small model learns faster from a big model's probabilities than from the right answer alone.</p>
+    <p class="index-meta">Training · 2 min read</p>
+  </div>
+</article><article class="index-item">
   <time class="index-date" datetime="2026-12-17">17 December 2026</time>
   <div class="index-main">
-    <h3 class="index-title"><a href="posts/frontier-2026.html">The 2026 frontier in five shifts</a></h3>
-    <p class="index-hook">Where the field actually moved this year.</p>
-    <p class="index-meta">Frontier · 1 min read</p>
+    <h3 class="index-title"><a href="posts/frontier-2026.html">Five shifts moving the frontier</a></h3>
+    <p class="index-hook">Architecture, reinforcement learning, effort control, harnesses, and depth research are changing together, and each is a trade-off rather than a headline.</p>
+    <p class="index-meta">Frontier · 3 min read</p>
   </div>
 </article><article class="index-item">
   <time class="index-date" datetime="2026-12-16">16 December 2026</time>
   <div class="index-main">
     <h3 class="index-title"><a href="posts/reading-research.html">Reading research without drowning</a></h3>
     <p class="index-hook">Reproduce more than you read. Write more than you collect.</p>
-    <p class="index-meta">Frontier · 1 min read</p>
+    <p class="index-meta">Frontier · 2 min read</p>
   </div>
 </article><article class="index-item">
   <time class="index-date" datetime="2026-12-15">15 December 2026</time>
   <div class="index-main">
-    <h3 class="index-title"><a href="posts/trusting-agents.html">Trusting agents: evals, sandboxes, and pass^k</a></h3>
-    <p class="index-hook">Measure agents like systems, not like models.</p>
-    <p class="index-meta">Agents &amp; Harness · 1 min read</p>
+    <h3 class="index-title"><a href="posts/trusting-agents.html">How to trust an agent</a></h3>
+    <p class="index-hook">Trust in an agent is evidence of reliability, a bounded blast radius, and a trace you can read.</p>
+    <p class="index-meta">Agents &amp; Harness · 3 min read</p>
   </div>
 </article><article class="index-item">
   <time class="index-date" datetime="2026-12-14">14 December 2026</time>
   <div class="index-main">
-    <h3 class="index-title"><a href="posts/context-engineering.html">Context engineering is the quiet multiplier</a></h3>
-    <p class="index-hook">A lot of apparent model quality is really context quality.</p>
-    <p class="index-meta">Agents &amp; Harness · 1 min read</p>
+    <h3 class="index-title"><a href="posts/context-engineering.html">Context engineering is a budgeting problem</a></h3>
+    <p class="index-hook">Every turn re-sends the window, so what you keep, clip, and compact matters as much as what you add.</p>
+    <p class="index-meta">Agents &amp; Harness · 3 min read</p>
   </div>
 </article><article class="index-item">
   <time class="index-date" datetime="2026-12-12">12 December 2026</time>
   <div class="index-main">
     <h3 class="index-title"><a href="posts/agents-are-loops.html">Agents are loops</a></h3>
-    <p class="index-hook">An agent is an LLM called repeatedly inside a control loop.</p>
-    <p class="index-meta">Agents &amp; Harness · 1 min read</p>
+    <p class="index-hook">An agent is a model called repeatedly inside a control loop.</p>
+    <p class="index-meta">Agents &amp; Harness · 2 min read</p>
   </div>
 </article><article class="index-item">
   <time class="index-date" datetime="2026-12-11">11 December 2026</time>
   <div class="index-main">
     <h3 class="index-title"><a href="posts/serving-memory-wall.html">Serving: prefill, decode, and the memory wall</a></h3>
-    <p class="index-hook">Inference is two workloads wearing one name.</p>
-    <p class="index-meta">Inference · 1 min read</p>
+    <p class="index-hook">Inference is two workloads wearing one name, and only one of them is about arithmetic.</p>
+    <p class="index-meta">Inference · 3 min read</p>
   </div>
 </article><article class="index-item">
   <time class="index-date" datetime="2026-12-10">10 December 2026</time>
   <div class="index-main">
     <h3 class="index-title"><a href="posts/evaluation-is-the-product.html">Evaluation is the product</a></h3>
-    <p class="index-hook">Four ways to measure a model, four different questions.</p>
-    <p class="index-meta">Evaluation · 1 min read</p>
+    <p class="index-hook">Four families of measurement answer four different questions, and each fails in its own way.</p>
+    <p class="index-meta">Evaluation · 3 min read</p>
   </div>
 </article><article class="index-item">
   <time class="index-date" datetime="2026-12-09">9 December 2026</time>
   <div class="index-main">
     <h3 class="index-title"><a href="posts/reasoning-is-a-budget.html">Reasoning is a budget, not a switch</a></h3>
-    <p class="index-hook">More tokens before the answer can beat a bigger model.</p>
-    <p class="index-meta">Reasoning · 1 min read</p>
+    <p class="index-hook">More tokens before the answer can beat a bigger model, and choosing how to spend them is a per-request decision.</p>
+    <p class="index-meta">Reasoning · 3 min read</p>
   </div>
 </article><article class="index-item">
   <time class="index-date" datetime="2026-12-08">8 December 2026</time>
   <div class="index-main">
     <h3 class="index-title"><a href="posts/grpo-stability.html">GRPO and the anatomy of a stable RL run</a></h3>
-    <p class="index-hook">Most of reasoning RL is reward design and stability tricks.</p>
-    <p class="index-meta">Reasoning · 1 min read</p>
+    <p class="index-hook">Most of reasoning RL is reward design and stability tricks, not the group advantage itself.</p>
+    <p class="index-meta">Reasoning · 3 min read</p>
   </div>
 </article><article class="index-item">
   <time class="index-date" datetime="2026-12-07">7 December 2026</time>
   <div class="index-main">
-    <h3 class="index-title"><a href="posts/alignment-arc.html">Alignment in one arc: RLHF → DPO → RLVR</a></h3>
-    <p class="index-hook">Three eras, each removing a bottleneck from the last.</p>
-    <p class="index-meta">Post-training · 1 min read</p>
+    <h3 class="index-title"><a href="posts/alignment-arc.html">Alignment in one arc: from human feedback to verifiable rewards</a></h3>
+    <p class="index-hook">Three eras of post-training: RLHF learns a reward model, DPO fits preferences directly, and RLVR replaces both with a checker.</p>
+    <p class="index-meta">Post-training · 3 min read</p>
   </div>
 </article><article class="index-item">
   <time class="index-date" datetime="2026-12-06">6 December 2026</time>
   <div class="index-main">
     <h3 class="index-title"><a href="posts/lora-qlora-dora.html">LoRA, QLoRA, DoRA: adapting without copying</a></h3>
     <p class="index-hook">Freeze the model. Learn a small delta.</p>
-    <p class="index-meta">Training · 1 min read</p>
+    <p class="index-meta">Training · 3 min read</p>
   </div>
 </article><article class="index-item">
   <time class="index-date" datetime="2026-12-05">5 December 2026</time>
   <div class="index-main">
     <h3 class="index-title"><a href="posts/sft-is-data.html">Supervised fine-tuning is mostly data engineering</a></h3>
     <p class="index-hook">The same loss as pretraining, with prompt tokens masked.</p>
-    <p class="index-meta">Training · 1 min read</p>
+    <p class="index-meta">Training · 2 min read</p>
   </div>
 </article><article class="index-item">
   <time class="index-date" datetime="2026-12-04">4 December 2026</time>
   <div class="index-main">
     <h3 class="index-title"><a href="posts/what-pretraining-buys.html">What pretraining buys, and what it doesn't</a></h3>
-    <p class="index-hook">Knowledge comes from pretraining. Usefulness comes later.</p>
-    <p class="index-meta">Training · 1 min read</p>
+    <p class="index-hook">Pretraining gives a model knowledge and a habit of continuation. Turning that into an assistant is a separate job.</p>
+    <p class="index-meta">Training · 3 min read</p>
   </div>
 </article><article class="index-item">
   <time class="index-date" datetime="2026-12-03">3 December 2026</time>
   <div class="index-main">
     <h3 class="index-title"><a href="posts/scaling-laws.html">Pretraining: what scaling laws actually tell you</a></h3>
     <p class="index-hook">Loss falls predictably. Everything else is a budgeting decision.</p>
-    <p class="index-meta">Training · 1 min read</p>
+    <p class="index-meta">Training · 3 min read</p>
   </div>
 </article><article class="index-item">
   <time class="index-date" datetime="2026-12-02">2 December 2026</time>
   <div class="index-main">
     <h3 class="index-title"><a href="posts/tokenization.html">Tokenization is a leaky abstraction</a></h3>
     <p class="index-hook">The model never sees characters. It sees pieces.</p>
-    <p class="index-meta">Foundations · 1 min read</p>
+    <p class="index-meta">Foundations · 3 min read</p>
   </div>
 </article><article class="index-item">
   <time class="index-date" datetime="2026-12-01">1 December 2026</time>
   <div class="index-main">
     <h3 class="index-title"><a href="posts/hybrid-attention.html">Hybrid attention: when full attention is too expensive</a></h3>
-    <p class="index-hook">The 2026 move: cheap layers most of the time, full attention on occasion.</p>
-    <p class="index-meta">Architecture · 1 min read</p>
+    <p class="index-hook">Most layers keep a fixed-size state; a few keep exact attention, and the ratio is the design question.</p>
+    <p class="index-meta">Architecture · 3 min read</p>
   </div>
 </article><article class="index-item">
   <time class="index-date" datetime="2026-11-30">30 November 2026</time>
   <div class="index-main">
     <h3 class="index-title"><a href="posts/mixture-of-experts.html">Mixture of Experts: capacity without compute</a></h3>
-    <p class="index-hook">More parameters, same electrons per token.</p>
-    <p class="index-meta">Architecture · 1 min read</p>
+    <p class="index-hook">More parameters, same electrons per token, but the whole model still has to fit in memory.</p>
+    <p class="index-meta">Architecture · 3 min read</p>
   </div>
 </article><article class="index-item">
   <time class="index-date" datetime="2026-11-29">29 November 2026</time>
   <div class="index-main">
     <h3 class="index-title"><a href="posts/mha-gqa-mla.html">From MHA to GQA to MLA: the KV-cache wars</a></h3>
-    <p class="index-hook">Three ways to shrink the cache, three different trade-offs.</p>
-    <p class="index-meta">Architecture · 1 min read</p>
+    <p class="index-hook">Four ways to shrink the key-value cache, from one KV head per query head to one shared latent vector.</p>
+    <p class="index-meta">Architecture · 3 min read</p>
   </div>
 </article><article class="index-item">
   <time class="index-date" datetime="2026-11-28">28 November 2026</time>
   <div class="index-main">
     <h3 class="index-title"><a href="posts/modern-block.html">The modern transformer block</a></h3>
-    <p class="index-hook">Seven years of small refinements, not a reinvention.</p>
-    <p class="index-meta">Architecture · 1 min read</p>
+    <p class="index-hook">The transformer skeleton is still GPT-2's; the recipe inside each block has been refined.</p>
+    <p class="index-meta">Architecture · 3 min read</p>
   </div>
 </article><article class="index-item">
   <time class="index-date" datetime="2026-11-27">27 November 2026</time>
   <div class="index-main">
     <h3 class="index-title"><a href="posts/position-rope.html">Position: why RoPE won</a></h3>
-    <p class="index-hook">Attention is order-blind. Something has to tell it who came first.</p>
-    <p class="index-meta">Foundations · 1 min read</p>
+    <p class="index-hook">Attention is order-blind. Rotary position embedding (RoPE) tells it who came first by rotating queries and keys before they meet.</p>
+    <p class="index-meta">Foundations · 3 min read</p>
   </div>
 </article><article class="index-item">
   <time class="index-date" datetime="2026-11-26">26 November 2026</time>
   <div class="index-main">
     <h3 class="index-title"><a href="posts/kv-cache.html">The KV cache: why long context is expensive</a></h3>
-    <p class="index-hook">Generation is cheap in math and expensive in memory.</p>
-    <p class="index-meta">Foundations · 1 min read</p>
+    <p class="index-hook">Caching keys and values makes each decode step cheaper, but the cache itself becomes the bill.</p>
+    <p class="index-meta">Foundations · 3 min read</p>
   </div>
 </article><article class="index-item">
   <time class="index-date" datetime="2026-11-25">25 November 2026</time>
   <div class="index-main">
-    <h3 class="index-title"><a href="posts/attention-is-quadratic.html">Why attention is quadratic, and why that's not the real problem</a></h3>
-    <p class="index-hook">N tokens means N² scores. But bandwidth, not FLOPs, is what hurts.</p>
-    <p class="index-meta">Foundations · 1 min read</p>
+    <h3 class="index-title"><a href="posts/attention-is-quadratic.html">Attention is quadratic in sequence length</a></h3>
+    <p class="index-hook">Every token scores against every other, so doubling context quadruples attention work. Whether that is the bottleneck depends on where you run it.</p>
+    <p class="index-meta">Foundations · 2 min read</p>
   </div>
 </article><article class="index-item">
   <time class="index-date" datetime="2026-11-24">24 November 2026</time>
   <div class="index-main">
     <h3 class="index-title"><a href="posts/attention-is-routing.html">Attention is content-based routing</a></h3>
-    <p class="index-hook">Queries match keys; softmax decides how much each value contributes.</p>
-    <p class="index-meta">Foundations · 1 min read</p>
+    <p class="index-hook">Attention asks which earlier tokens should inform this one, and how much, using dot products rather than a fixed window.</p>
+    <p class="index-meta">Foundations · 2 min read</p>
   </div>
 </article><article class="index-item">
   <time class="index-date" datetime="2026-11-23">23 November 2026</time>
   <div class="index-main">
     <h3 class="index-title"><a href="posts/what-an-llm-computes.html">What an LLM actually computes</a></h3>
-    <p class="index-hook">A language model isn't thinking in words. It's moving vectors.</p>
-    <p class="index-meta">Foundations · 1 min read</p>
+    <p class="index-hook">A language model does not think in words. It moves vectors, one token at a time.</p>
+    <p class="index-meta">Foundations · 2 min read</p>
   </div>
 </article>
   </section>

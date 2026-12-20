@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>GRPO and the anatomy of a stable RL run | LLM Notes</title>
-<meta name="description" content="Most of reasoning RL is reward design and stability tricks." />
+<meta name="description" content="Most of reasoning RL is reward design and stability tricks, not the group advantage itself." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
@@ -25,18 +25,57 @@
   <header class="essay-header">
     <p class="eyebrow"><a href="../topics.html#reasoning">Reasoning</a> · 8 December 2026</p>
     <h1 class="essay-title">GRPO and the anatomy of a stable RL run</h1>
-    <p class="essay-standfirst">Most of reasoning RL is reward design and stability tricks.</p>
-    <p class="essay-byline">By Atharva Patade · 1 min read</p>
+    <p class="essay-standfirst">Most of reasoning RL is reward design and stability tricks, not the group advantage itself.</p>
+    <p class="essay-byline">By Atharva Patade · 3 min read</p>
   </header>
   <article class="essay-body">
-    <p><span class="dropcap">G</span>RPO generates a group of answers for each prompt and derives advantages from the group's own reward statistics, $A_i = (r_i - \bar r)/\sigma_r$, with no critic model needed. It is cheaper than PPO and became the workhorse after DeepSeek-R1.</p>
-    <p>Naive implementations destabilize quickly. Zero-variance groups contribute no gradient, length and standard-deviation normalization bias the objective, and a mis-tuned KL term lets the policy drift. Community fixes now standard reading: token-level loss, clipping higher, removing std and length normalization (Dr. GRPO), dynamic sampling, and careful KL handling (DAPO).</p>
-    <p>The reward only scores the final answer. Reasoning traces are learned implicitly, and format tags like <code>&lt;think&gt;</code> are just delimiters: they don't cause reasoning, they mark where it starts and ends.</p>
-    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Reasoning RL is reward design plus stability engineering. Budget your time accordingly.</blockquote>
-    <p class="reference"><span class="ref-label">References</span> <a href="https://arxiv.org/abs/2402.03300" target="_blank" rel="noopener">Shao et al., DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models (2024)</a>; <a href="https://arxiv.org/abs/2503.14476" target="_blank" rel="noopener">Yu et al., DAPO: An Open-Source LLM Reinforcement Learning System at Scale (2025)</a>; <a href="https://arxiv.org/abs/2503.20783" target="_blank" rel="noopener">Liu et al., Understanding R1-Zero-Like Training: A Critical Perspective (2025)</a></p>
-    <p class="filed">Filed under grpo · dapo · rlvr</p>
+    <p><span class="dropcap">G</span>roup relative policy optimization (GRPO) is the reinforcement learning algorithm introduced in DeepSeekMath and used for the reasoning models in the DeepSeek-R1 line. It replaces the critic of proximal policy optimization (PPO), a second network that predicts a baseline value for each token, with a baseline computed from data. For each prompt you sample a group of $G$ responses, score each with a reward, and compute $A_i = (r_i - \bar r)/\sigma_r$: the reward minus the group mean, divided by the group standard deviation. Every response gets the same advantage at every token. Group size trades generation cost against baseline noise, and the published recipes use 16 or 64 samples per prompt.</p>
+    <p>A tiny example makes the arithmetic concrete. Suppose $G = 4$ and the rewards are $[1, 1, 0, 0]$. The mean is $0.5$, and the population standard deviation is $\sqrt{(0.25 + 0.25 + 0.25 + 0.25)/4} = 0.5$. So the advantages are $[+1, +1, -1, -1]$: the two correct answers are pushed up and the two wrong ones down, with nothing learned about how good the correct ones are. If all four reward 1, the standard deviation is zero, the advantages are undefined or zero, and the group contributes no gradient. That is the zero-variance problem. Decoupled Clip and Dynamic Sampling Policy Optimization (DAPO) handles it with dynamic sampling: filter out prompts whose groups are all correct or all wrong, and keep sampling until the batch has signal.</p>
+<figure class="essay-figure">
+  <div class="figure-frame"><svg viewBox="0 0 660 200" role="img" aria-label="GRPO group advantage example">
+  <g class="f-stroke">
+    <rect x="16" y="58" width="100" height="56"/>
+    <rect x="150" y="24" width="110" height="26"/>
+    <rect x="150" y="56" width="110" height="26"/>
+    <rect x="150" y="88" width="110" height="26"/>
+    <rect x="150" y="120" width="110" height="26"/>
+    <rect x="390" y="24" width="110" height="26"/>
+    <rect x="390" y="56" width="110" height="26"/>
+    <rect x="390" y="88" width="110" height="26"/>
+    <rect x="390" y="120" width="110" height="26"/>
+  </g>
+  <g class="f-line">
+    <path d="M116 86 H133 V37 H150"/><path d="M133 86 V69 H150"/><path d="M133 86 V101 H150"/><path d="M133 86 V133 H150"/>
+    <path d="M260 37 H325 V37 H390"/><path d="M260 69 H390"/><path d="M260 101 H390"/><path d="M260 133 H325 V133 H390"/>
+  </g>
+  <g class="f-label">
+    <text x="66" y="82" text-anchor="middle">prompt</text>
+    <text x="66" y="98" text-anchor="middle" class="f-small">G = 4 samples</text>
+    <text x="205" y="42" text-anchor="middle">r = 1</text>
+    <text x="205" y="74" text-anchor="middle">r = 1</text>
+    <text x="205" y="106" text-anchor="middle">r = 0</text>
+    <text x="205" y="138" text-anchor="middle">r = 0</text>
+    <text x="445" y="42" text-anchor="middle">A = +1</text>
+    <text x="445" y="74" text-anchor="middle">A = +1</text>
+    <text x="445" y="106" text-anchor="middle">A = -1</text>
+    <text x="445" y="138" text-anchor="middle">A = -1</text>
+    <text x="205" y="16" text-anchor="middle" class="f-small">rewards</text>
+    <text x="445" y="16" text-anchor="middle" class="f-small">advantages</text>
+    <text x="325" y="100" text-anchor="middle" class="f-small">subtract mean,</text>
+    <text x="325" y="114" text-anchor="middle" class="f-small">divide by std</text>
+    <text x="330" y="180" text-anchor="middle" class="f-small">mean = 0.5, std = 0.5, A = (r - mean) / std</text>
+  </g>
+</svg></div>
+  <figcaption><span class="fig-caption">Group relative advantages for a group of four samples with rewards [1, 1, 0, 0]: subtract the mean, divide by the standard deviation, and every token in a response receives the same advantage.</span><span class="fig-credit">Original diagram, adapted from Shao et al., &quot;DeepSeekMath&quot; (2024), and Liu et al., &quot;Understanding R1-Zero-Like Training&quot; (2025).</span></figcaption>
+</figure>
+    <p>Most instability comes from the shape of the loss. Token-level loss, as used in DAPO, weights every token in the batch equally instead of averaging per response first; per-response averaging gives long responses less weight per token and biases updates toward short ones. A critical analysis of R1-Zero-like training, which named its unbiased variant Dr. GRPO, traced a length bias to normalization in the objective: dividing by length and dividing by the standard deviation inflate the reward of long, often incorrect responses, so Dr. GRPO drops both. Clip-higher raises the upper bound of the PPO clip on the probability ratio from 0.2 to 0.28 while keeping the lower bound at 0.2, giving low-probability tokens more room to increase and countering the entropy collapse of a shrinking policy. Removing the KL penalty, as DAPO does, lets the policy leave the reference model freely; other recipes keep a detached KL term or apply it only to the output distribution, and the R1 report replaced the whole-model KL estimate with an unbiased estimator.</p>
+    <p>Reward design is the other half. The R1 recipe gave a small rule-based reward for format: reasoning inside <code>&lt;think&gt;...&lt;/think&gt;</code> tags and the final answer inside <code>&lt;answer&gt;...&lt;/answer&gt;</code>. Those tags are delimiters that make the trace and the answer separable for the reward and for inference-time trimming; they do not cause reasoning, and a model taught to emit them is following a learned convention, not a mechanism. DAPO adds a soft overlong punishment that scores truncated answers down gradually instead of giving a hard zero. Format rewards can be gamed with empty or padded tags, so they are kept small next to the correctness reward.</p>
+    <p>What none of this buys you: group advantages are relative, so a group that is entirely wrong teaches nothing, and a verifier that is slightly wrong trains the policy to exploit the error. Token-level loss and clip-higher help stability but do not remove length drift, and removing the KL penalty can let the policy collapse into repetitive output unless something else constrains it. Stability in reasoning RL is a stack of small fixes, not a theorem.</p>
+    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>GRPO trades PPO's critic for group statistics; the rest of a working reasoning RL recipe is reward design and a handful of denominator fixes.</blockquote>
+    <p class="reference"><span class="ref-label">References</span> <a href="https://arxiv.org/abs/2402.03300" target="_blank" rel="noopener">Shao et al., DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models (2024)</a>; <a href="https://arxiv.org/abs/2503.14476" target="_blank" rel="noopener">Yu et al., DAPO: An Open-Source LLM Reinforcement Learning System at Scale (2025)</a>; <a href="https://arxiv.org/abs/2503.20783" target="_blank" rel="noopener">Liu et al., Understanding R1-Zero-Like Training: A Critical Perspective (2025)</a>; <a href="https://arxiv.org/abs/2501.12948" target="_blank" rel="noopener">DeepSeek-AI, DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning (2025)</a></p>
+    <p class="filed">Filed under grpo · dapo · rlvr · reasoning</p>
   </article>
-  <nav class="post-nav"><a class="nav-prev" href="alignment-arc.html"><span class="nav-dir">← Previous</span><span class="nav-title">Alignment in one arc: RLHF → DPO → RLVR</span></a><a class="nav-next" href="reasoning-is-a-budget.html"><span class="nav-dir">Next →</span><span class="nav-title">Reasoning is a budget, not a switch</span></a></nav>
+  <nav class="post-nav"><a class="nav-prev" href="alignment-arc.html"><span class="nav-dir">← Previous</span><span class="nav-title">Alignment in one arc: from human feedback to verifiable rewards</span></a><a class="nav-next" href="reasoning-is-a-budget.html"><span class="nav-dir">Next →</span><span class="nav-title">Reasoning is a budget, not a switch</span></a></nav>
   <p class="back-line"><a href="../index.html">← All essays</a></p>
 </main>
 <footer class="colophon">

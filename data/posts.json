@@ -57,7 +57,7 @@
       "id": "what-an-llm-computes",
       "number": 1,
       "title": "What an LLM actually computes",
-      "hook": "A language model isn't thinking in words. It's moving vectors.",
+      "hook": "A language model does not think in words. It moves vectors, one token at a time.",
       "track": "foundations",
       "tags": [
         "transformers",
@@ -65,25 +65,37 @@
       ],
       "minutes": 2,
       "body": [
-        "Strip away the chat interface and an LLM is a function. Feed it a sequence of token IDs, and it returns a probability distribution over the next token. That is the whole contract. Everything else, from conversation to code to tool use, is built by calling that function in a loop.",
-        "Inside, each token ID indexes a row in an embedding table, producing a vector. Transformer blocks then rewrite those vectors twice per layer: attention mixes information across positions, and the feed-forward network transforms each position on its own. A final linear layer projects to vocabulary logits, and softmax turns them into probabilities.",
-        "The key consequence is that the model has no memory between calls. Its only state is the tokens you hand it. If something matters, whether a rule, a file, or a correction, it has to live in the prompt or in the weights. Context is the program."
+        "Strip away the chat box and a large language model (LLM) is a function. You give it a sequence of token IDs, integers drawn from a fixed vocabulary, and it returns a probability for every token in that vocabulary of being next. Conversation, code, and tool calls are all this same function called in a loop, with each sampled token appended to the input for the next call.",
+        "The first step is the embedding table, a lookup matrix with one row per vocabulary entry. Each token ID selects a row, a vector of numbers (4,096 of them in a large model), and that vector is the token's working representation. From there the sequence of vectors passes through a stack of transformer blocks. Each block has two sublayers: attention, which lets each position read from the other positions, and a feed-forward network, which transforms each position on its own. Each sublayer adds its result back to its input, so every vector is rewritten twice per block, not twice per layer.",
+        "A worked example makes the shapes concrete. Take the five-token prompt \"The cat sat on the\", which a tokenizer, the program that splits text into vocabulary pieces, might encode as five IDs such as 464, 3797, 3332, 319, and 262. Each ID fetches a 4,096-number row from the embedding table. Suppose the stack has 32 layers. At the top, only the last position's vector is needed to predict the next token: it is multiplied by an output matrix of shape 4,096 by 128,256, where 128,256 is the vocabulary size, producing 128,256 logits. A logit is a raw, unnormalized score. Softmax turns scores into probabilities by exponentiating each one and dividing by the sum, so scores of 4.1, 2.3, and 0.0 become roughly 0.846, 0.140, and 0.014. A sampling rule draws one token from that distribution, and the loop runs again.",
+        "What this does not buy you is memory. Between calls the model is stateless: its weights are fixed and nothing it saw last time persists. Inside a single call it does keep state, the key-value cache (KV cache) of intermediate attention vectors, but that cache exists only to avoid recomputing earlier tokens and is discarded when the call ends. Anything that must survive, a rule, a file, a correction, has to travel in the prompt or be baked into the weights; the prompt is the program you write.",
+        "It helps to separate two kinds of state. The weights, tens or hundreds of billions of numbers learned during pretraining, encode what the model knows in general; they change only when someone trains or fine-tunes it. The context, the tokens in the current call, is the state most users control. Both matter: a prompt cannot make the model know a fact its weights never captured, and the weights cannot make it remember your last session."
       ],
-      "takeaway": "An LLM is a next-token predictor with no memory. Context is the only state you control.",
+      "takeaway": "An LLM is a next-token predictor whose general knowledge lives in fixed weights and whose current state is only the tokens you pass in.",
       "deeper": [
         {
           "title": "Vaswani et al., Attention Is All You Need (2017)",
           "url": "https://arxiv.org/abs/1706.03762"
+        },
+        {
+          "title": "Grattafiori et al., The Llama 3 Herd of Models (2024)",
+          "url": "https://arxiv.org/abs/2407.21783"
         }
       ],
       "date": "2026-11-23",
-      "featured": false
+      "featured": false,
+      "figures": [
+        {
+          "key": "new-token-pipeline",
+          "after": 2
+        }
+      ]
     },
     {
       "id": "attention-is-routing",
       "number": 2,
       "title": "Attention is content-based routing",
-      "hook": "Queries match keys; softmax decides how much each value contributes.",
+      "hook": "Attention asks which earlier tokens should inform this one, and how much, using dot products rather than a fixed window.",
       "track": "foundations",
       "tags": [
         "attention",
@@ -91,22 +103,28 @@
       ],
       "minutes": 2,
       "body": [
-        "Attention answers one question: when updating this token, which other tokens matter, and how much? Each token projects into three vectors: a **query** (what I'm looking for), a **key** (what I offer for matching), and a **value** (what I pass along if chosen).",
-        "Scores are the dot product of query and key, divided by the square root of the head dimension, masked so a token cannot see the future, and normalized with softmax: $\\mathrm{softmax}\\!\\left(QK^\\top/\\sqrt{d_k}\\right)V$. Those weights blend the value vectors into a new representation. The scaling matters: without it, dot products grow with dimension and softmax saturates.",
-        "Multi-head attention simply runs this several times in parallel with different projections. Different heads can track different relationships, such as nearby syntax, long-range references, or repeated patterns, and their outputs are concatenated. Nothing is hand-coded; the routing pattern is learned."
+        "Attention is the only part of a transformer that moves information between positions. Each token's vector is projected by three learned matrices into three vectors: a query, what this position is looking for; a key, what this position offers as a match; and a value, what it passes along if chosen. The name is a metaphor. Nothing is looked up in a table. The mechanics are dot products and a weighted average.",
+        "For a single head, every query is dotted with every key. With $d_k$ the head width, each dot product is divided by $\\sqrt{d_k}$ before the softmax. The reason is scale: if query and key entries are roughly independent with unit variance, their dot product over $d_k$ terms has variance $d_k$, so standard deviation $\\sqrt{d_k}$. At $d_k = 64$ that is 8, and raw scores in the tens push exponentials into a near one-hot distribution where gradients vanish. Dividing by 8 restores unit scale. In a decoder, a causal mask sets scores for future positions to minus infinity before the softmax, so a token cannot read ahead. The result is a row of weights that sums to one, and the head's output is the weighted sum $\\sum_j a_{ij} v_j$.",
+        "A three-token toy shows the arithmetic. Suppose token 3's query meets keys 1, 2, and 3 with raw dot products 4, 2, and 2, and $d_k = 4$. Divide by $\\sqrt{4} = 2$ to get scores 2, 1, and 1. Exponentiate to 7.39, 2.72, and 2.72, sum to 12.83, and divide for weights of 0.576, 0.212, and 0.212. If the three value vectors are (1, 1), (0, 1), and (1, 0), the mixed output is $0.576(1,1) + 0.212(0,1) + 0.212(1,0) = (0.788, 0.788)$. Token 3 now carries a blend of all three values, weighted by how well each key matched its query.",
+        "Multi-head attention runs this in parallel $h$ times with separate projections, typically with $d_k = d_{\\text{model}} / h$ so the total cost stays the same. The head outputs are concatenated back to width $d_{\\text{model}}$ and passed through a learned output matrix $W^O$ that mixes information across heads. Concatenation alone would leave each head's contribution in its own slice of the vector; $W^O$ is what lets heads combine. The figure shows the full path from tokens through $W^O$.",
+        "What this does not buy you is a human-readable explanation. Attention weights are one layer's soft routing, and the projections that produced the queries and keys were learned from data. Calling a particular head the syntax head is a post-hoc story that often does not survive a second dataset, and a large attention weight does not imply large causal influence, because later layers can overwrite a value. Attention also only mixes what is present: facts the weights never encoded cannot appear in the blend. The per-token feed-forward network that follows each attention sublayer does most of the rest of the computation."
       ],
-      "takeaway": "Attention is a differentiable lookup: queries match keys, and values get blended by the match strength.",
+      "takeaway": "Attention is a differentiable lookup: queries score keys, softmax turns scores into shares, and the values are pooled in proportion before an output projection mixes the heads.",
       "deeper": [
         {
           "title": "Vaswani et al., Attention Is All You Need (2017)",
           "url": "https://arxiv.org/abs/1706.03762"
+        },
+        {
+          "title": "Jain and Wallace, Attention is not Explanation (2019)",
+          "url": "https://arxiv.org/abs/1902.10186"
         }
       ],
       "date": "2026-11-24",
       "featured": false,
       "figures": [
         {
-          "key": "attention",
+          "key": "new-attention-routing",
           "after": 1
         }
       ]
@@ -114,8 +132,8 @@
     {
       "id": "attention-is-quadratic",
       "number": 3,
-      "title": "Why attention is quadratic, and why that's not the real problem",
-      "hook": "N tokens means N² scores. But bandwidth, not FLOPs, is what hurts.",
+      "title": "Attention is quadratic in sequence length",
+      "hook": "Every token scores against every other, so doubling context quadruples attention work. Whether that is the bottleneck depends on where you run it.",
       "track": "foundations",
       "tags": [
         "attention",
@@ -123,11 +141,13 @@
       ],
       "minutes": 2,
       "body": [
-        "With N tokens, every token compares against every other token, producing an N×N score matrix. Double the context and attention compute quadruples. That is the textbook objection to transformers.",
-        "In training it is rarely the bottleneck. Attention is memory-bound: writing that N×N matrix to GPU memory and reading it back dominates. FlashAttention made exact attention much faster by tiling the computation so the full matrix never lands in slow memory.",
-        "At inference the story shifts again. The cost of long context is not the dot products; it is the **KV cache** you must keep for every token at every layer. Nearly every modern attention variant exists to shrink that cache rather than to fix the N² math."
+        "Attention compares each position with every position it is allowed to see. With $N$ tokens that is $N^2$ query-key pairs per head. Doubling the context to $2N$ gives $(2N)^2 = 4N^2$ scores, and the same factor applies to the two big matrix multiplies, $QK^\\top$ and $AV$. That is the quadratic term, and it is why the attention part of a long-context prefill grows so quickly.",
+        "Put numbers on it. Take $N = 4{,}096$, a head width $d_k = 128$, and 32 heads in each of 32 layers. One head produces $4{,}096^2 = 16.8$ million scores per layer. In 16-bit precision each score takes 2 bytes, so that matrix is 33.6 MB per head per layer, and 34 GB if every head and layer materialized one at once. The multiply-adds tell a different story: $2N^2d_k$ is about 4.3 billion floating-point operations (FLOPs) per head per layer, roughly 4.4 trillion per sequence. Against the roughly 197 trillion FLOPs a training step spends on the 8-billion-parameter weights at this length, the forward attention term is a single-digit percentage. At $128$K tokens, 32 times longer, the quadratic term is about 1,024 times larger and rivals the weight work.",
+        "So the common claim that attention is memory-bound needs a qualifier. When training code materializes the full $N \\times N$ scores in high-bandwidth memory (HBM), writing and reading that matrix dominates the time. FlashAttention showed that tiling queries, keys, and values into on-chip memory and recomputing the softmax on the fly gives the exact same result while never writing the matrix to HBM. It is IO-aware, not approximate: the FLOP count is unchanged, but the memory traffic drops and longer sequences fit. Calling attention memory-bound describes the naive implementation at moderate context, not the arithmetic itself.",
+        "Inference splits into two phases. Prefilling a prompt runs all $N$ tokens in parallel, so attention cost there is quadratic and becomes compute-bound only at long prompts. Decoding emits one token per step, and each step reads the 16 GB of weights plus the key-value cache (KV cache) for every earlier token; the attention arithmetic per generated token is linear in $N$, while the bytes streamed from memory also grow linearly with $N$. At long context, decoding is limited by bandwidth, not by $N^2$ scores. That is why long-context serving costs are usually described in cache bytes; the quadratic term bites hardest during prefill and training, not during the token-by-token loop.",
+        "What this does not mean is that the quadratic term is the only thing worth attacking, or that every alternative removes it. Sliding-window and sparse attention skip most of the $N^2$ entries; linear-attention and recurrent hybrids replace the growing cache with a fixed-size state but give up exact recall of arbitrary earlier tokens; FlashAttention keeps the quadratic math and fixes the memory traffic. Each trades something different. The mistake is to treat $N^2$ as the whole bill when, at 4K context, it is a few percent of training compute and the cache, not the scores, sets the serving cost."
       ],
-      "takeaway": "N² is real, but in practice memory traffic and KV-cache size are what make long context expensive.",
+      "takeaway": "N squared is real and sets the ceiling for long prefill, but at moderate context the memory traffic and the linearly growing KV cache are what you actually pay for.",
       "deeper": [
         {
           "title": "Dao et al., FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness (2022)",
@@ -136,16 +156,26 @@
         {
           "title": "Pope et al., Efficiently Scaling Transformer Inference (2022)",
           "url": "https://arxiv.org/abs/2211.05102"
+        },
+        {
+          "title": "Vaswani et al., Attention Is All You Need (2017)",
+          "url": "https://arxiv.org/abs/1706.03762"
         }
       ],
       "date": "2026-11-25",
-      "featured": false
+      "featured": false,
+      "figures": [
+        {
+          "key": "new-quadratic-costs",
+          "after": 1
+        }
+      ]
     },
     {
       "id": "kv-cache",
       "number": 4,
       "title": "The KV cache: why long context is expensive",
-      "hook": "Generation is cheap in math and expensive in memory.",
+      "hook": "Caching keys and values makes each decode step cheaper, but the cache itself becomes the bill.",
       "track": "foundations",
       "tags": [
         "kv-cache",
@@ -153,27 +183,33 @@
       ],
       "minutes": 2,
       "body": [
-        "To generate one token, a model needs keys and values for every token before it. Without caching, each decode step would recompute them for the whole history. The KV cache stores them once and reuses them, turning each decode step from quadratic in length to linear (total generation from cubic to quadratic).",
-        "The bill is simple arithmetic: $$\\mathrm{KV\\ bytes} = 2 \\cdot L \\cdot T \\cdot H_{kv} \\cdot d_{head} \\cdot \\text{bytes}$$ At 128K context this can dwarf the model weights themselves, and it grows linearly with every turn of a conversation or every tool call in an agent loop.",
-        "This is why almost every modern architectural idea is a cache-reduction trick: share KV heads (GQA), compress them into a latent (MLA), bound attention to a window (sliding window), or replace most layers with fixed-size recurrent states (hybrids)."
+        "To generate one token, a decoder attends over every earlier position, and each earlier position needs its key and value vectors. Without caching, every decode step would re-project the entire history. The key-value cache (KV cache) stores those vectors once, so each new token computes queries, keys, and values for itself and reads the rest from memory. That changes the cost at two different levels. Per decode step, the attention arithmetic drops from quadratic in the sequence length $N$ to linear. Across a full generation of $N$ steps, total work drops from cubic to roughly quadratic. Attention's own $N^2$ term never disappears; the cache removes recomputation, not the quadratic comparison.",
+        "The size is plain arithmetic. Each token keeps one key and one value vector per layer per key-value head. With $H_{kv}$ the number of key-value heads, $d_{\\text{head}}$ the width of each head, and $L$ layers, the cache for $T$ tokens is $$\\text{KV bytes} = 2 \\cdot L \\cdot T \\cdot H_{kv} \\cdot d_{\\text{head}} \\cdot b$$ where $b$ is the bytes per stored value, 2 for 16-bit floats. The leading 2 is for the key and value tensors; in multi-head attention $H_{kv}$ equals the number of query heads, and in grouped-query attention (GQA) it is smaller because several query heads share one key-value head.",
+        "Take Llama 3 8B. It has 32 layers, 32 query heads but only 8 key-value heads under GQA, and $d_{\\text{head}} = 128$, stored in 16 bits. One token costs $2 \\times 32 \\times 8 \\times 128 \\times 2 = 131{,}072$ bytes, or 128 KiB. At 4K tokens that is 512 MiB; at 32K it is 4 GiB; at 128K it is 16 GiB. The model's own weights, 8 billion parameters at 2 bytes each, come to 16 GB, about 14.9 GiB. So at 128K the cache is roughly the size of the weights, and every concurrent request adds another copy. Sixteen requests with 8K tokens each add $16 \\times 8{,}192 \\times 128\\text{ KiB} = 16$ GiB on top. Without grouped-query attention, keeping all 32 key-value heads, the same model would cost 512 KiB per token and 64 GiB at 128K; that sharing is a fourfold cut, not a rounding detail.",
+        "Decode is where this bites. Each step reads all the weights once, about 16 GB, plus the cache, to produce a single token. The arithmetic per byte read is tiny, so the graphics memory bandwidth sets the pace. Doubling the batch mostly reuses the same weight read, but the cache reads scale with every sequence, which is why long-context serving is described in cache bytes rather than in operations.",
+        "What the cache does not do is more than reshape the constant factors. Prefilling a long prompt still scores every query against every key, so the quadratic attention work remains and falls on compute. Nor is the cache free of quality trade-offs to shrink it: grouped-query and multi-query attention cut $H_{kv}$, multi-head latent attention compresses keys and values into a low-rank latent, sliding windows cap $T$, and recurrent hybrids replace most layers with a fixed-size state, each giving up some exact recall. Many recent architecture changes target this cache, but not all of them: faster attention kernels and sparse patterns target the arithmetic instead. And the cache is not memory in any durable sense; it is discarded when the request ends and cannot remember last week's conversation."
       ],
-      "takeaway": "The KV cache is the true price of long context. Architecture innovation is mostly cache innovation.",
+      "takeaway": "The KV cache trades recomputation for memory: each decode step gets cheaper, and the linearly growing cache becomes the true price of long context.",
       "deeper": [
+        {
+          "title": "Shazeer, Fast Transformer Decoding: One Write-Head is All You Need (2019)",
+          "url": "https://arxiv.org/abs/1911.02150"
+        },
         {
           "title": "Pope et al., Efficiently Scaling Transformer Inference (2022)",
           "url": "https://arxiv.org/abs/2211.05102"
         },
         {
-          "title": "Shazeer, Fast Transformer Decoding: One Write-Head is All You Need (2019)",
-          "url": "https://arxiv.org/abs/1911.02150"
+          "title": "Ainslie et al., GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints (2023)",
+          "url": "https://arxiv.org/abs/2305.13245"
         }
       ],
       "date": "2026-11-26",
       "featured": false,
       "figures": [
         {
-          "key": "kv-cache",
-          "after": 1
+          "key": "new-kv-cache",
+          "after": 2
         }
       ]
     },
@@ -181,7 +217,7 @@
       "id": "position-rope",
       "number": 5,
       "title": "Position: why RoPE won",
-      "hook": "Attention is order-blind. Something has to tell it who came first.",
+      "hook": "Attention is order-blind. Rotary position embedding (RoPE) tells it who came first by rotating queries and keys before they meet.",
       "track": "foundations",
       "tags": [
         "rope",
@@ -189,11 +225,14 @@
       ],
       "minutes": 2,
       "body": [
-        "Self-attention treats its input as a bag of tokens: swap two words and the scores are unchanged. Early models fixed this with position vectors: GPT-2 learned one per index, the original transformer used fixed sine and cosine waves. Both tie position to absolute index and extrapolate poorly beyond the trained length.",
-        "RoPE rotates each query and key in 2D subspaces by an angle proportional to its position, $\\theta_i = m/\\text{base}^{2i/d}$. After rotation, the dot product depends only on the *relative* distance between two tokens: $q_m^\\top k_n = f(m-n)$. It adds no parameters, extends with frequency-scaling methods such as YaRN, and still degrades beyond the trained length without them.",
-        "Newer hybrids sometimes remove explicit position from global layers entirely (NoPE), letting the causal mask carry implicit order. The trend is clear: relative, cheap, and flexible beats fixed and absolute."
+        "Self-attention treats its input as a bag of tokens. Swap two words and every score is unchanged, because the dot product never sees an index. Early models fixed that by adding a position vector to each token: the original transformer used fixed sine and cosine waves, and later models learned a separate vector for each position. Both tie a token to its absolute slot. Move the sequence one place along and every representation changes, which is why these schemes extrapolate poorly past the length seen in training.",
+        "RoPE takes the vectors apart differently. It leaves values untouched and rotates queries and keys in two-dimensional pairs of coordinates inside each head, by an angle proportional to position. With head width $d_k$ there are $d_k / 2$ pairs, indexed $i = 0, \\dots, d_k/2 - 1$, each with its own frequency $\\theta_i = \\text{base}^{-2i/d_k}$, where base is usually 10,000. A token at position $m$ has its $i$-th pair rotated by $m \\theta_i$, and because rotation composes, a query at position $m$ and a key at position $n$ end up offset by $(m - n)\\theta_i$. Their dot product depends only on the distance between them, not on either absolute position. No parameter is added; the rotation is a fixed function of index.",
+        "A small example shows the frequencies. Take $d_k = 4$ and base 10,000. There are two pairs: $i = 0$ gives $\\theta_0 = 10{,}000^{0} = 1$ radian per token, and $i = 1$ gives $\\theta_1 = 10{,}000^{-2/4} = 0.01$ radians per token. At position 10 the first pair has turned 10 radians, about 1.6 full circles, while the second has turned 0.1 radians, barely off its starting angle. A query at position 10 and a key at position 4 differ by 6 tokens, so the fast pair is offset by 6 radians and the slow pair by 0.06 radians. The fast pair distinguishes nearby order; the slow pair changes little across the whole sequence and encodes coarse, long-range distance. That spread of timescales is why one head can resolve both adjacency and broad position.",
+        "Plain RoPE does not extrapolate for free. Train on 4K tokens and the model has only ever seen offsets up to 4,096; at 32K, the fast pairs spin through many more cycles than any it was trained on and accuracy degrades sharply. Two families of fix exist. Position interpolation (PI) rescales the positions so the model stays inside its trained range, compressing long sequences into it. Frequency scaling methods such as YaRN change the per-pair frequencies, stretching the slow pairs and letting them cover longer distances while correcting for the attention temperature shift. Both are applied at inference or during a short continuation phase; neither is built into the rotation itself.",
+        "Some models drop explicit position entirely from all or some layers, a choice known as no positional embedding (NoPE). The causal mask still leaks order, because a token can see only earlier tokens, and a decoder-only model without any positional encoding learns to recover position implicitly from that asymmetry. Experiments comparing position schemes on length generalization found NoPE decoder-only models extrapolating better than rotary or learned absolute variants, though the effect depends on the task.",
+        "What this does not buy you is unlimited context. RoPE is cheap, parameter-free, and relative by construction, but its behavior past the trained length depends on extension tricks like PI or YaRN, and even those degrade as the trained window recedes. It also handles position only through the attention score; it does not inform values or feed-forward layers directly."
       ],
-      "takeaway": "RoPE won because relative position is cheap, parameter-free, and extensible.",
+      "takeaway": "RoPE makes attention relative for free by rotating queries and keys in frequency pairs, and extending it past the trained length is a separate, active problem.",
       "deeper": [
         {
           "title": "Su et al., RoFormer: Enhanced Transformer with Rotary Position Embedding (2021)",
@@ -202,14 +241,22 @@
         {
           "title": "Peng et al., YaRN: Efficient Context Window Extension of Large Language Models (2023)",
           "url": "https://arxiv.org/abs/2309.00071"
+        },
+        {
+          "title": "Chen et al., Extending Context Window of Large Language Models via Positional Interpolation (2023)",
+          "url": "https://arxiv.org/abs/2306.15595"
+        },
+        {
+          "title": "Kazemnejad et al., The Impact of Positional Encoding on Length Generalization in Transformers (2023)",
+          "url": "https://arxiv.org/abs/2305.19466"
         }
       ],
       "date": "2026-11-27",
       "featured": false,
       "figures": [
         {
-          "key": "rope",
-          "after": 1
+          "key": "new-rope-rotation",
+          "after": 2
         }
       ]
     },
@@ -217,67 +264,93 @@
       "id": "modern-block",
       "number": 6,
       "title": "The modern transformer block",
-      "hook": "Seven years of small refinements, not a reinvention.",
+      "hook": "The transformer skeleton is still GPT-2's; the recipe inside each block has been refined.",
       "track": "architecture",
       "tags": [
         "rmsnorm",
         "swiglu",
-        "residuals"
+        "gqa",
+        "transformer"
       ],
       "minutes": 2,
       "body": [
-        "Put GPT-2 next to a 2026 open model and the skeleton is the same: embeddings, a stack of blocks with attention and a feed-forward network, residuals, a norm, a linear head. What changed are small, cumulative refinements.",
-        "The standard recipe now is RMSNorm instead of LayerNorm, SwiGLU instead of GELU, normalization before each sublayer, no bias terms, RoPE inside attention, and grouped-query attention. None of these is dramatic; together they make training more stable and inference cheaper at equal quality.",
-        "Recent models add stability patches for scale and long context: QK-norm to keep attention logits tame, sigmoid or SiLU gating on attention outputs to damp attention sinks, and sometimes squared-ReLU feed-forward layers. They are fixes for problems that only appear at scale."
+        "Put GPT-2 from 2019 next to a 2026 open model and the skeleton is the same: token embeddings, a stack of blocks each holding attention and a feed-forward network, residual connections, normalization, and a linear head that projects to vocabulary logits. What changed is the recipe inside each block, and the list is longer than it looks: a different norm, a gated feed-forward network, fewer bias terms, rotary positions inside attention, shared key-value heads, and a few patches that only matter at large scale. Each change is small; together they make training stable at scale and serving cheaper.",
+        "Start with normalization. Placing a norm before each sublayer (pre-norm) was already in GPT-2, so that is not a post-2019 refinement; the change is which norm. GPT-2 used LayerNorm, which subtracts the mean across a token's features, divides by the standard deviation, then scales and shifts with learned parameters. Modern models use RMSNorm (root mean square layer normalization), which drops the mean subtraction and divides by the root mean square, keeping only a learned scale. For the vector $[3, 4]$, the root mean square is $\\sqrt{(9 + 16)/2} = 3.54$, so RMSNorm scales it to about $[0.849, 1.131]$ before the learned gain; LayerNorm would first subtract the mean $3.5$. Skipping the mean reduction saves a little compute and works as well in practice.",
+        "The feed-forward network changed too. GPT-2 used a two-matrix multilayer perceptron with a GELU (Gaussian error linear unit) activation and a 4x expansion. Modern blocks use SwiGLU (Swish-gated linear unit): split the up-projection into a gate and a value, pass the gate through SiLU (sigmoid linear unit), multiply elementwise, then project down, $(\\text{SiLU}(xW_g) \\odot xW_u)W_d$. The third matrix forces a narrower hidden width of about $8d/3$ to keep the parameter count similar. For $d = 4096$, $11008 \\approx 8d/3$, so $3 \\times 4096 \\times 11008 \\approx 135$ million parameters per layer, close to the $2 \\times 4096 \\times 16384 \\approx 134$ million of a wider GELU layer. Linear biases are dropped, and position moves inside attention as RoPE (rotary position embedding), which rotates queries and keys by position so their dot product depends on the relative offset.",
+        "Attention shape also changed. Multi-head attention gives every query head its own keys and values. Grouped-query attention (GQA) lets a group of query heads share one key-value head; a common choice is 32 query heads sharing 8 KV heads. Quality stays close, and the key-value (KV) cache at inference shrinks by the group size, 4x in that example. Training compute barely moves: this is an inference saving, not a training speedup.",
+        "A few stability patches appear only at scale. QK-norm (query and key normalization) normalizes queries (Q) and keys (K) before their dot product, keeping the raw attention scores from growing large. Attention sinks are the tendency of the first tokens to absorb large attention weight even when they carry little meaning; sigmoid or SiLU gating on the attention output damps them. Squared ReLU, $\\text{ReLU}(x)^2$, is another feed-forward variant that trains stably at large width.",
+        "What this does not buy you: none of these is a new architecture or a free win. Pre-norm predates the changes, RMSNorm saves only a little compute, SwiGLU costs a third matrix if you hold width fixed, GQA only helps decode-time memory, and the stability patches add small overhead and are not universal. Treat the list as a recipe tuned for stable training and cheap serving, not a reinvention."
       ],
-      "takeaway": "The architecture barely changed. The recipe (normalization, activations, attention shapes) got sharper.",
+      "takeaway": "The architecture barely changed: attention, a feed-forward network, and residuals. What got sharper is the recipe around them, from RMSNorm and SwiGLU to RoPE, GQA, and scale-time stability patches.",
       "deeper": [
         {
-          "title": "Touvron et al., Llama 2: Open Foundation and Fine-Tuned Chat Models (2023)",
-          "url": "https://arxiv.org/abs/2307.09288"
+          "title": "Dehghani et al., Scaling Vision Transformers to 22 Billion Parameters (2023)",
+          "url": "https://arxiv.org/abs/2302.05442"
         },
         {
-          "title": "Touvron et al., LLaMA: Open and Efficient Foundation Language Models (2023)",
-          "url": "https://arxiv.org/abs/2302.13971"
+          "title": "So et al., Primer: Searching for Efficient Transformers for Language Modeling (2021)",
+          "url": "https://arxiv.org/abs/2109.08668"
+        },
+        {
+          "title": "Yang et al., Qwen3 Technical Report (2025)",
+          "url": "https://arxiv.org/abs/2505.09388"
+        },
+        {
+          "title": "Xiao et al., Efficient Streaming Language Models with Attention Sinks (2023)",
+          "url": "https://arxiv.org/abs/2309.17453"
         }
       ],
       "date": "2026-11-28",
-      "featured": false
+      "featured": false,
+      "figures": [
+        {
+          "key": "new-modern-block",
+          "after": 0
+        }
+      ]
     },
     {
       "id": "mha-gqa-mla",
       "number": 7,
       "title": "From MHA to GQA to MLA: the KV-cache wars",
-      "hook": "Three ways to shrink the cache, three different trade-offs.",
+      "hook": "Four ways to shrink the key-value cache, from one KV head per query head to one shared latent vector.",
       "track": "architecture",
       "tags": [
         "gqa",
         "mla",
+        "mqa",
         "kv-cache"
       ],
       "minutes": 2,
       "body": [
-        "Multi-head attention gives every query head its own keys and values. Best quality, worst cache: one KV pair per head per token.",
-        "Grouped-query attention (GQA) shares a small number of KV heads across groups of query heads. Quality stays close to MHA while the cache drops by the group size. It is simple to implement, easy to train, and now the default in Llama, Qwen, and Gemma.",
-        "Multi-head latent attention (MLA) takes a different route: compress keys and values into a low-rank latent vector and decompress them at inference. Ablations in the MLA paper show it can match or beat MHA quality while cutting the cache further, at the cost of a more intricate implementation. GQA is the pragmatic default; MLA is what you choose when memory is the binding constraint."
+        "Multi-head attention (MHA) gives every query head its own keys and values. That is the reference design, and the most expensive to serve: the key-value (KV) cache stores, for every layer, every past token, one key vector and one value vector per head. In floating point (fp16), two bytes per element, the cache size in bytes is $2 \\times L \\times T \\times H_{kv} \\times d \\times 2$, where $L$ is layers, $T$ tokens, $H_{kv}$ KV heads, and $d$ the head dimension.",
+        "Multi-query attention (MQA) keeps the many query heads but shares a single key-value head across all of them. The cache shrinks by the number of query heads, 32x in the example below, and decode reads far less memory. The catch is quality: the GQA paper reports that MQA can lose accuracy and is unstable to train from scratch, with loss spikes, so its recipe is to uptrain an existing MHA checkpoint for about 5% of original pretraining compute rather than train MQA in isolation.",
+        "Grouped-query attention (GQA) sits in between: query heads are split into groups, and each group shares one KV head. With 32 query heads and 8 KV heads, four query heads share each KV head and the cache drops 4x. The same paper reports that uptrained GQA reaches quality close to MHA with speed comparable to MQA. It is now common in open models such as Llama 3, Qwen 3, and Gemma 2, though not universal.",
+        "Multi-head latent attention (MLA) takes a different route altogether. Instead of caching per-head keys and values, it compresses them into one low-rank latent vector per token per layer, $c_t = x_t W^{DKV}$, and up-projects that latent to keys and values inside attention. A small decoupled rotary key of dimension $d_h^R$ is cached alongside it, so the per-token cache is $(d_c + d_h^R) \\times L$ elements instead of $2 H d \\times L$. With DeepSeek-V2's settings, $d_c = 4d$ and $d_h^R = d/2$, that is $4.5d$ per layer, the same as GQA with 2.25 groups.",
+        "Put numbers on it for a model with 32 layers, 32 query heads, head dimension 128, fp16, and an 8K-token context. MHA keeps 512 KiB per token, 4 GiB in total. MQA keeps 16 KiB per token, 128 MiB. GQA with 8 KV heads keeps 128 KiB per token, 1 GiB. MLA keeps 36 KiB per token, 288 MiB, about 14x less than MHA, or 7% of it. DeepSeek-V2 reports a 93.3% reduction in KV cache compared with its earlier 67B dense model, the same order of savings at different dimensions.",
+        "What this does not buy you: shrinking the cache saves memory and decode bandwidth, not attention compute, which still scales with context length per token. MLA needs a matrix absorption step to avoid materializing full keys and values, and its projections add work; the paper reports it matching or beating MHA in its own ablations, not everywhere. MQA can lose quality, GQA trades some quality for 4x savings, and none of these fixes the quadratic cost of a long context. The cache formula also ignores model weights and activations, which dominate at short contexts, so the win matters most when the cache is the largest resident tensor."
       ],
-      "takeaway": "GQA buys most of the cache savings with almost no complexity. MLA buys more, at the price of implementation complexity.",
+      "takeaway": "GQA buys most of the cache savings with little complexity; MLA buys more by compressing keys and values into a latent, at the cost of extra projections and a more intricate serving path.",
       "deeper": [
+        {
+          "title": "Ainslie et al., GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints (2023)",
+          "url": "https://arxiv.org/abs/2305.13245"
+        },
         {
           "title": "DeepSeek-AI, DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model (2024)",
           "url": "https://arxiv.org/abs/2405.04434"
         },
         {
-          "title": "Ainslie et al., GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints (2023)",
-          "url": "https://arxiv.org/abs/2305.13245"
+          "title": "Shazeer, Fast Transformer Decoding: One Write-Head is All You Need (2019)",
+          "url": "https://arxiv.org/abs/1911.02150"
         }
       ],
       "date": "2026-11-29",
       "featured": false,
       "figures": [
         {
-          "key": "gqa-mla",
-          "after": 1
+          "key": "new-kv-cache-table",
+          "after": 4
         }
       ]
     },
@@ -285,35 +358,46 @@
       "id": "mixture-of-experts",
       "number": 8,
       "title": "Mixture of Experts: capacity without compute",
-      "hook": "More parameters, same electrons per token.",
+      "hook": "More parameters, same electrons per token, but the whole model still has to fit in memory.",
       "track": "architecture",
       "tags": [
         "moe",
-        "routing"
+        "routing",
+        "load-balancing"
       ],
       "minutes": 2,
       "body": [
-        "A mixture-of-experts layer replaces one feed-forward network with many expert networks plus a router. For each token, the router activates only a few experts. Total parameters grow; compute per token does not.",
-        "DeepSeek-V3 is the classic illustration: 671B parameters in total, roughly 37B active for any token ($\\approx 5.5\\%$). Most of the model sits unused at any given moment, storing knowledge the router can pull when it is relevant.",
-        "The difficulty is routing. If one expert wins too often it collapses and the rest never train, which is why load-balancing losses are standard. Shared experts that run for every token, and fine-grained experts that specialize more narrowly, tend to improve quality. MoE is a bet that sparse access to a large parameter store beats dense access to a smaller one."
+        "A mixture-of-experts (MoE) layer replaces the single feed-forward network in a transformer block with many expert networks plus a small router. For each token, the router computes a score for every expert, keeps the top k (two, four, or eight depending on the model), and combines only those experts' outputs with the gate weights: $y = \\sum_{i \\in \\text{top-}k} g_i E_i(x)$. Total parameters grow; active compute per token stays close to a dense model with fewer parameters.",
+        "The arithmetic is the point. DeepSeek-V3 has 671 billion parameters in total and activates about 37 billion per token, roughly 5.5% of them, spread over 256 routed experts plus one shared expert that runs for every token. Training FLOPs and decode FLOPs track the active parameters, so per-token compute resembles a 37B dense model. Memory does not: at FP8 (8-bit floating point), 671B parameters is about 671 GB, and all of it must be loaded or streamed for inference. You save compute, not memory or weight bandwidth.",
+        "The hard part is routing, because the router is trained, not given. If an expert receives slightly more tokens, it gets more gradient, becomes better, and is chosen even more often: a rich-get-richer loop called expert collapse, where a few experts do all the work and the rest stop learning. The standard counter is an auxiliary load-balance loss that penalizes uneven assignment across the batch, so the router is pushed to spread tokens. DeepSeek-V3 adds a bias term per expert to the routing scores instead, adjusting the bias rather than the loss, and reports similar balance with less interference in training. Shared experts, which every token uses, carry common knowledge so routed experts can specialize, and splitting routed experts into smaller, finer-grained units gives the router more places to send a token. All of this is learned during pretraining; nobody tells the router which expert is for what.",
+        "Worked example of the trade. Suppose 256 routed experts each hold a two-layer feed-forward of width 2048 for a hidden size of 7168: about $3 \\times 7168 \\times 2048 \\approx 44$ million parameters per expert, so 256 of them are about 11.3 billion parameters in one layer. Activating top-8 touches about 352 million, the same as a dense layer of roughly 8 experts. That is why MoE models are large on disk and cheap to run per token, and why a server hosting them needs the full 671 GB near the accelerator even though only a few experts fire per step. Bandwidth scales the same way: each decode step reads the active experts, so the more experts per token, the more weight traffic per step.",
+        "What MoE does not do: it does not decouple capacity from memory or serving cost, which still scale with total parameters, and it does not make a model free to train; the router and load-balance machinery add complexity, communication cost when experts sit on different devices, and sensitivity to batch size. Sparse routing also means quality depends on routing quality, and a token sent to the wrong expert gets a weaker answer than a dense network would give it. Capacity scales, active compute does not, and everything else sticks with the total."
       ],
-      "takeaway": "MoE decouples knowledge capacity from per-token compute, though not from memory: every expert still has to be loaded.",
+      "takeaway": "MoE decouples capacity from per-token compute, not from memory or weight bandwidth: every expert still has to be loaded and routed to, and load balancing is what keeps the experts alive.",
       "deeper": [
         {
           "title": "DeepSeek-AI, DeepSeek-V3 Technical Report (2024)",
           "url": "https://arxiv.org/abs/2412.19437"
         },
         {
-          "title": "Fedus et al., Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity (2022)",
+          "title": "Fedus et al., Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity (2021)",
           "url": "https://arxiv.org/abs/2101.03961"
+        },
+        {
+          "title": "Dai et al., DeepSeekMoE: Towards Ultimate Expert Specialization in Mixture-of-Experts Language Models (2024)",
+          "url": "https://arxiv.org/abs/2401.06066"
+        },
+        {
+          "title": "Shazeer et al., Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer (2017)",
+          "url": "https://arxiv.org/abs/1701.06538"
         }
       ],
       "date": "2026-11-30",
       "featured": false,
       "figures": [
         {
-          "key": "moe",
-          "after": 0
+          "key": "new-moe-router",
+          "after": 1
         }
       ]
     },
@@ -321,32 +405,49 @@
       "id": "hybrid-attention",
       "number": 9,
       "title": "Hybrid attention: when full attention is too expensive",
-      "hook": "The 2026 move: cheap layers most of the time, full attention on occasion.",
+      "hook": "Most layers keep a fixed-size state; a few keep exact attention, and the ratio is the design question.",
       "track": "architecture",
       "tags": [
         "mamba",
         "gated-deltanet",
-        "hybrid"
+        "hybrid-attention",
+        "long-context"
       ],
       "minutes": 2,
       "body": [
-        "The strongest open models of 2026 rarely use full attention in every layer. Instead they interleave cheap sequence layers (Mamba-2 state spaces, Gated DeltaNet linear attention, sliding windows, sparse attention) with occasional full-attention layers, often in a 3:1 ratio.",
-        "The trade-off is real. Recurrent and linear layers keep a fixed-size state: constant memory per token and smooth scaling to long streams, but weaker exact recall. Full attention restores precise lookup at quadratic cost. Mixing them keeps most of the efficiency and most of the recall.",
-        "The trade-off is real. Recurrent and linear layers keep a fixed-size state: constant memory per token and smooth scaling to long streams, but weaker exact recall. Some teams have moved back to full attention after linear layers hurt reasoning and multi-turn accuracy. Hybrids work well for long-document and agent workloads, not as a universal upgrade."
+        "Full attention is exact but quadratic: each new token attends to every earlier one, and every layer caches a key and value for every past token. Hybrid stacks attack that from both sides. A typical hybrid replaces most attention layers with linear-attention or state-space layers, which keep a fixed-size state that is updated token by token, and leaves a few full-attention layers in the stack to recover exact lookup. This essay uses hybrid in that specific sense: mixing linear or recurrent layers with full attention, not mixing in sliding-window or sparse attention.",
+        "The concrete example is Qwen3-Next-80B-A3B. Its 48 layers follow a repeating pattern of three Gated DeltaNet (GDN) layers and one gated full-attention layer, so 36 GDN layers and 12 full-attention layers. Gated DeltaNet is a linear-attention layer with a delta update rule: it keeps a recurrent matrix per head, reads it out as a value, overwrites an old association by the delta rule before writing a new one, and decays history with a learned gate so irrelevant content fades. Nothing in the state grows with the number of tokens. The full-attention layer uses 16 query heads and 2 key-value heads, while the GDN layers use 16 key heads and 32 value heads of dimension 128.",
+        "Put bytes on the two sides. The 12 full-attention layers cache 2 KV heads of dimension 256 in fp16: $2 \\times 12 \\times 2 \\times 256 \\times 2 = 24$ KiB per token, so 128K tokens (131,072) is about 3 GiB. The 36 GDN layers hold a recurrent state of 32 heads by 128 by 128 in fp16, about 1 MiB per layer and 36 MiB in total, whether the context is one token or one million. If all 48 layers were full attention, the cache would be 96 KiB per token and 12 GiB at 128K, four times more. That is the trade: the 3:1 ratio shifts most of the stack to fixed memory and leaves a quarter of the layers for exact recall.",
+        "The ratio is a design choice, not a law. Jamba uses one attention layer for every seven Mamba layers (1:7) and still reports strong long-context results at 256K tokens. Qwen3-Next chose 3:1 with Gated DeltaNet and gated attention. Others went the other way: the MiniMax-M2 report describes reverting to full attention in all 62 layers after the earlier hybrid MiniMax-Text-01 design, which interleaved Lightning Attention with full attention, showed deficits in complex multi-hop reasoning at scale and on contexts beyond 32K. The report also names infrastructure reasons: linear and sparse attention are harder to serve, sensitive to low precision, and lack native prefix caching. A related family mixes state-space or linear layers with sliding-window attention, which is local and cheap but not full attention.",
+        "What this does not buy you: hybrids are not a universal upgrade. Fixed-state layers compress history, so rare exact recall and multi-hop reasoning can suffer, and the gap shows up at long context and after post-training, as the MiniMax-M2 report describes. The ratio and the layer placement need experiments, the state is only a good summary when the gates are trained well, and infrastructure for training and serving is less mature than for full attention. Long-context throughput improves, but you still pay for the full-attention layers you keep."
       ],
-      "takeaway": "Hybrid layers buy long-context efficiency; keep a few full-attention layers so retrieval stays sharp.",
+      "takeaway": "Hybrid stacks buy long-context memory and throughput by keeping most layers recurrent or linear, and they pay for exact recall with a few full-attention layers; the ratio is a trade, not a default.",
       "deeper": [
+        {
+          "title": "Lieber et al., Jamba: A Hybrid Transformer-Mamba Language Model (2024)",
+          "url": "https://arxiv.org/abs/2403.19887"
+        },
         {
           "title": "Yang et al., Gated Delta Networks: Improving Mamba2 with Delta Rule (2024)",
           "url": "https://arxiv.org/abs/2412.06464"
         },
         {
-          "title": "Lieber et al., Jamba: A Hybrid Transformer-Mamba Language Model (2024)",
-          "url": "https://arxiv.org/abs/2403.19887"
+          "title": "MiniMax, The MiniMax-M2 Series: Mini Activations Unleashing Max Real-World Intelligence (2026)",
+          "url": "https://arxiv.org/abs/2605.26494"
+        },
+        {
+          "title": "Qwen Team, Qwen3-Next-80B-A3B-Instruct Model Card (2025)",
+          "url": "https://huggingface.co/Qwen/Qwen3-Next-80B-A3B-Instruct"
         }
       ],
       "date": "2026-12-01",
-      "featured": false
+      "featured": false,
+      "figures": [
+        {
+          "key": "new-hybrid-stack",
+          "after": 2
+        }
+      ]
     },
     {
       "id": "tokenization",
@@ -356,23 +457,43 @@
       "track": "foundations",
       "tags": [
         "bpe",
-        "tokenizer"
+        "tokenization",
+        "multilingual"
       ],
       "minutes": 2,
       "body": [
-        "Language models read token IDs, not text. A tokenizer trained with byte-pair encoding splits common strings into single tokens and rare ones into pieces. English words are often one token; unusual names, many languages, and messy code can shatter into many.",
-        "Everything downstream inherits that choice. Context limits and cost are counted in tokens. Counting letters in a word, doing digit-level arithmetic, or matching indentation depends on how the text was cut, which is why models that \"know\" a fact still stumble on a character-level question.",
-        "The tokenizer is frozen at pretraining time; changing it means retraining. When a model fails at a symbolic task, check the tokenization before blaming reasoning."
+        "A language model never reads text. It reads a sequence of integer token ids, and a tokenizer is the program that turns bytes into those ids and back. Many modern tokenizers use byte-pair encoding (BPE): start with individual bytes, repeatedly merge the most frequent adjacent pair in a training corpus, and keep the merge list as the vocabulary. Encoding new text applies those learned merges, so common strings collapse into one token while rare strings fall back to smaller pieces, ultimately single bytes. Related subword schemes such as the unigram language model learn a vocabulary by pruning instead of merging, but the next-token objective sees the same kind of pieces. Byte fallback is why any Unicode string can be encoded at all, including emoji and typos.",
+        "Take the word `strawberry` in the o200k_base encoding shipped in the open-source tiktoken library, which has about 200,000 entries. It splits into three tokens: `st` (id 302), `raw` (id 1618), and `berry` (id 19772). The model therefore never receives a token for the letter r; it has to infer letter-level facts from coarser chunks. Digits break at uneven boundaries too: `12345` becomes `123` (id 7633) and `45` (id 2548), so digit-by-digit arithmetic has to work across chunks that do not match decimal places. The effect is larger outside English. The Japanese sentence `猫がマットの上に座っていました。` (\"The cat sat on the mat.\") takes 11 tokens in the same encoding versus 7 for the English sentence; in the older cl100k_base encoding it takes 15 tokens. Its first pieces are 猫 (id 48091), が (6632), all the way to 。 (788). Context limits, latency, and price are all counted in tokens, so a reader writing in a less represented language pays more for the same idea.",
+        "Tokenization choices are frozen for a given released checkpoint. Swapping the tokenizer changes every token id, so the embedding table and the learned token statistics no longer line up; you would at least reinitialize the embeddings and continue pretraining, and usually you would train from scratch. That does not mean a tokenizer can never change: newer model generations do retrain it, and continued pretraining can adapt embeddings to an expanded vocabulary. It does mean that within a model, the cut of the text is part of the architecture.",
+        "It is tempting to blame every letter-counting or arithmetic failure on tokenization, and that is too easy. Models do answer character-level questions and add digits correctly much of the time, so tokenization is a prior, not a verdict. The fair statement is narrower: when a model stumbles on character counts, rhyme, spelling, or long-digit arithmetic, check the pieces first, because the information was compressed before the model saw it. The other common mistake is assuming a bigger vocabulary removes the problem. Larger vocabularies shorten common sequences, but every added token is a rarer one trained on less data, and fairness across languages does not improve automatically. Tokenization is fixed, invisible, and shapes what the model finds easy; treat it as the first suspect on character-level failures, not the only one."
       ],
-      "takeaway": "Tokenization is fixed, invisible, and shapes what the model can easily do. Suspect it first on character-level failures.",
+      "takeaway": "Tokenization is fixed, invisible, and shapes what the model finds easy. Suspect it first on character-level failures, but do not stop there.",
       "deeper": [
         {
           "title": "Sennrich et al., Neural Machine Translation of Rare Words with Subword Units (2015)",
           "url": "https://arxiv.org/abs/1508.07909"
+        },
+        {
+          "title": "Kudo and Richardson, SentencePiece: A simple and language independent subword tokenizer and detokenizer for Neural Text Processing (2018)",
+          "url": "https://arxiv.org/abs/1808.06226"
+        },
+        {
+          "title": "Petrov and La Malfa, Language Model Tokenizers Introduce Unfairness Between Languages (2023)",
+          "url": "https://arxiv.org/abs/2305.15425"
+        },
+        {
+          "title": "OpenAI, tiktoken: A fast BPE tokeniser for use with OpenAI's models (2022)",
+          "url": "https://github.com/openai/tiktoken"
         }
       ],
       "date": "2026-12-02",
-      "featured": false
+      "featured": false,
+      "figures": [
+        {
+          "key": "new-tokenization-pieces",
+          "after": 1
+        }
+      ]
     },
     {
       "id": "scaling-laws",
@@ -382,57 +503,80 @@
       "track": "training",
       "tags": [
         "scaling-laws",
-        "chinchilla"
+        "pretraining",
+        "compute"
       ],
       "minutes": 2,
       "body": [
-        "Scaling laws say loss decreases smoothly as a power law in parameters, data, and compute. That predictability is the point: you can estimate before you train. Chinchilla refined the recipe: for a fixed compute budget, scale parameters and tokens together, roughly twenty tokens per parameter ($D \\approx 20N$).",
-        "Modern models deliberately break that ratio. They train far beyond compute-optimal because inference is paid forever while training is paid once; a smaller model that has seen more tokens is cheaper to serve. Recent work folds precision into the laws too: aggressively over-trained models are harder to quantize without damage.",
-        "Scaling laws are a budgeting tool, not a promise of capability. They predict how much loss will drop, not whether the model will follow instructions, reason, or use tools."
+        "Training a language model means spending compute to lower a single number, the cross-entropy loss on the next token. Scaling laws describe how that number falls as you increase three quantities: model parameters ($N$), training tokens ($D$), and total compute ($C$). Over several orders of magnitude, loss follows a power law in each, so a small-scale run can estimate the slope before committing a budget. The 2020 Scaling Laws for Neural Language Models fit measured exponents of about 0.076 for parameters, 0.095 for data, and 0.050 for compute, and concluded that at fixed compute larger models were the better buy. The 2022 Training Compute-Optimal Large Language Models fit, on over 400 models from 70 million to over 16 billion parameters, corrected that recipe: for compute-optimal training, parameters and tokens should grow together, about 20 tokens per parameter ($D \\approx 20N$).",
+        "Why $6ND$? A dense transformer costs roughly 2 floating-point operations (FLOPs) per parameter per token in the forward pass and 4 in the backward pass, so total training compute is $C \\approx 6ND$. The loss has an irreducible floor plus two reducible terms, one shrinking with $N$ and one with $D$; the 2022 fit used $L(N,D) = E + A/N^{0.34} + B/D^{0.28}$. With $C$ fixed, $6ND$ is constant, so raising $N$ forces $D$ down and the two error terms trade off. The minimum sits near equal scaling, which is the roughly 20-token rule.",
+        "Plug in real models. A 70B model trained on 1.4T tokens costs $6 \\times 70\\times10^9 \\times 1.4\\times10^{12} \\approx 5.9\\times10^{23}$ FLOPs. The 280B model it replaced was trained on about 300B tokens, which costs $6 \\times 280\\times10^9 \\times 300\\times10^9 \\approx 5.0\\times10^{23}$ FLOPs, so the smaller model used comparable compute with about 1.1 tokens per parameter instead of 20, and it scored higher on the MMLU (Massive Multitask Language Understanding) benchmark. Now look at a deliberately overtrained model: Llama 3 8B saw 15T tokens, which is 1,875 tokens per parameter and about $6 \\times 8\\times10^9 \\times 15\\times10^{12} = 7.2\\times10^{23}$ FLOPs. That is far off the 20-token recipe, and it is intentional.",
+        "Why pay to overtrain? Training is a one-time bill; inference is paid on every request, and serving cost scales with parameters, not with how many tokens the model read during pretraining. A smaller model trained longer can cost a fraction as much to serve while matching a larger model's loss. The tradeoff is therefore an inference-aware scaling decision rather than a pure training-time optimum. Precision enters the same arithmetic. The Scaling Laws for Precision analysis (2024) models low-precision training as reducing a model's effective parameter count, and reports that quantization damage grows as a model sees more data, to the point that extra pretraining tokens can become harmful for a model deployed at low bit width; its fit covered models up to 1.7B parameters and 26B tokens, so treat the constants as indicative.",
+        "What scaling laws do not tell you is what a lower loss means for a particular task. They fit average cross-entropy on a validation set drawn from the pretraining distribution; downstream accuracy usually tracks that loss, but not smoothly, and not at all for skills the objective never rewards. A model can lower its loss while still failing to follow instructions, call tools, or refuse unsafe requests, because those behaviors depend on post-training data and evaluation, not on the exponent of a curve. The constants also shift with tokenizer, architecture, data quality, and learning-rate schedule, and any extrapolation many orders of magnitude beyond the fitted runs is a bet. Use scaling laws to choose $N$ and $D$ for a budget, then measure what you care about."
       ],
-      "takeaway": "Scaling laws tell you where compute is best spent; they predict loss, not whether a model will follow instructions or use tools.",
+      "takeaway": "Scaling laws are a budgeting tool: they predict cross-entropy loss, which usually tracks capability, but not whether a model will follow instructions or use tools.",
       "deeper": [
+        {
+          "title": "Kaplan et al., Scaling Laws for Neural Language Models (2020)",
+          "url": "https://arxiv.org/abs/2001.08361"
+        },
         {
           "title": "Hoffmann et al., Training Compute-Optimal Large Language Models (2022)",
           "url": "https://arxiv.org/abs/2203.15556"
         },
         {
-          "title": "Kaplan et al., Scaling Laws for Neural Language Models (2020)",
-          "url": "https://arxiv.org/abs/2001.08361"
+          "title": "Kumar et al., Scaling Laws for Precision (2024)",
+          "url": "https://arxiv.org/abs/2411.04330"
+        },
+        {
+          "title": "Grattafiori et al., The Llama 3 Herd of Models (2024)",
+          "url": "https://arxiv.org/abs/2407.21783"
         }
       ],
       "date": "2026-12-03",
-      "featured": false
+      "featured": false,
+      "figures": []
     },
     {
       "id": "what-pretraining-buys",
       "number": 12,
       "title": "What pretraining buys, and what it doesn't",
-      "hook": "Knowledge comes from pretraining. Usefulness comes later.",
+      "hook": "Pretraining gives a model knowledge and a habit of continuation. Turning that into an assistant is a separate job.",
       "track": "training",
       "tags": [
         "pretraining",
-        "data"
+        "data",
+        "post-training"
       ],
       "minutes": 2,
       "body": [
-        "Next-token prediction over huge corpora teaches a model syntax, facts, and a rough model of the world. It also teaches it to imitate whatever text dominates the data. That is an enormous amount of latent capability.",
-        "What pretraining does *not* teach is instruction-following, a consistent chat format, tool use, or the habit of checking its own work. Those come from post-training: supervised fine-tuning, preference optimization, and reinforcement learning.",
-        "Within pretraining, data work often beats architecture work. Filtering, deduplication, and the mix of web, code, and math change outcomes more than swapping RMSNorm for LayerNorm. Data cards matter as much as model cards."
+        "Pretraining is next-token prediction on a large text corpus. The objective is simple: given the tokens so far, predict a distribution over the next token, and lower cross-entropy over trillions of tokens. To do that well, the model absorbs spelling, grammar, facts, styles, translation patterns, code idioms, and enough statistical structure to answer some questions and solve some problems. It is safer to say the model learns a compressed statistical model of its text distribution than to claim it learns a model of the world; the corpus determines what is compressed.",
+        "This stage produces a base model, which is a completion engine. Ask a base model `Explain why the sky is blue.` and it is likely to continue as a document would: with another question in a list, a quiz format, or a paragraph of question-answer pairs, because that is what text shaped like a prompt often looks like. It has learned in-context learning, the ability to pick up a pattern from a few examples in the prompt, and large base models can handle few-shot tasks when the prompt reads as a continuation. What it has not learned is the conversational habit of treating a question as a request for a direct answer. An instruction-tuned model is the same base model after post-training: supervised fine-tuning (SFT) on demonstration answers, then preference optimization, such as reinforcement learning from human feedback (RLHF) or direct preference optimization (DPO), which tune the model toward responses people prefer. Ask it the same question and it answers, stops, and follows the expected format. The gap is not knowledge; it is behavior.",
+        "The corpus is where much of the leverage sits. At fixed compute, curation choices such as deduplication, quality filtering, and the mix of web, code, math, and books change benchmark scores substantially. The FineWeb release, a 15-trillion-token dataset built from 96 Common Crawl snapshots, documents ablations of filtering and deduplication and shows that an educational subset of 1.3T tokens improves MMLU (Massive Multitask Language Understanding) and ARC (AI2 Reasoning Challenge) scores sharply at the same scale. DataComp-LM (DCLM), a controlled benchmark for data curation, finds that model-based quality filtering is the key step: its 7B baseline trained on 2.6T tokens reaches 64 percent 5-shot MMLU, about 6.6 points above the previous open-data state of the art while using 40 percent less compute, and it lands near Mistral-7B-v0.3 at 63 percent and Llama 3 8B at 66 percent with far less compute. This is why a data card, a short document recording a dataset's sources, filters, deduplication, mix, known gaps, and intended uses, matters as much as a model card.",
+        "Two caveats keep this honest. First, post-training cannot inject reliable knowledge that pretraining missed; it can teach the model to surface what it has, refuse what it lacks, and follow a format, but factual coverage comes from the corpus. Second, more data is not automatically better: aggressive filtering narrows the distribution and can remove the long tail that later tasks need, and benchmark contamination can make results look better than the model is. Pretraining buys coverage, fluency, and in-context adaptability. Post-training buys the assistant."
       ],
       "takeaway": "Pretraining gives the model knowledge and fluency. Most of what makes it a reliable assistant is post-training.",
       "deeper": [
         {
-          "title": "Grattafiori et al. (Meta Llama Team), The Llama 3 Herd of Models (2024)",
+          "title": "Penedo et al., The FineWeb Datasets: Decanting the Web for the Finest Text Data at Scale (2024)",
+          "url": "https://arxiv.org/abs/2406.17557"
+        },
+        {
+          "title": "Li et al., DataComp-LM: In search of the next generation of training sets for language models (2024)",
+          "url": "https://arxiv.org/abs/2406.11794"
+        },
+        {
+          "title": "Grattafiori et al., The Llama 3 Herd of Models (2024)",
           "url": "https://arxiv.org/abs/2407.21783"
         },
         {
-          "title": "Penedo et al., FineWeb: Decanting the Web for the Finest Text Data at Scale (2024)",
-          "url": "https://arxiv.org/abs/2406.17557"
+          "title": "Ouyang et al., Training language models to follow instructions with human feedback (2022)",
+          "url": "https://arxiv.org/abs/2203.02155"
         }
       ],
       "date": "2026-12-04",
-      "featured": false
+      "featured": false,
+      "figures": []
     },
     {
       "id": "sft-is-data",
@@ -442,23 +586,35 @@
       "track": "training",
       "tags": [
         "sft",
-        "chat-template"
+        "chat-template",
+        "data"
       ],
       "minutes": 2,
       "body": [
-        "Supervised fine-tuning takes (prompt, response) pairs and trains the model to predict the response tokens. Mechanically it is the pretraining loss with prompt tokens masked out. The chat template turns a conversation into that flat token stream.",
-        "Most SFT failures are data failures: inconsistent templates, truncated answers, leaked reasoning in the prompt, near-duplicate examples, or low diversity. A model trained on sloppy formatting learns sloppy formatting.",
-        "Packing short examples, filtering by length, and validating that every response ends cleanly matter more than tweaking learning rates. A small, clean, well-formatted set routinely beats a large noisy one."
+        "Supervised fine-tuning (SFT) starts from a pretrained model and trains it on pairs of a prompt and a desired response. Mechanically it is the same next-token cross-entropy loss as pretraining with one change: prompt tokens are masked out, so the gradient comes only from the response tokens. Everything else in the recipe, the optimizer, batch size, and learning rate, matters less than the pairs and how they are formatted.",
+        "The chat template is the contract between training and inference. It turns a conversation into one flat token stream with special markers for roles and turns. A Llama 3 style example wraps a question like this: `<|begin_of_text|><|start_header_id|>user<|end_header_id|>` then `What is the capital of France?` then `<|eot_id|>`, followed by `<|start_header_id|>assistant<|end_header_id|>` and the answer `Paris.` and `<|eot_id|>`. The loss mask is a vector of zeros and ones aligned to the tokens: zero through the end of the assistant header, one on `Paris`, `.`, and the closing end-of-turn token. The model is never trained to predict the question, only the answer and the stop marker.",
+        "That masking detail explains the common failure modes. If the template at inference differs by a space or a missing newline from the template used in training, the model sees a distribution shift and its formatting degrades. If an answer is truncated by a token limit, the model learns to stop mid-sentence. If a step-by-step reasoning trace sits in the user turn rather than the assistant turn, the mask discards it and the model never learns to produce one. Near-duplicate examples inflate the effective weight of one pattern, and a narrow set of phrasings teaches the model to mirror that narrowness. None of these are fixed by a learning-rate sweep.",
+        "A few practical checks follow. Validate that every example renders through the same template function used at serving time and ends with a stop token. Count the supervised tokens per example, not just examples: a hundred long answers and a hundred one-word answers are not balanced data. When many short examples must share a fixed-length batch, concatenating them into one block is fine only if the attention mask, which controls which earlier tokens each token can see, is reset at each boundary so one conversation cannot attend to the previous one; skip that isolation and the model sees unrelated text as context. On scale, the LIMA (Less Is More for Alignment) experiment fine-tuned a 65B model on 1,000 curated examples and found it held its own against models trained on far more data or with human feedback, which suggests curation can substitute for volume up to a point. It does not prove that a small set always wins; it does argue for cleaning the data before touching hyperparameters."
       ],
-      "takeaway": "A small, clean, consistently formatted SFT set beats a big sloppy one.",
+      "takeaway": "A small, clean, consistently formatted SFT set is worth more than a larger noisy one.",
       "deeper": [
         {
-          "title": "LIMA: Less Is More for Alignment (Zhou et al., 2023)",
+          "title": "Zhou et al., LIMA: Less Is More for Alignment (2023)",
           "url": "https://arxiv.org/abs/2305.11206"
+        },
+        {
+          "title": "Ouyang et al., Training language models to follow instructions with human feedback (2022)",
+          "url": "https://arxiv.org/abs/2203.02155"
         }
       ],
       "date": "2026-12-05",
-      "featured": false
+      "featured": false,
+      "figures": [
+        {
+          "key": "new-chat-template",
+          "after": 1
+        }
+      ]
     },
     {
       "id": "lora-qlora-dora",
@@ -468,15 +624,19 @@
       "track": "training",
       "tags": [
         "lora",
+        "qlora",
         "peft"
       ],
       "minutes": 2,
       "body": [
-        "Full fine-tuning updates every weight, which needs memory proportional to the whole model plus optimizer state. LoRA freezes the original weight $W$ and learns a low-rank update $\\Delta W = BA$ alongside it, often under one percent of parameters. The delta can be merged back for inference ($W + \\Delta W$), so nothing gets slower.",
-        "QLoRA quantizes the frozen base to 4-bit and trains LoRA adapters on top, bringing 65B models onto a single GPU. DoRA splits each weight into magnitude and direction and adapts the direction, getting closer to full fine-tuning quality at low rank.",
-        "There is a catch: LoRA learns less and forgets less. It is excellent for style, format, and narrow tasks; absorbing a genuinely new domain usually still benefits from full fine-tuning."
+        "Full fine-tuning updates every weight in a model, and the optimizer state, not the weights, dominates memory. Low-rank adaptation (LoRA) avoids that bill by freezing the pretrained weight and learning a small update next to it. Such methods are called parameter-efficient fine-tuning (PEFT).",
+        "Take a 7B parameter transformer trained with Adam. In mixed precision, each parameter needs 2 bytes for its 16-bit weight, 2 for its gradient, 4 bytes for Adam's first moment, 4 for the second, and often 4 for a 32-bit master copy: 16 bytes per parameter. Seven billion times 16 bytes is about 112 GB, so a 24 GB GPU cannot fine-tune it fully. LoRA changes the accounting: the frozen base still takes 14 GB in 16-bit precision, but only adapters carry gradients and optimizer state. At rank $r=8$, adapters on query and value projections hold about 8.4 million parameters, roughly 0.12 percent of the model; attaching them to every linear layer brings that to about 36 million, 0.5 percent. At 16 bytes per trainable parameter, the smaller set costs about 130 MB, so the run fits beside the frozen base.",
+        "For a weight matrix $W$ of shape $d \\times k$, LoRA learns $\\Delta W = (\\alpha / r) B A$, where $A$ is $r \\times k$, $B$ is $d \\times r$, and $r$ is small, typically 4 to 64. $A$ starts random and $B$ starts at zero, so training moves from the pretrained behavior. Rank $r$ sets capacity; the scalar $\\alpha$ sets the update's scale, and a common convention is $\\alpha = r$ or $2r$, making $\\alpha/r$ equal to 1 or 2. The parameter count per adapted matrix is $r(d+k)$ instead of $dk$: for $d = k = 4096$ and $r = 8$, that is 65,536 numbers instead of 16.7 million. At inference you can merge the update into the base, $W' = W + (\\alpha/r)BA$, removing the adapter and restoring the original latency. The original LoRA evaluation fine-tuned GPT-3 175B with Adam using 10,000 times fewer trainable parameters and about 3 times less GPU memory, matching or beating full fine-tuning on the tasks it tested.",
+        "QLoRA keeps LoRA's adapter math and attacks the 14 GB base by quantizing the frozen weights. It stores the frozen weights in 4-bit NormalFloat (NF4), a format designed for normally distributed weights, and backpropagates through them into the adapters. Double quantization shrinks the quantization constants, and paged optimizers move optimizer state to CPU memory during spikes. A 65B model then fits in a 48 GB GPU: 65 billion parameters at 4 bits is about 32.5 GB before overhead, and the adapters add little. In QLoRA's experiments, 4-bit fine-tuning preserved 16-bit task performance on the benchmarks measured.",
+        "Weight-decomposed low-rank adaptation (DoRA) starts from what full fine-tuning does differently. It decomposes each pretrained weight into a magnitude component, a per-column norm, and a direction component, the normalized weight. DoRA trains the magnitude vector directly and applies LoRA only to the direction, so magnitude is not restricted to a low-rank update; the extra parameters are one number per column, negligible beside the adapters. On LLaMA, LLaVA, and VL-BART benchmarks, DoRA reports consistent gains over LoRA with no extra inference cost.",
+        "What LoRA does not buy you is full fine-tuning's capacity. The LoRA Learns Less and Forgets Less comparison (2024) found that standard low-rank LoRA substantially underperformed full fine-tuning on code and math, both with instruction data of about 100,000 pairs and with 20 billion tokens of continued pretraining; the full fine-tune learned updates whose rank was 10 to 100 times higher than typical LoRA settings. The same study found that LoRA forgot less, keeping more base performance outside the target domain and generating more diverse text. So the trade is real: adapters are cheaper, easier to swap, and safer for narrow style or format changes; for deep new-domain training, expect to need higher rank, more target modules, or full fine-tuning."
       ],
-      "takeaway": "LoRA is the default adaptation tool. Reach for full fine-tuning when you need deep domain absorption.",
+      "takeaway": "LoRA is the default adaptation tool because it is cheap and mergeable. For deep new-domain training, low rank is a real constraint, not a free lunch.",
       "deeper": [
         {
           "title": "Hu et al., LoRA: Low-Rank Adaptation of Large Language Models (2021)",
@@ -499,29 +659,32 @@
       "featured": false,
       "figures": [
         {
-          "key": "lora",
-          "after": 0
+          "key": "new-lora-branches",
+          "after": 2
         }
       ]
     },
     {
       "id": "alignment-arc",
       "number": 15,
-      "title": "Alignment in one arc: RLHF → DPO → RLVR",
-      "hook": "Three eras, each removing a bottleneck from the last.",
+      "title": "Alignment in one arc: from human feedback to verifiable rewards",
+      "hook": "Three eras of post-training: RLHF learns a reward model, DPO fits preferences directly, and RLVR replaces both with a checker.",
       "track": "post-training",
       "tags": [
         "rlhf",
         "dpo",
-        "rlvr"
+        "rlvr",
+        "post-training"
       ],
       "minutes": 3,
       "body": [
-        "RLHF trains a reward model on human preference comparisons, then optimizes the policy with PPO against that model plus a KL penalty to stay near the starting point. It works, and it is how the first ChatGPT was aligned, but it keeps a reward model and a value model around, and PPO is finicky.",
-        "DPO removes the reward model. It reparameterizes the reward in terms of the policy's own log-probabilities and optimizes a binary loss directly on chosen ($y_w$) and rejected ($y_l$) pairs. Simpler, more stable, and now the standard way to do preference tuning.",
-        "RLVR changes the reward itself: instead of human preferences, it uses deterministic checkers: a math verifier, a code compiler, unit tests. That made post-training scale with compute, because labels are free. DeepSeek-R1 showed reasoning emerges from pure RLVR with GRPO."
+        "Post-training has moved through three eras, each removing a bottleneck from the one before: reinforcement learning from human feedback (RLHF), direct preference optimization (DPO), and reinforcement learning with verifiable rewards (RLVR). RLHF learns a reward model from human comparisons and optimizes the policy against it with proximal policy optimization (PPO). The policy is the model being trained; PPO is a clipped policy-gradient method that takes small steps and keeps the new policy close to the old one. Without that constraint the policy drifts toward whatever strings the reward model scores highest, which is why a Kullback-Leibler (KL) penalty pulls it toward a frozen reference copy of the starting model. This is how the first widely deployed chat assistants were aligned, at the price of a reward model, a value model, and a PPO loop that is easy to destabilize.",
+        "DPO removes the reward model. It starts from the observation that the optimal policy for a KL-constrained reward has a closed form: the reward equals a constant plus the log-ratio of policy to reference log-probabilities. Substituting that into a Bradley-Terry preference model makes the reward cancel and leaves a logistic loss directly on chosen and rejected pairs. For a prompt $x$, a chosen response $y_w$, and a rejected one $y_l$, training raises the margin $\\beta[\\log \\pi_\\theta(y_w|x) - \\log \\pi_{\\text{ref}}(y_w|x)] - \\beta[\\log \\pi_\\theta(y_l|x) - \\log \\pi_{\\text{ref}}(y_l|x)]$. One model, one loss, no sampling loop. A reference is still there: DPO keeps a frozen copy of the starting policy, and only the difference from that copy is rewarded. Drop it and the implicit reward loses its anchor, the policy can drift far from the starting model, and the log-ratios grow without bound.",
+        "RLVR changes what the reward is made of. Instead of a learned preference model, a deterministic checker scores each sampled answer: a math verifier compares the final value, a compiler or test suite runs the code, a schema validator checks the format. In group relative policy optimization (GRPO, introduced in DeepSeekMath), a group of responses to one prompt is scored, each advantage is the reward minus the group mean divided by the group standard deviation, and the policy is updated from those advantages. In the DeepSeek-R1 line this was applied to math and code with mostly verifiable rewards plus a small format reward. The model called R1-Zero was trained directly from the base model with RL alone; R1, the released assistant, added a small supervised cold start and a rejection-sampling stage. The claim that reasoning emerges from pure RL belongs to R1-Zero, not R1.",
+        "The phrase \"labels are free\" overstates the shift. The verifier is cheap when the final answer has a unique form, such as an integer, an expression, or a passing test suite, but a prompt costs compute per sample, so a group of eight or sixteen answers multiplies generation cost by that factor. The verifier can also be gamed: a checker that reads only the final answer can be satisfied by a spurious trace that happens to land on the right value, so the policy learns shortcuts rather than sound reasoning. RLHF has its own failure modes: reward hacking, where the model exploits blind spots in the reward model; sycophancy, where it agrees with the user's stated view; and verbosity, where longer answers score higher regardless of quality. RLVR removes the human rater from the loop, not the gap between the reward and what you meant.",
+        "So the arc is not one method replacing another. Tulu 3, an open post-training recipe, uses DPO for some stages and RLVR with GRPO for verifiable tasks, and RLHF still fits where preferences matter. Choose by what you can check: if you can write a checker, you can scale RL without human labels on every sample; if you care about tone, safety, or helpfulness, preferences are the signal, and the reference model plus a KL penalty is what keeps the policy from wandering."
       ],
-      "takeaway": "Preference data for style and safety; verifiable rewards for reasoning: different problems, different tools.",
+      "takeaway": "Preference data buys tone and safety; verifiable rewards buy scale and reasoning. Most modern recipes use both.",
       "deeper": [
         {
           "title": "Ouyang et al., Training Language Models to Follow Instructions with Human Feedback (2022)",
@@ -532,8 +695,8 @@
           "url": "https://arxiv.org/abs/2305.18290"
         },
         {
-          "title": "DeepSeek-AI, DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning (2025)",
-          "url": "https://arxiv.org/abs/2501.12948"
+          "title": "Shao et al., DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models (2024)",
+          "url": "https://arxiv.org/abs/2402.03300"
         },
         {
           "title": "Lambert et al., Tulu 3: Pushing Frontiers in Open Language Model Post-Training (2024)",
@@ -545,7 +708,8 @@
       "figures": [
         {
           "key": "alignment",
-          "after": 1
+          "after": 3,
+          "caption": "Three post-training setups: reinforcement learning from human feedback (RLHF) uses a reward model plus PPO with a KL penalty; direct preference optimization (DPO) fits a loss directly on chosen and rejected pairs against a reference policy; reinforcement learning with verifiable rewards (RLVR) scores samples with a deterministic checker."
         }
       ]
     },
@@ -553,20 +717,23 @@
       "id": "grpo-stability",
       "number": 16,
       "title": "GRPO and the anatomy of a stable RL run",
-      "hook": "Most of reasoning RL is reward design and stability tricks.",
+      "hook": "Most of reasoning RL is reward design and stability tricks, not the group advantage itself.",
       "track": "reasoning",
       "tags": [
         "grpo",
         "dapo",
-        "rlvr"
+        "rlvr",
+        "reasoning"
       ],
       "minutes": 2,
       "body": [
-        "GRPO generates a group of answers for each prompt and derives advantages from the group's own reward statistics, $A_i = (r_i - \\bar r)/\\sigma_r$, with no critic model needed. It is cheaper than PPO and became the workhorse after DeepSeek-R1.",
-        "Naive implementations destabilize quickly. Zero-variance groups contribute no gradient, length and standard-deviation normalization bias the objective, and a mis-tuned KL term lets the policy drift. Community fixes now standard reading: token-level loss, clipping higher, removing std and length normalization (Dr. GRPO), dynamic sampling, and careful KL handling (DAPO).",
-        "The reward only scores the final answer. Reasoning traces are learned implicitly, and format tags like `<think>` are just delimiters: they don't cause reasoning, they mark where it starts and ends."
+        "Group relative policy optimization (GRPO) is the reinforcement learning algorithm introduced in DeepSeekMath and used for the reasoning models in the DeepSeek-R1 line. It replaces the critic of proximal policy optimization (PPO), a second network that predicts a baseline value for each token, with a baseline computed from data. For each prompt you sample a group of $G$ responses, score each with a reward, and compute $A_i = (r_i - \\bar r)/\\sigma_r$: the reward minus the group mean, divided by the group standard deviation. Every response gets the same advantage at every token. Group size trades generation cost against baseline noise, and the published recipes use 16 or 64 samples per prompt.",
+        "A tiny example makes the arithmetic concrete. Suppose $G = 4$ and the rewards are $[1, 1, 0, 0]$. The mean is $0.5$, and the population standard deviation is $\\sqrt{(0.25 + 0.25 + 0.25 + 0.25)/4} = 0.5$. So the advantages are $[+1, +1, -1, -1]$: the two correct answers are pushed up and the two wrong ones down, with nothing learned about how good the correct ones are. If all four reward 1, the standard deviation is zero, the advantages are undefined or zero, and the group contributes no gradient. That is the zero-variance problem. Decoupled Clip and Dynamic Sampling Policy Optimization (DAPO) handles it with dynamic sampling: filter out prompts whose groups are all correct or all wrong, and keep sampling until the batch has signal.",
+        "Most instability comes from the shape of the loss. Token-level loss, as used in DAPO, weights every token in the batch equally instead of averaging per response first; per-response averaging gives long responses less weight per token and biases updates toward short ones. A critical analysis of R1-Zero-like training, which named its unbiased variant Dr. GRPO, traced a length bias to normalization in the objective: dividing by length and dividing by the standard deviation inflate the reward of long, often incorrect responses, so Dr. GRPO drops both. Clip-higher raises the upper bound of the PPO clip on the probability ratio from 0.2 to 0.28 while keeping the lower bound at 0.2, giving low-probability tokens more room to increase and countering the entropy collapse of a shrinking policy. Removing the KL penalty, as DAPO does, lets the policy leave the reference model freely; other recipes keep a detached KL term or apply it only to the output distribution, and the R1 report replaced the whole-model KL estimate with an unbiased estimator.",
+        "Reward design is the other half. The R1 recipe gave a small rule-based reward for format: reasoning inside `<think>...</think>` tags and the final answer inside `<answer>...</answer>`. Those tags are delimiters that make the trace and the answer separable for the reward and for inference-time trimming; they do not cause reasoning, and a model taught to emit them is following a learned convention, not a mechanism. DAPO adds a soft overlong punishment that scores truncated answers down gradually instead of giving a hard zero. Format rewards can be gamed with empty or padded tags, so they are kept small next to the correctness reward.",
+        "What none of this buys you: group advantages are relative, so a group that is entirely wrong teaches nothing, and a verifier that is slightly wrong trains the policy to exploit the error. Token-level loss and clip-higher help stability but do not remove length drift, and removing the KL penalty can let the policy collapse into repetitive output unless something else constrains it. Stability in reasoning RL is a stack of small fixes, not a theorem."
       ],
-      "takeaway": "Reasoning RL is reward design plus stability engineering. Budget your time accordingly.",
+      "takeaway": "GRPO trades PPO's critic for group statistics; the rest of a working reasoning RL recipe is reward design and a handful of denominator fixes.",
       "deeper": [
         {
           "title": "Shao et al., DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models (2024)",
@@ -579,39 +746,52 @@
         {
           "title": "Liu et al., Understanding R1-Zero-Like Training: A Critical Perspective (2025)",
           "url": "https://arxiv.org/abs/2503.20783"
+        },
+        {
+          "title": "DeepSeek-AI, DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning (2025)",
+          "url": "https://arxiv.org/abs/2501.12948"
         }
       ],
       "date": "2026-12-08",
-      "featured": false
+      "featured": false,
+      "figures": [
+        {
+          "key": "new-grpo-advantage",
+          "after": 1
+        }
+      ]
     },
     {
       "id": "reasoning-is-a-budget",
       "number": 17,
       "title": "Reasoning is a budget, not a switch",
-      "hook": "More tokens before the answer can beat a bigger model.",
+      "hook": "More tokens before the answer can beat a bigger model, and choosing how to spend them is a per-request decision.",
       "track": "reasoning",
       "tags": [
         "test-time-compute",
-        "self-consistency"
+        "self-consistency",
+        "reasoning"
       ],
       "minutes": 2,
       "body": [
-        "Reasoning models spend tokens before committing to an answer. That opens a dial: you can sample many chains and vote (self-consistency), score candidates with a verifier (best-of-N), search over steps, or force the model to keep thinking with \"wait\" tokens and budget forcing.",
-        "The payoff can be large. With a good verifier and enough samples, a smaller model can match a much bigger one's single greedy pass; the trade is latency, cost, and complexity. The right strategy depends on difficulty: parallel sampling tends to help on easier problems, while sequential revision helps on harder ones.",
-        "Production models now expose effort levels (low, medium, high) trained through length targets and effort tokens. Effort is a setting you tune per request, not a property of the model."
+        "Test-time compute is the tokens a model spends at inference, before and while it produces an answer. A reasoning model is trained to write a long trace before committing, so the amount of trace becomes a dial rather than a property of the model. There are five families of strategy for spending it: self-consistency, best-of-N with a verifier, search, budget forcing, and effort modes.",
+        "Self-consistency is the simplest. Sample several full reasoning chains at non-zero temperature and take the majority vote on the final answer. If one chain is right 60% of the time and its errors are independent, a majority of 16 chains is right about 86% of the time; at 55% per chain it is about 74%. Independence is the rub: errors correlate, so real gains fall short of that, and the vote only works when the answer is a discrete value you can compare. You also pay 16 times the output tokens, which in production is 16 parallel generations and 16 times the cost.",
+        "Best-of-N with a verifier samples N candidates and uses a reward model or checker to pick the best. A process reward model scores intermediate steps, which is a denser signal than one score on the final answer. Here difficulty matters most. The study Scaling LLM Test-Time Compute Optimally can be More Effective than Scaling Model Parameters found that the value of each strategy depends on prompt difficulty: on easier prompts, sampling more parallel candidates and selecting with a verifier is the better use of compute, while on harder prompts, revising a running chain sequentially pays more. With a FLOPs-matched comparison, it reported that a smaller model given test-time compute can outperform a 14 times larger model on prompts where it already succeeds sometimes. Where it never succeeds, more samples rarely save it.",
+        "Search treats the trace as a tree: expand several next steps, score them with a process verifier, and keep going on the best branches within a token budget. It reuses partial work, so it can beat fresh best-of-N on hard steps, but it needs reliable step scores and a budget policy. Budget forcing is cruder and targets models that stop thinking too early. When the model tries to end its trace, append the word \"Wait\"; the model continues, rechecks its work, and often fixes a wrong step. Alternatively, cut the trace at a token limit and force an answer. In the s1 experiments, scaling this way raised a 32B model from 50% to 57% on the 2024 American Invitational Mathematics Examination. The mechanism is just continuation: the stop is suppressed, and the model has been trained to keep reasoning after the nudge.",
+        "Effort modes turn this into a setting. Production reasoning models expose low, medium, and high effort, trained through length targets or an effort token so the model learns to spend less or more trace on the same prompt. Effort is then a hyperparameter you tune per request, not a property of the model. The limitation is that more tokens do not fix a wrong premise. On tasks outside the model's knowledge, or where the trace lacks the needed information, extra sampling mostly produces more confident versions of the same error, and longer traces cost latency and money roughly linearly. Decide per request where accuracy is worth the wait."
       ],
-      "takeaway": "Treat test-time compute as a hyperparameter: decide where accuracy is worth latency.",
+      "takeaway": "Treat test-time compute as a hyperparameter: pick the strategy for the prompt's difficulty, and decide where accuracy is worth latency.",
       "deeper": [
-        {
-          "title": "Snell et al., Scaling LLM Test-Time Compute Optimally can be More Effective than Scaling Model Parameters (2024)",
-          "url": "https://arxiv.org/abs/2408.03314"
-        },
         {
           "title": "Wang et al., Self-Consistency Improves Chain of Thought Reasoning in Language Models (2022)",
           "url": "https://arxiv.org/abs/2203.11171"
         },
         {
-          "title": "Muennighoff et al., s1: Simple Test-Time Scaling (2025)",
+          "title": "Snell et al., Scaling LLM Test-Time Compute Optimally can be More Effective than Scaling Model Parameters (2024)",
+          "url": "https://arxiv.org/abs/2408.03314"
+        },
+        {
+          "title": "Muennighoff et al., s1: Simple test-time scaling (2025)",
           "url": "https://arxiv.org/abs/2501.19393"
         }
       ],
@@ -620,7 +800,8 @@
       "figures": [
         {
           "key": "test-time",
-          "after": 1
+          "after": 2,
+          "caption": "Spending more tokens at inference time buys accuracy, and the returns depend on the method and the task: a single chain benefits least, self-consistency votes over samples, and a verifier-guided best-of-N gains most."
         }
       ]
     },
@@ -628,89 +809,127 @@
       "id": "evaluation-is-the-product",
       "number": 18,
       "title": "Evaluation is the product",
-      "hook": "Four ways to measure a model, four different questions.",
+      "hook": "Four families of measurement answer four different questions, and each fails in its own way.",
       "track": "evaluation",
       "tags": [
-        "mmlu",
-        "verifiers",
+        "evaluation",
+        "benchmarks",
         "llm-judge"
       ],
       "minutes": 2,
       "body": [
-        "Multiple-choice benchmarks like MMLU measure knowledge recall, not free-form reasoning. Verifiers extract an answer and check it deterministically, the backbone of math and code evaluation, and of RLVR. Leaderboards rank pairwise preference and are sensitive to style. LLM judges score against a rubric and are only as good as the rubric and the judge.",
-        "Each method answers a different question, and each can mislead. Benchmarks leak into training data. Judges have position and verbosity biases. Leaderboards can be gamed. Verifiers only exist where answers are checkable.",
-        "For agents, the useful numbers are pass@1 and pass^k (success on one attempt and consistency across k trials), reported alongside token cost and latency. A single headline score hides most of what matters."
+        "An evaluation is a measurement device: it answers one question well and others badly. Four families separate by the question they ask. Knowledge tests ask whether the model knows something: fixed question sets such as Massive Multitask Language Understanding (MMLU). Verifiable tasks ask whether it can do something: a program checks the answer deterministically, as a unit test does. Preference judgments ask whether people like the answer: a large language model (LLM) judge scores against a rubric, or a leaderboard collects pairwise human votes. Reliability metrics ask whether a result repeats, and at what cost: pass@k (at least one of k attempts succeeds), pass^k (all k succeed), tokens, and dollars. The fourth family layers over the first three rather than posing a separate task.",
+        "MMLU is a widely used knowledge test: 57 subjects, 14,079 test questions, four choices each, so blind guessing averages 25%. Because the format is recognition among options, partial knowledge can help eliminate wrong choices, and the score says little about whether a model can write a correct free-form explanation. Many items do require a short calculation or an applied definition, not mere recall. The larger risk is contamination: public questions can appear in pretraining data, and a memorized answer looks identical to a reasoned one. Only a private, fresh question set separates them.",
+        "Verifiable tasks replace the answer key with a program. For code, run hidden tests; for arithmetic, extract the final number and compare it with the reference. Because the check is deterministic, the score is cheap and hard to argue with, which is why it also serves as the reward signal in reinforcement learning with verifiable rewards (RLVR). The catch is coverage: verifiers exist only where the answer has a mechanical check. A test suite can also accept a solution that is wrong in ways the tests do not cover, and an extractor that rejects a correct response scores it as a miss. A verifier measures the pair of solution and checker, not the model alone.",
+        "Preference judgments are for tasks with no single right answer. An LLM judge reads a rubric and a response and returns a score, or compares two responses and picks a winner. It scales, but inherits documented biases: position bias (the first option wins too often), verbosity bias (longer answers score higher), and self-enhancement bias (a model favors its own output). Pairwise human voting on a public leaderboard avoids the judge but not the bias: controlling for answer length and Markdown formatting shifted several models in the Chatbot Arena rankings. Preference is also not correctness; a fluent wrong answer can win.",
+        "For agents, one success rate is not enough, because a task is attempted many times. Let $p$ be the chance that one independent attempt succeeds. The chance that at least one of $k$ attempts succeeds is $$\\mathrm{pass@}k = 1-(1-p)^k,$$ while the chance that all $k$ attempts succeed is $$\\mathrm{pass}^k = p^k.$$ The two agree only at $k=1$. At $p=0.5$ and $k=8$, pass@8 is $1-0.5^8 \\approx 0.996$, so the task looks almost solved if you retry until it works, while pass^8 is $0.5^8 \\approx 0.004$, so eight straight successes almost never happen. Even at $p=0.9$, pass^8 is $0.43$. The τ-bench evaluation of tool-agent-user interaction introduced pass^k for this reason: its authors report that a strong function-calling agent solved under half of tasks on one try but passed eight in a row less than a quarter of the time in retail.",
+        "What none of this buys is one number comparable across methods. A pass@k score rewards retries and hides their cost; a judge score hides its rubric; MMLU hides contamination. Report metric, trials, and cost together, and keep a small private set drawn from your own traffic. Evaluation is not the last step before shipping; it is the product, because every design decision is judged against what you chose to measure."
       ],
-      "takeaway": "Pick the eval that matches your task, and keep a small private set you trust.",
+      "takeaway": "Pick the family that matches the question you are asking, report trials and cost alongside the score, and keep a private question set you trust.",
       "deeper": [
+        {
+          "title": "Hendrycks et al., Measuring Massive Multitask Language Understanding (2021)",
+          "url": "https://arxiv.org/abs/2009.03300"
+        },
+        {
+          "title": "Yao et al., τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains (2024)",
+          "url": "https://arxiv.org/abs/2406.12045"
+        },
         {
           "title": "Zheng et al., Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena (2023)",
           "url": "https://arxiv.org/abs/2306.05685"
         },
         {
-          "title": "Hendrycks et al., Measuring Massive Multitask Language Understanding (2020)",
-          "url": "https://arxiv.org/abs/2009.03300"
-        },
-        {
-          "title": "Yao et al., tau-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains (2024)",
-          "url": "https://arxiv.org/abs/2406.12045"
+          "title": "Arena Team, Does Style Matter? Disentangling Style and Substance in Chatbot Arena (2024)",
+          "url": "https://arena.ai/blog/style-control"
         }
       ],
       "date": "2026-12-10",
-      "featured": false
+      "featured": false,
+      "figures": [
+        {
+          "key": "new-pass-at-k",
+          "after": 4
+        }
+      ]
     },
     {
       "id": "serving-memory-wall",
       "number": 19,
       "title": "Serving: prefill, decode, and the memory wall",
-      "hook": "Inference is two workloads wearing one name.",
+      "hook": "Inference is two workloads wearing one name, and only one of them is about arithmetic.",
       "track": "inference",
       "tags": [
-        "vllm",
+        "inference",
+        "kv-cache",
         "quantization",
         "speculative-decoding"
       ],
       "minutes": 2,
       "body": [
-        "Prefill processes the whole prompt in parallel and is compute-bound. Decode generates one token at a time and is memory-bandwidth-bound: for every token you stream the weights and the KV cache through the GPU. That is why batching helps decode so much: the same weights serve many requests at once.",
-        "KV memory is managed like an operating system. Paged attention (vLLM) stores the cache in fixed blocks with page tables, cutting wasted KV memory to a few percent and enabling shared prefixes.",
-        "Two more levers: quantization shrinks weights to 4 or 8 bits with modest quality loss, and speculative decoding lets a small draft model propose several tokens that the big model verifies in one pass. It is lossless and typically two to three times faster."
+        "For a large language model (LLM), inference is two different workloads. Prefill runs the whole prompt through the network in one parallel pass; it pushes many tokens through matrix multiplies, so it is compute-bound. Decode produces one token per pass, and each pass reads every weight and the whole key-value (KV) cache before writing a single number. Prefill sets time to first token (TTFT); decode sets time per output token (TPOT), and most of a chat response is decode.",
+        "The arithmetic explains the wall. A model with $N$ parameters takes about $2N$ floating point operations (FLOPs) per token and, in 16-bit precision, $2N$ bytes of weights. For an 8 billion parameter model that is roughly 16 GFLOPs of math against 16 GB of weight traffic, about one FLOP per byte. An accelerator can execute hundreds of FLOPs per byte it reads from memory, so decode sits idle waiting on bandwidth. Batching is the main lever: one weight read serves every request in the batch. With 16 requests, 16 GB is amortized across 16 tokens per step, while cache reads grow with the batch.",
+        "The cache is the other half of the traffic. Each token adds a key and a value for every layer and KV head. For Llama 3 8B, with 32 layers, 8 KV heads, head dimension 128, and 16-bit values, one token costs $2 \\times 32 \\times 8 \\times 128 \\times 2 = 131{,}072$ bytes, or 128 KiB. At 8K tokens that is 1 GiB; at 128K it is 16 GiB, about the size of the weights in 16-bit precision. Sixteen conversations at 8K context need 16 GiB of cache beside 16 GB of weights, so the cache sets how many requests fit.",
+        "Memory management became an operating-system problem. PagedAttention stores each request's cache in fixed-size blocks, 16 tokens by default in vLLM, with a per-request block table mapping logical blocks to physical ones, much like virtual memory pages. Existing systems profiled in that work used only 20.4% to 38.2% of their allocated cache for actual token states; block paging cuts that waste close to zero, enables sharing of common prefixes, and the authors report 2 to 4 times higher throughput than FasterTransformer and Orca at the same latency. Continuous batching complements it: the scheduler admits and retires requests at every decode step, so a finished request stops holding a slot.",
+        "Two more levers shrink what each step must read. Quantization rounds weights to fewer bits: GPTQ uses approximate second-order information to compress a 175 billion parameter model to 3 or 4 bits in about four GPU hours, reporting negligible accuracy loss at 4 bits, and activation-aware weight quantization (AWQ) protects roughly 1% of salient channels by scaling them from activation statistics. Fewer bytes per weight means less traffic per token, so weight-only 4-bit quantization speeds up decode. Speculative decoding attacks latency differently: a small draft model proposes several tokens, the target scores them all in one forward pass, keeps the longest prefix that passes a rejection test built from its own probabilities, and resamples the first rejected token. The output distribution is unchanged; the original work reports 2 to 3 times faster decoding with identical outputs, when the draft is cheap and often agrees.",
+        "No single fix buys everything. Larger batches raise throughput but also TPOT, because each step reads more cache. Long prompts push prefill into the seconds and can starve decode unless the scheduler interleaves them. Quantization trades accuracy for speed, and the loss is not always modest: it grows at 2 or 3 bits, on smaller models, and when activations or the cache are quantized rather than only weights. Speculation gains nothing if the draft is slow or acceptance is low, and helps least when a large batch has made decode compute-bound. Measure TTFT and TPOT separately at your real context length and batch size; published numbers belong to their setup."
       ],
-      "takeaway": "Measure time-to-first-token and tokens/sec at your real context length. Most serving wins target decode memory.",
+      "takeaway": "Prefill is compute and sets time to first token; decode is bandwidth and sets time per token. Most serving wins reduce bytes read per decode step.",
       "deeper": [
         {
           "title": "Kwon et al., Efficient Memory Management for Large Language Model Serving with PagedAttention (2023)",
           "url": "https://arxiv.org/abs/2309.06180"
         },
         {
-          "title": "Leviathan et al., Fast Inference from Transformers via Speculative Decoding (2022)",
+          "title": "Leviathan et al., Fast Inference from Transformers via Speculative Decoding (2023)",
           "url": "https://arxiv.org/abs/2211.17192"
+        },
+        {
+          "title": "Frantar et al., GPTQ: Accurate Post-Training Quantization for Generative Pre-trained Transformers (2023)",
+          "url": "https://arxiv.org/abs/2210.17323"
+        },
+        {
+          "title": "Lin et al., AWQ: Activation-aware Weight Quantization for LLM Compression and Acceleration (2024)",
+          "url": "https://arxiv.org/abs/2306.00978"
         }
       ],
       "date": "2026-12-11",
-      "featured": false
+      "featured": false,
+      "figures": [
+        {
+          "key": "new-prefill-decode",
+          "after": 0
+        }
+      ]
     },
     {
       "id": "agents-are-loops",
       "number": 20,
       "title": "Agents are loops",
-      "hook": "An agent is an LLM called repeatedly inside a control loop.",
+      "hook": "An agent is a model called repeatedly inside a control loop.",
       "track": "agents",
       "tags": [
+        "agents",
         "react",
         "patterns"
       ],
       "minutes": 2,
       "body": [
-        "An agent is a loop around a model: observe the environment, decide what to do, call a tool, observe the result, repeat, stop. The canonical pattern is ReAct, reasoning and acting interleaved, and it still underlies every coding agent today.",
-        "Everything interesting lives in the loop, not the model: which tools exist, how results are summarized, how state is carried, when to stop, and what needs approval. Change those and the same model behaves like a different agent.",
-        "There are reusable patterns: plan-and-execute, reflection, routing, evaluator-optimizer, orchestrator-worker. Use the simplest one that works. For many tasks a fixed pipeline or a single well-chosen tool call beats an autonomous loop: less latency, less cost, less surprise."
+        "An agent is a large language model (LLM) called repeatedly inside a control loop. The loop observes the environment, asks the model what to do next, runs the chosen tool, feeds the result back, and stops when some condition is met. A widely used template is ReAct, which alternates reasoning and acting in one trace: the model writes a thought, emits an action, reads the observation, and thinks again. Coding agents follow this shape, with file reads, shell commands, and test runs as the actions.",
+        "In the simplest form the whole program is a few lines. Start with `state = goal`. Then `while steps < budget: out = model(state); if out.done: break; state = state + run(out.tool)`. Everything the model knows on a given turn is what the harness placed in `state`, because each call starts from scratch. The stop conditions matter as much as the body: the model emits a final answer, a step or token budget runs out, the same action repeats with the same result, or a permission check refuses a call and the refusal is reported back as an observation.",
+        "The loop is not free. Suppose a task starts with a 1,500 token prompt and appends 300 tokens per step. Twelve calls grow the state from 1,500 to 4,800 tokens, and the sum is 37,800 prompt tokens read in total, about 25 times the first prompt. Every extra turn pays for the whole history again, and an early wrong file read keeps costing until the context is trimmed or compacted.",
+        "Several patterns reuse this shape with different control. Plan-and-execute writes a plan first, then runs its steps and replans when one fails. Reflection has the model critique its own output and retry, as in Self-Refine, where a single model generates, reviews, and revises. Routing sends each request to a specialist prompt or smaller model chosen by a classifier. Evaluator-optimizer alternates a generator with a separate judge until the judge accepts. Orchestrator-worker gives a lead model the job of splitting work across subagents that each get their own context. Each is still a loop; the differences are where the decision lives and who sees which state.",
+        "What this does not buy you is autonomy. In many products the most reliable design is a fixed workflow or a single well-chosen tool call, with no loop at all: lower latency, lower cost, and fewer ways to fail. A loop also propagates errors, since a bad observation becomes evidence for the next step, and it can spin until a budget cuts it off. Change the tools, the state format, and the stop rules before you blame the model, because those choices decide how the same weights behave."
       ],
       "takeaway": "An agent is an LLM inside a designed loop. Improve the loop before swapping the model.",
       "deeper": [
         {
           "title": "Yao et al., ReAct: Synergizing Reasoning and Acting in Language Models (2022)",
           "url": "https://arxiv.org/abs/2210.03629"
+        },
+        {
+          "title": "Madaan et al., Self-Refine: Iterative Refinement with Self-Feedback (2023)",
+          "url": "https://arxiv.org/abs/2303.17651"
         },
         {
           "title": "Anthropic, Building Effective Agents (2024)",
@@ -721,7 +940,7 @@
       "featured": false,
       "figures": [
         {
-          "key": "react",
+          "key": "new-react-loop",
           "after": 0
         }
       ]
@@ -730,19 +949,23 @@
       "id": "what-a-harness-is",
       "number": 21,
       "title": "What a harness really is",
-      "hook": "Same model, different harness, different agent.",
+      "hook": "A model predicts tokens; the harness decides which tokens it ever sees.",
       "track": "agents",
       "tags": [
         "harness",
+        "agents",
         "coding-agent"
       ],
       "minutes": 3,
       "body": [
-        "The harness is the software wrapped around the model. It assembles the prompt, exposes validated tools, runs commands in a sandbox, tracks state and memory, enforces approvals, caches a stable prompt prefix, trims context, counts tokens, and records traces.",
-        "That boundary explains why a coding harness can feel much stronger than the same model in a plain chat box. Frontier models are now close in raw ability; the harness (repo context, tool design, context management) is often the differentiator.",
-        "Six components of a coding agent form a good checklist: live repo context, a cache-stable prompt shape, schema-validated tools with permissions, context reduction and output clipping, durable transcripts plus working memory, and bounded subagents that inherit just enough context. Build those and you've built an agent."
+        "A harness is the software wrapped around a model: it builds the prompt, exposes tools, runs the loop, and decides what the model sees next. A language model only maps a sequence of tokens to a distribution over the next token. Alone in a chat box it can read the conversation and write text, nothing more. The harness turns that text into file reads, shell commands, test runs, and edits, and it is what remembers state, clips output, asks for approval, and stops the run. Change the harness and the same weights behave like a different agent.",
+        "Evidence that the harness matters comes from a controlled interface study. SWE-agent varied the commands and feedback format around a fixed model, without retraining it: showing 100 lines of a file instead of 30 raised the resolve rate on SWE-bench Lite from 14.3% to 18.0%, and an edit guardrail that lints before applying raised it from 15.0% to 18.0%. The full system resolved 12.47% of the SWE-bench test set against 3.8% for the best prior non-interactive retrieval system; on a 300-instance subset it solved 10.7 percentage points more tasks than the same model driving a plain shell. The weights never changed; the agent-computer interface did.",
+        "Six pieces recur in published coding-agent designs, and the diagram shows the loop they support. Live repository context means the harness gathers the branch, project instructions, and directory layout before the first turn so the model starts oriented. Prompt shape and cache reuse keeps a stable prefix, holding system prompt, tool schemas, and repo map, at the front so the server can reuse its cached computation. Structured tools, validation, and permissions give each tool a typed schema, return an error instead of running on malformed input, and hold risky calls for approval. Context reduction and output management clips long outputs, summarizes old turns, and drops dead passages before they crowd the window. Transcripts, memory, and resumption record the run so it can be inspected, resumed, or mined for notes. Delegation and bounded subagents let the lead model hand a slice of work to a helper that receives just enough context and returns a result.",
+        "The arithmetic of a window explains why several components exist. In a 128K-token window, a 12,000-token prefix and 2,000 tokens added per turn fill the space after $(128{,}000-12{,}000)/2{,}000 = 58$ turns. At turn 59 the harness must compact history, clip tool output, or silently lose the oldest observations, which may include the goal or the failing test. The same arithmetic drives caching: that 12,000-token prefix is recomputed on every turn unless it stays identical from turn to turn, so a harness that reorders its prompt breaks the cache and pays full prefill again.",
+        "Most harness failures are ordinary software failures. Truncation drops the constraint that mattered, stale memory reasserts a file state that later edits changed, a schema loose enough to accept a vague argument lets a tool act on the wrong path, approval prompts train the user to click yes, and unbounded delegation burns the token budget. A loop can also repeat an action that already failed, and a missing transcript leaves all of this invisible.",
+        "What the harness does not buy you is capability the model lacks, or a correct plan. A weak model in a good harness still fails, and a strong model in a good harness can still be misled by an untrusted README. The interface study shows that design choices move benchmark scores by points on a fixed model; it does not show that the harness replaces the model. Harness and model are usually tuned together, so a reported score belongs to a pair and a task, not to a recipe."
       ],
-      "takeaway": "Harness quality often matters more than model choice in agentic work.",
+      "takeaway": "Harness quality often matters as much as model choice in agentic work, and every component is a design decision you can measure.",
       "deeper": [
         {
           "title": "Yang et al., SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering (2024)",
@@ -758,28 +981,31 @@
       "figures": [
         {
           "key": "harness",
-          "after": 1
+          "after": 2
         }
       ]
     },
     {
       "id": "context-engineering",
       "number": 22,
-      "title": "Context engineering is the quiet multiplier",
-      "hook": "A lot of apparent model quality is really context quality.",
+      "title": "Context engineering is a budgeting problem",
+      "hook": "Every turn re-sends the window, so what you keep, clip, and compact matters as much as what you add.",
       "track": "agents",
       "tags": [
         "context",
         "compaction",
-        "prompt-cache"
+        "prompt-caching"
       ],
       "minutes": 2,
       "body": [
-        "Every turn re-sends the whole conversation. In an agent, that means file dumps, logs, and tool output pile up fast. Left alone, context balloons and the model gets slower, more expensive, and (because irrelevant tokens add noise) less accurate.",
-        "The fixes are straightforward once you name them: keep a stable prefix (instructions, tool descriptions, workspace summary) so prompt caching can reuse it; clip long tool outputs; deduplicate repeated file reads; compact or summarize old turns; keep a short working memory separate from the full transcript.",
-        "Long context is not a substitute for good context. It costs memory and latency and can dilute attention. What matters is what is in the window, not how big the window is."
+        "The context window is the fixed number of tokens (roughly word pieces) a model can attend to in one call, and every call starts from scratch: instructions, tool descriptions, the conversation so far, files, and tool output are sent again as one prompt. Context engineering is the practice of deciding what occupies that budget on each turn. In an agent loop the pressure is concrete: a coding agent accumulates file dumps, search results, test logs, and its own messages, and every one of them is re-read on the next call.",
+        "Take an illustrative 30-turn agent. A system prompt and tool schemas occupy 5,500 tokens, and each turn adds 1,500 tokens of tool output and assistant text before the next call. The running total is $5{,}500 + 1{,}500t$, so it passes a 32K window around turn 18 and reaches 50,500 tokens at turn 30. Even when a 128K window fits, prefill cost grows: summing the window across the 30 calls processes about 862,500 tokens, and the model must read an ever-longer sequence at every step.",
+        "Length is only half the problem. The Lost in the Middle experiments on multi-document question answering placed the answer passage at different positions in the input and measured accuracy. Performance followed a U-shape: it was highest when the evidence appeared at the beginning or end of the context and dropped when it sat in the middle, a primacy and recency pattern. For GPT-3.5-Turbo, accuracy with the answer in the middle fell below its 56.1% closed-book score, so the retrieved document did not help at that position. The lesson is not that long context is useless; it is that position changes whether evidence is used, so put the question and constraints near the start and the key excerpt near the end, not buried in a 40K dump.",
+        "The cheapest tokens are the ones the server already processed. A stable prefix, with instructions and tool schemas in the same order and no changing timestamp, lets prompt caching reuse attention states across calls; Prompt Cache showed that precomputing and reusing states for recurring prompt segments cuts latency while preserving positional correctness. An edit early in the prefix can invalidate that reuse, so put volatile content such as timestamps, user input, and fresh tool output after the stable block.",
+        "When the budget tightens, clip and compact rather than let the window fill. Clipping keeps the head and tail of a long tool output plus a short summary of the middle, since logs often put the error at one end; deduplicate repeated file reads; compact older turns by replacing them with a structured summary of decisions, paths, and open questions while keeping the last few turns verbatim. Compaction is lossy: a summary can drop the one detail a later step needs, so keep the full transcript outside the model and record what the summary removed.",
+        "A larger window does not remove the need for curation. It buys capacity, not attention: position effects persist, cost and latency grow with every token re-sent, and irrelevant text competes for the same limited computation. A short prompt is not automatically good either if it omits the constraint that matters. Context engineering is a budget with trade-offs, not a trick for making a model smarter."
       ],
-      "takeaway": "Curate what enters the window, write carefully, and don't confuse a bigger context with a better one.",
+      "takeaway": "Treat the window as a budget: keep a stable prefix, put evidence where the model actually uses it, clip and compact old turns, and keep the full record outside the model.",
       "deeper": [
         {
           "title": "Liu et al., Lost in the Middle: How Language Models Use Long Contexts (2023)",
@@ -791,26 +1017,35 @@
         }
       ],
       "date": "2026-12-14",
-      "featured": false
+      "featured": false,
+      "figures": [
+        {
+          "key": "new-context-budget",
+          "after": 1
+        }
+      ]
     },
     {
       "id": "trusting-agents",
       "number": 23,
-      "title": "Trusting agents: evals, sandboxes, and pass^k",
-      "hook": "Measure agents like systems, not like models.",
+      "title": "How to trust an agent",
+      "hook": "Trust in an agent is evidence of reliability, a bounded blast radius, and a trace you can read.",
       "track": "agents",
       "tags": [
         "evals",
         "sandboxing",
-        "pass^k"
+        "pass-k",
+        "prompt-injection"
       ],
       "minutes": 2,
       "body": [
-        "Agent success is high-variance: the same task can pass one run and fail the next. One number is not enough. Run each task several times and report pass@1, pass^k (consistency across k trials), token cost, and latency.",
-        "Sandbox everything. Keep file access inside the workspace, require approval for writes and shell commands, bound subagents to read-only or capped depth, disable telemetry, and treat any repository as potentially hostile, because prompt injection hides in READMEs and tool output.",
-        "Finally, trace every model call and tool call. Most agent failures fall into a few buckets: wrong tool, malformed arguments, a bad plan, or a context that drifted. Traces tell you which one you have."
+        "An agent is a language model wrapped in a loop that reads context, chooses tools, and acts on a workspace. Trusting one is not a judgment about the model's intelligence; it is a set of engineering claims you can test. Three claims matter: the same task succeeds repeatedly, a bad run cannot do much damage, and a failure leaves a readable trace. Each maps to a practice: an evaluation protocol, a threat model with sandboxes, and a failure taxonomy for traces.",
+        "A single pass rate hides variance: an agent that passes 70% of runs looks fine once and fails one run in three. The tau-bench benchmark introduced pass^k to measure consistency: run each task k times and ask whether every trial succeeds. If a task succeeds c times in n trials, the unbiased estimate is $\\binom{c}{k}/\\binom{n}{k}$ averaged over tasks; under independent trials with success probability p, it simplifies to $p^k$. The gap is steep. At p = 0.7, pass^1 is 0.70, pass^3 is 0.343, and pass^5 is 0.168; at p = 0.9, pass^5 is still only 0.59. In the tau-bench retail domain, a leading function-calling agent fell below 25% at pass^8. The cost is real: 100 tasks run 8 times is 800 runs; at 20,000 tokens and $2 per million tokens, model input alone is $32 before tool calls and retries. That is why AI Agents That Matter argues accuracy must be reported next to cost, and why a protocol should fix n, k, a budget, and a latency cap in advance.",
+        "The second claim is about blast radius. An agent reads untrusted text: repository files, READMEs, web pages, issue comments, and tool output. Because instructions and data arrive in the same token stream, text inside a README can be read as a command. The 2023 indirect prompt injection study showed attackers can place instructions in content an agent is likely to retrieve and make the application act on them without any direct access to the user. A concrete path is short: an agent clones a repository, reads a README that says to run a setup script from an external URL before testing, calls the shell tool, and the command runs with the agent's credentials. The model cannot reliably tell data from instructions, so the defense is outside the model: run in a sandbox or container with a workspace-only filesystem, least-privilege credentials, no production secrets in the environment, network egress rules, and human approval for writes, shell commands, and destructive actions. Backups and read-only defaults turn a bad tool call into a recoverable one.",
+        "The third claim is diagnosability. Instrument every model call and tool call with inputs, outputs, token counts, latency, and exit status. When a run fails, read the trace and sort the failure rather than guessing: planning failure where the agent chose the wrong next step; tool selection where it called the wrong tool; argument failure where parameters were malformed or missing; observation handling where it ignored or misread a tool result; context drift where the goal or constraint disappeared after compaction; and permission or policy failure where it attempted an action outside the allowlist. Those categories are a diagnostic checklist, not a claim about population frequencies. They tell you where to fix the harness: better tool descriptions for selection, schema validation for arguments, compaction that preserves constraints for drift, and approval gates for policy.",
+        "None of this proves an agent is safe. Sandboxes reduce the damage of an action, not the probability that a model is fooled by text; evaluation measures the tasks and trials you chose, and a high pass^k on a narrow suite can coexist with failure on your workflow; traces help after a failure but do not prevent it. Trust should grow one capability at a time: start read-only, add writes behind approval, then loosen as pass^k and cost hold up and the trace shows the failures you expect."
       ],
-      "takeaway": "Reliability, cost, and safety are part of the agent's score, not optional extras.",
+      "takeaway": "Measure repeatability with pass^k, bound what a bad run can touch, and keep traces that turn a failure into a specific fix.",
       "deeper": [
         {
           "title": "Yao et al., tau-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains (2024)",
@@ -821,12 +1056,18 @@
           "url": "https://arxiv.org/abs/2407.01502"
         },
         {
-          "title": "Greshake et al., Not What You Have Signed Up For? Indirect Prompt Injection (2023)",
+          "title": "Greshake et al., Not what you've signed up for: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection (2023)",
           "url": "https://arxiv.org/abs/2302.12173"
         }
       ],
       "date": "2026-12-15",
-      "featured": false
+      "featured": false,
+      "figures": [
+        {
+          "key": "new-passk-decay",
+          "after": 1
+        }
+      ]
     },
     {
       "id": "reading-research",
@@ -835,46 +1076,57 @@
       "hook": "Reproduce more than you read. Write more than you collect.",
       "track": "frontier",
       "tags": [
+        "reading",
         "research-routine"
       ],
       "minutes": 2,
       "body": [
-        "The field moves weekly, and that is the trap. A sustainable routine beats binge-reading: skim titles and abstracts daily, tag by theme, then read two or three papers properly each week and reproduce one small result each month.",
-        "You don't need to track everything. Three axes keep changing: attention and KV efficiency, post-training and reinforcement learning, and harnesses and evaluation. The rest (tokenization, normalization, residual streams) has been fairly stable for years.",
-        "For every paper you actually read, write four lines: the claim, the method, the evidence, and what you would test yourself. If you can't write it, you haven't understood it."
+        "New papers arrive faster than anyone can read them, so the goal is a filter, not coverage. A sustainable routine has three layers: a cheap daily skim, a small number of deep reads, and a monthly attempt to reproduce one small result. The skim is titles and abstracts, tagged by theme so you can find them later. The deep reads are chosen for relevance to what you are building, not for leaderboard position.",
+        "One classic routine uses three passes: a first pass over the title, abstract, introduction, section headings, and conclusions for a five-minute map; a second pass through the figures, method, and key results to understand the claim and its evidence; and a third pass through the details and assumptions needed to reproduce or critique it. The passes keep cost proportional to value: most papers deserve a first pass, and only a few deserve all three. A broad survey is a different tool. It is a map of a field, useful for seeing where a topic sits and which primary papers to open next, not a substitute for reading them.",
+        "For every paper you decide to read, write four lines: the claim, the method, the evidence, and the test you would run. A concrete example for a key-value (KV) cache paper: the claim is that decoding memory grows linearly with tokens at 128 KiB per token for a 32-layer, 8-KV-head, 128-dimension model in 16-bit floating point (fp16); the method is the formula $2 \\times L \\times T \\times H_{kv} \\times d \\times 2$ bytes; the evidence is the measured cache at 8,192 tokens, about 1 GiB; and the test is to compute the same number for a 128K context and compare it with the model weights. The arithmetic is 2 times 32 times 8 times 128 times 2, or 131,072 bytes per token, and 8,192 tokens times 128 KiB is 1 GiB.",
+        "The axes that move fastest are attention and cache efficiency, post-training and reinforcement learning, and the harness and evaluation layer; other parts of the stack, such as tokenization or normalization, change less often but are not frozen. Tracking three axes is a time budget, not a claim that everything else is settled.",
+        "If you cannot write the four lines, you have not understood the paper well enough to use it. If you can, the note is worth more than a saved link, and the monthly reproduction turns it into something you can debug."
       ],
       "takeaway": "A weekly reading block plus a monthly reproduction is worth more than a hundred bookmarked papers.",
       "deeper": [
         {
-          "title": "A Survey of Large Language Models (Zhao et al., 2023)",
+          "title": "Keshav, How to Read a Paper (2007)",
+          "url": "https://dl.acm.org/doi/10.1145/1273445.1273458"
+        },
+        {
+          "title": "Zhao et al., A Survey of Large Language Models (2023)",
           "url": "https://arxiv.org/abs/2303.18223"
         }
       ],
       "date": "2026-12-16",
-      "featured": false
+      "featured": false,
+      "figures": []
     },
     {
       "id": "frontier-2026",
       "number": 25,
-      "title": "The 2026 frontier in five shifts",
-      "hook": "Where the field actually moved this year.",
+      "title": "Five shifts moving the frontier",
+      "hook": "Architecture, reinforcement learning, effort control, harnesses, and depth research are changing together, and each is a trade-off rather than a headline.",
       "track": "frontier",
       "tags": [
-        "2026",
+        "architecture",
+        "post-training",
+        "agents",
         "trends"
       ],
       "minutes": 2,
       "body": [
-        "**Architecture:** full attention is no longer the default. Hybrid stacks (Gated DeltaNet, Mamba-2, sliding window, sparse attention) dominate new open models, with a few full-attention layers kept for recall.",
-        "Post-training: RLVR has moved beyond math and code, and process or explanation scoring with a second model is being revisited after RL reasoning papers listed it as an open problem.",
-        "**Inference:** effort control is now a product feature. Models ship with low/medium/high thinking modes trained into them, and inference-time scaling is applied per request.",
-        "**Agents:** the harness became the battleground: context management, subagents, tool validation, and computer-use training. Agent RL directly on real harnesses is a live research area.",
-        "**Research:** looped transformers (reusing blocks across depth), sparse and compressed attention, and continual learning are the open questions. Pre-training is not plateauing; it's just quiet."
+        "The frontier is less a single score than a set of trade-offs moving at once. Five changes recur across open models and the systems around them, and each is best read as a trade rather than a headline.",
+        "Full attention compares every token with every other, so compute grows quadratically with sequence length and the key-value (KV) cache grows linearly with tokens. Hybrid stacks keep a few full-attention layers for exact recall and fill the rest with cheaper layers that hold a fixed-size state, such as Mamba state-space layers or gated delta rules. In a 32-layer model with one full-attention layer for every three linear ones, 8 layers keep a KV cache and 24 do not, cutting the cache to roughly a quarter of an all-attention model at the same width. Jamba was an early public example of interleaving Transformer and Mamba layers, and later open models add mixture-of-experts (MoE) feed-forward layers. The trade-off is recall: fixed-state layers compress history, so long-context retrieval still depends on the attention layers.",
+        "Reinforcement learning with verifiable rewards (RLVR) trains a model against a checker, such as a math answer matcher or a unit test, instead of a learned preference model. Because the reward is exact, the method scales to many rollouts, and reasoning models now carry it into coding, tool use, and other tasks with verifiable outcomes. The process reward model (PRM), which scores intermediate steps rather than final answers, is often misreported. The DeepSeek-R1 report did not call PRMs unsuccessful at scale; it listed them under unsuccessful attempts as an experiment the team did not adopt, citing three practical limits: defining a step in general reasoning, labeling steps reliably, and reward hacking once a neural reward model enters the loop. It also noted that PRMs remain useful for reranking candidates and guiding search.",
+        "Effort control turns test-time compute into a setting. Models such as gpt-oss are trained and prompted to spend low, medium, or high reasoning effort, so one model can answer a lookup briefly or work a hard problem at length. The arithmetic explains why: if a low-effort answer uses 200 tokens and is correct 60% of the time, it costs about 333 tokens per correct answer; a high-effort answer using 2,000 tokens at 70% costs about 2,857, more than eight times as much per success. High effort pays only when the accuracy gain on that task justifies the extra tokens, so routing easy requests to low effort is a cost decision.",
+        "The harness, the code around the model that manages context, tools, permissions, and retries, has become a product surface. SWE-agent showed that an agent-computer interface built for a language model, with commands that show concise file views and return editable snippets, raised software-engineering scores far above models using raw shell commands. Recent harnesses add context compaction, subagents with bounded scope, argument validation, and approval gates for destructive actions. Training agents inside a real harness, with rewards from tests or task checks, is an active research direction because it exposes the model to the distribution it will meet.",
+        "Looped transformers reuse the same blocks across several passes, making depth a variable at inference rather than a fixed cost; the idea remains a research bet rather than a default. Sparse and compressed attention target the same KV cost as hybrids without giving up exact lookup, and continual learning asks whether a model can absorb new data without full retraining. Pretraining has not stopped: an open hybrid report such as Nemotron 3 Super still describes a run of 25 trillion tokens alongside architecture changes. None of these removes the core trade-off: capability bought with compute, memory, or latency is paid somewhere. A hybrid cuts cache but leans on its few attention layers; RLVR needs a reliable checker; effort modes add variance; a stronger harness narrows failures without ending prompt injection. Read each claim by asking which cost moved."
       ],
-      "takeaway": "Five places to watch: hybrid attention, RLVR extensions, effort control, harness design, and looped depth.",
+      "takeaway": "Watch hybrid attention, RLVR and step scoring, trained effort, harness design, and depth research, and ask which cost each one trades away.",
       "deeper": [
         {
-          "title": "NVIDIA, Nemotron 3 Super: Open, Efficient MoE Hybrid Mamba-Transformer Model for Agentic Reasoning (2026)",
+          "title": "NVIDIA, Nemotron 3 Super: Open, Efficient Mixture-of-Experts Hybrid Mamba-Transformer Model for Agentic Reasoning (2026)",
           "url": "https://arxiv.org/abs/2604.12374"
         },
         {
@@ -882,12 +1134,383 @@
           "url": "https://arxiv.org/abs/2501.12948"
         },
         {
-          "title": "Lambert et al., Tulu 3: Pushing Frontiers in Open Language Model Post-Training (2024)",
-          "url": "https://arxiv.org/abs/2411.15124"
+          "title": "OpenAI, gpt-oss-120b & gpt-oss-20b Model Card (2025)",
+          "url": "https://arxiv.org/abs/2508.10925"
+        },
+        {
+          "title": "Yang et al., SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering (2024)",
+          "url": "https://arxiv.org/abs/2405.15793"
         }
       ],
       "date": "2026-12-17",
-      "featured": false
+      "featured": false,
+      "figures": []
+    },
+    {
+      "id": "token-sampling",
+      "number": 26,
+      "title": "How a token gets chosen: temperature, top-p, and greedy decoding",
+      "hook": "The model outputs a probability for every token in its vocabulary, and something still has to pick one.",
+      "track": "foundations",
+      "tags": [
+        "sampling",
+        "decoding",
+        "temperature"
+      ],
+      "minutes": 3,
+      "body": [
+        "A language model does not output a token. It outputs a list of scores, called logits, one for each entry in its vocabulary. Softmax turns those scores into probabilities by exponentiating each one and dividing by the sum. If the logits for three candidate tokens are [2, 1, 0], the exponentials are about 7.39, 2.72, and 1, which sum to 11.11, so the probabilities are about 0.665, 0.245, and 0.090. Everything that follows is a rule for turning this distribution into a single choice.",
+        "The simplest rule is greedy decoding: always take the highest-probability token, which is the same as setting temperature to zero. It is fast and repeatable, and it is often wrong for open-ended text. On a prompt that repeats a phrase, the most likely continuation is frequently the phrase again, so greedy output can loop; on a factual question, the single most likely first token can commit the model to a weak sentence before the evidence arrives. Sampling instead draws from the distribution, trading determinism for variety and, sometimes, better whole-sequence likelihood.",
+        "Temperature reshapes the distribution before sampling: divide every logit by T. At T = 0.5 the toy logits become [4, 2, 0], with probabilities of about 0.867, 0.117, and 0.016, so the leader tightens its grip. At T = 1 nothing changes, and at T = 2 the logits become [1, 0.5, 0], giving about 0.507, 0.307, and 0.186: flatter, more adventurous, and more prone to nonsense. T is not a creativity knob so much as a sharpness knob.",
+        "Sampling every token from the full distribution still admits the long tail. Two truncation rules fix that. Top-k keeps only the k most likely tokens and renormalizes. Top-p, or nucleus sampling, sorts the tokens by probability and keeps the smallest set whose cumulative probability reaches p, then renormalizes within that set. With p = 0.9 on the T = 1 example, the first two tokens already sum to 0.910, so the third is discarded and the survivors become 0.731 and 0.269. At T = 2 the first two cover only 0.814, so the nucleus grows to three tokens. Top-p adapts the candidate set to how concentrated the model is; a fixed k does not. Repetition penalties subtract from the logits of tokens already used, changing the distribution before any of this.",
+        "What sampling does not do is add knowledge or repair a wrong context. Low temperature cannot make a model that is uncertain about a fact more correct; it only hides the uncertainty by picking the same wrong token every time. High temperature can make a correct model look erratic, and top-p can still admit a confidently wrong token if the model puts its mass in the wrong places. A seed fixes the pseudorandom number generator, but bitwise reproducibility across different batch sizes, hardware, or model servers is not guaranteed, and temperature zero is rarely exactly deterministic once floating-point reductions reorder. Treat the settings as part of the interface: record them with any output you plan to compare."
+      ],
+      "takeaway": "Temperature sets how sharply the model commits, top-p keeps the tail out, and greedy decoding is the deterministic limit. None of them adds information the forward pass did not produce.",
+      "deeper": [
+        {
+          "title": "Holtzman et al., The Curious Case of Neural Text Degeneration (2019)",
+          "url": "https://arxiv.org/abs/1904.09751"
+        },
+        {
+          "title": "Fan et al., Hierarchical Neural Story Generation (2018)",
+          "url": "https://arxiv.org/abs/1805.04833"
+        },
+        {
+          "title": "Nguyen et al., Turning Up the Heat: Min-p Sampling for Creative and Coherent LLM Outputs (2024)",
+          "url": "https://arxiv.org/abs/2407.01082"
+        }
+      ],
+      "date": "2026-12-20",
+      "featured": false,
+      "figures": [
+        {
+          "key": "new-sampling-temperature",
+          "after": 3
+        }
+      ]
+    },
+    {
+      "id": "embeddings-rag",
+      "number": 27,
+      "title": "Embeddings and retrieval: how RAG actually works",
+      "hook": "A model cannot look things up inside its weights, so retrieval hands it a search engine instead.",
+      "track": "foundations",
+      "tags": [
+        "rag",
+        "embeddings",
+        "retrieval"
+      ],
+      "minutes": 3,
+      "body": [
+        "Retrieval-augmented generation, or RAG, splits a task into two halves: find passages that might answer the question, then put them in the prompt and let the model write the answer from what it can see. The model weights never change. The knowledge lives in an external index you can update, inspect, and delete without retraining anything.",
+        "The index is built from embeddings. An embedding model maps a piece of text to a fixed-length vector of floating-point numbers, typically 384 to 1,536 dimensions, trained so that texts with similar meaning land near each other. Similarity is usually cosine similarity: the dot product of two vectors after normalizing each to length one. Take two dimensions, a query vector [0.6, 0.8] and a passage vector [0.8, 0.6]. Their dot product is 0.48 + 0.48 = 0.96, close to the maximum of 1. Swap the passage to an unrelated vector [-0.8, 0.6], and the dot product is -0.48 + 0.48 = 0, the orthogonal case. Real vectors have hundreds of dimensions, but the arithmetic is the same.",
+        "Documents are chopped into chunks before embedding, because an embedding compresses a whole passage into one vector and long passages blur together. A common setup is 300 to 800 tokens per chunk with a 10 to 20 percent overlap so a sentence cut at a boundary still appears intact in a neighbor. A 60,000-token manual at 500 tokens per chunk with 50 tokens of overlap yields 60,000 / 450, about 133 chunks. At query time you embed the question, search the index for the top k nearest chunks, often k = 5 to 20, optionally rerank them with a slower cross-encoder that reads question and chunk together, and paste the survivors into the prompt. Five 500-token chunks add 2,500 tokens to the context window, plus instructions and the question.",
+        "Nearest-neighbor search over 133 vectors is trivial; over a million it is not, so production indexes use approximate nearest-neighbor methods that trade a little recall for speed, and every one of them can miss a relevant chunk that exact search would have found. The retrieval step is also where most RAG failures originate. If the answer is phrased differently from the source, one embedding per chunk may rank the right passage just below the cutoff; if the index was built last year, fresh facts are absent; if the question needs facts spread across three chunks, top-k may bring back only one. Reranking and hybrid search with keyword matching help recall, but a retrieval miss cannot be repaired by a better prompt, and a wrong chunk in context invites a confident wrong answer.",
+        "RAG does not make a model truthful or up to date by itself. It changes the input, not the model: the generator can still ignore a retrieved passage, misread it, or blend it with a memorized wrong fact, and placing the right chunk in the middle of a long context is measurably weaker than placing it near the start or the end. Citations are only as trustworthy as the chunk-to-source mapping, so store the source identifier with every chunk and show it to the reader. Measure retrieval separately from generation, with recall at k and a gold set of question, chunk pairs, or you will never know which half failed."
+      ],
+      "takeaway": "RAG is a search problem taped to a generation problem. Embeddings and top-k retrieval decide what the model can see; the model only decides how well it uses it.",
+      "deeper": [
+        {
+          "title": "Lewis et al., Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks (2020)",
+          "url": "https://arxiv.org/abs/2005.11401"
+        },
+        {
+          "title": "Karpukhin et al., Dense Passage Retrieval for Open-Domain Question Answering (2020)",
+          "url": "https://arxiv.org/abs/2004.04906"
+        },
+        {
+          "title": "Reimers and Gurevych, Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks (2019)",
+          "url": "https://arxiv.org/abs/1908.10084"
+        },
+        {
+          "title": "Liu et al., Lost in the Middle: How Language Models Use Long Contexts (2023)",
+          "url": "https://arxiv.org/abs/2307.03172"
+        }
+      ],
+      "date": "2026-12-20",
+      "featured": false,
+      "figures": [
+        {
+          "key": "new-rag-pipeline",
+          "after": 2
+        }
+      ]
+    },
+    {
+      "id": "quantization",
+      "number": 28,
+      "title": "Quantization: what you lose when you round",
+      "hook": "Fewer bits per weight means less memory to move, and a little more error in every multiply.",
+      "track": "inference",
+      "tags": [
+        "quantization",
+        "inference",
+        "precision"
+      ],
+      "minutes": 3,
+      "body": [
+        "A neural network stores each weight as a floating-point number. In half precision, 16 bits, one weight takes 2 bytes, so a 70-billion-parameter model needs roughly 140 GB just for weights. Quantization replaces those 16-bit numbers with 8-bit or 4-bit integers plus a small amount of scale bookkeeping. The same model at 8 bits is about 70 GB, and at 4 bits about 35 GB. On a single accelerator, that difference is often the line between running and not running at all, and because token generation is limited by memory bandwidth, moving fewer bytes per weight also makes each step faster.",
+        "The mechanism is a shared scale. Group weights into blocks of, say, 128 values. For each block, find the maximum absolute value, divide it by the largest integer the target format can hold, and store that quotient as a scale. With signed 4-bit integers the range is -8 to 7, so for a block whose largest weight is 1.5 the initial scale is 1.5 / 7, about 0.2143. A weight of 0.7234 divides by 0.2143 to give 3.376, which rounds to integer 3. Dequantizing gives 3 times 0.2143, or 0.6429, an error of about 0.08. Every multiply in the forward pass uses the rounded value, and per-group scales cost only a few bytes per hundred weights. Smaller groups reduce error and add overhead.",
+        "Quantization comes in two timings. Post-training quantization, or PTQ, takes a finished model and rounds it, using a small calibration set to choose scales; it is cheap and needs no gradients. Quantization-aware training, or QAT, simulates rounding during training so the weights learn to sit in places where rounding hurts less, at the cost of a training run. Some formats, such as 8-bit floating point and the 8-bit integer path in LLM.int8(), keep outliers handled separately, because a tiny fraction of activation values can be dozens of times larger than the rest and wreck a single shared scale.",
+        "Where the loss lands depends on what you quantize. Weights are static and well behaved, which is why 4-bit weight-only formats such as GPTQ and AWQ are widely used for local serving. Activations vary with every input and are harder; naive 8-bit activation quantization once caused large errors at scale until outliers were processed separately. The key-value cache can also be quantized, which matters at long context, but it tends to be more sensitive than weights because it is read at every decode step and errors accumulate across a generation.",
+        "What this does not buy you is a free halving of memory. A 70-billion-parameter model at 4 bits still needs about 35 GB for weights, plus scales, the key-value cache, activations, and runtime overhead. Nor is low-bit inference automatically faster: some kernels dequantize on the fly, and on hardware without integer dot-product instructions the speedup can be small. Quality is not uniform either. Perplexity may move only slightly while a reasoning or code benchmark drops by several points, especially at 3 bits or below, so always evaluate the quantized model on the tasks you care about rather than trusting a single average."
+      ],
+      "takeaway": "Quantization trades representational precision for memory and bandwidth. Group-wise scales and careful handling of activations keep the error small; whether that is small enough is a benchmark question, not a bit-width question.",
+      "deeper": [
+        {
+          "title": "Dettmers et al., LLM.int8(): 8-bit Matrix Multiplication for Transformers at Scale (2022)",
+          "url": "https://arxiv.org/abs/2208.07339"
+        },
+        {
+          "title": "Frantar et al., GPTQ: Accurate Post-Training Quantization for Generative Pre-trained Transformers (2022)",
+          "url": "https://arxiv.org/abs/2210.17323"
+        },
+        {
+          "title": "Lin et al., AWQ: Activation-aware Weight Quantization for LLM Compression and Acceleration (2023)",
+          "url": "https://arxiv.org/abs/2306.00978"
+        },
+        {
+          "title": "Dettmers and Zettlemoyer, The case for 4-bit precision: k-bit Inference Scaling Laws (2022)",
+          "url": "https://arxiv.org/abs/2212.09720"
+        }
+      ],
+      "date": "2026-12-20",
+      "featured": false,
+      "figures": [
+        {
+          "key": "new-quant-bits",
+          "after": 1
+        }
+      ]
+    },
+    {
+      "id": "long-context",
+      "number": 29,
+      "title": "Long context, honestly",
+      "hook": "A one-million-token window is a capacity claim, not an accuracy claim.",
+      "track": "architecture",
+      "tags": [
+        "long-context",
+        "rope",
+        "extrapolation"
+      ],
+      "minutes": 3,
+      "body": [
+        "Context length is measured twice: how many tokens the model will accept, and how many tokens it can still use well. The first number is an engineering property of the positional encoding and the key-value cache. The second is a capability, and it is almost always smaller. A model advertised at 128K tokens may retrieve a single fact anywhere in that span and still fail to summarize a middle section or combine two facts twenty pages apart.",
+        "Most long-context work extends rotary position embeddings, or RoPE, which rotate each query and key by an angle proportional to its position. A model trained on 4,096 tokens has only seen positions in that range, so feeding it position 32,000 pushes the rotation angles into territory the attention weights never learned. Position interpolation, or PI, fixes this by dividing every position index by an extension factor: to reach 32,768 from 4,096, divide indices by 8, so the last token sits at position 4,096, where the model is comfortable. A short fine-tuning pass on long examples adapts the model to the compressed spacing. YaRN (Yet another RoPE extensioN) refines the idea, scaling different frequency bands by different amounts and requiring far fewer training tokens than earlier methods.",
+        "The cost is arithmetic, not opinion. The key-value cache stores, for every layer and every token, a key and a value vector for each key-value head. For a 32-layer model with 8 key-value heads, head dimension 128, and 16-bit storage, one token costs 2 x 32 x 8 x 128 x 2 bytes, which is 131,072 bytes, or 128 KiB. At 128K tokens that is 16 GiB of cache, roughly the size of the model's own 8-billion-parameter weights in half precision. That memory is read at every generated token, so long prompts raise memory use and latency even when the prompt costs nothing to compute.",
+        "The ability to use a long window is unevenly distributed. Retrieval tests that hide one sentence in filler text, often called needle-in-a-haystack tests, are close to saturated. Benchmarks with multiple needles, multi-hop questions, and aggregation over whole documents show large drops as length grows. Position matters too: accuracy on a task tends to be highest when the relevant passage is at the start or the end of the context and lowest in the middle, a U-shaped curve that persists across model families. A window that accepts 200K tokens can still degrade to near-chance on tasks that need the middle of it.",
+        "What long context does not remove is the need to curate. Putting a whole repository into a prompt is not a substitute for retrieving the three files that matter; it raises cost, adds distractors, and can lower accuracy. A prompt that fits is not a prompt the model will read evenly. Evaluate at the length and position distribution you actually serve, and prefer retrieval or compaction when the task only needs a slice of the document."
+      ],
+      "takeaway": "Context windows extend by reshaping positions and paying in cache memory. Advertised length is the ceiling; measured accuracy vs position is the useful number.",
+      "deeper": [
+        {
+          "title": "Chen et al., Extending Context Window of Large Language Models via Positional Interpolation (2023)",
+          "url": "https://arxiv.org/abs/2306.15595"
+        },
+        {
+          "title": "Peng et al., YaRN: Efficient Context Window Extension of Large Language Models (2023)",
+          "url": "https://arxiv.org/abs/2309.00071"
+        },
+        {
+          "title": "Liu et al., Lost in the Middle: How Language Models Use Long Contexts (2023)",
+          "url": "https://arxiv.org/abs/2307.03172"
+        },
+        {
+          "title": "Hsieh et al., RULER: What's the Real Context Size of Your Long-Context Language Models? (2024)",
+          "url": "https://arxiv.org/abs/2404.06654"
+        }
+      ],
+      "date": "2026-12-20",
+      "featured": false,
+      "figures": [
+        {
+          "key": "new-long-context",
+          "after": 3
+        }
+      ]
+    },
+    {
+      "id": "rl-toolkit",
+      "number": 30,
+      "title": "The RL toolkit, without the notation",
+      "hook": "Reinforcement learning tunes a model by rewarding the samples it already produces.",
+      "track": "post-training",
+      "tags": [
+        "rl",
+        "ppo",
+        "grpo"
+      ],
+      "minutes": 3,
+      "body": [
+        "Reinforcement learning, or RL, trains a model without a fixed right answer per step. Instead the model, called the policy, generates a whole sample such as a solution or a tool call. A reward function scores that sample, and the model is updated to make higher-scoring samples more likely. Supervised fine-tuning learns from demonstrated text; RL learns from its own attempts and a number.",
+        "The loop has four moving parts. Sample a prompt, then let the policy produce several responses, called a rollout. Score each response with the reward function. Turn scores into advantages, which say how much better or worse a response was than expected. Finally, update the policy so that above-average responses become more probable and below-average ones less probable, weighted token by token. If four rollouts for one prompt earn rewards of 1, 1, 0, and 0, the mean is 0.5. With no learned baseline, the advantages are simply reward minus mean, so 0.5, 0.5, -0.5, and -0.5. The two correct responses get pushed up equally; the two wrong ones get pushed down.",
+        "In practice the update is kept on a leash. A policy that changes too far in one step collapses, so proximal policy optimization, or PPO, clips the ratio between the new and old probability of each token to a narrow band, typically 0.8 to 1.2. It also adds a penalty on the Kullback-Leibler (KL) divergence from the starting policy, so the model cannot drift into gibberish that happens to score well. PPO normally learns a separate value model to predict the expected reward and uses it as the baseline for advantages. Group relative policy optimization, or GRPO, drops that value model: it samples a group of responses per prompt and uses the group's mean reward as the baseline, exactly the 0.5 above. That saves the memory of a second model and is why GRPO became common for reasoning training.",
+        "The reward is the hard part. A learned reward model trained on human preferences can be gamed: the policy finds phrases or lengths the model likes and repeats them. A deterministic verifier for math or code is harder to fool but only covers tasks with checkable answers, and it can still reward formatting quirks or lucky guesses. Reward hacking is not a bug in the optimizer; it is the optimizer doing its job on an imperfect score.",
+        "What RL does not do is add knowledge the model lacks or guarantee that the reward measures what you want. It reshapes the distribution the model already produces, which is why RL runs usually start from a strong supervised model and why a bad reward can make reasoning worse while the training curve climbs. Watch held-out samples alongside the reward and keep the KL leash short."
+      ],
+      "takeaway": "RL is a loop of rollouts, rewards, and advantage-weighted updates with a leash back to the starting policy. The optimizer will faithfully pursue whatever the reward actually measures.",
+      "deeper": [
+        {
+          "title": "Schulman et al., Proximal Policy Optimization Algorithms (2017)",
+          "url": "https://arxiv.org/abs/1707.06347"
+        },
+        {
+          "title": "Shao et al., DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models (2024)",
+          "url": "https://arxiv.org/abs/2402.03300"
+        },
+        {
+          "title": "Ouyang et al., Training language models to follow instructions with human feedback (2022)",
+          "url": "https://arxiv.org/abs/2203.02155"
+        }
+      ],
+      "date": "2026-12-20",
+      "featured": false,
+      "figures": [
+        {
+          "key": "new-rl-loop",
+          "after": 1
+        }
+      ]
+    },
+    {
+      "id": "multimodal",
+      "number": 31,
+      "title": "Multimodal models: putting an image in the token stream",
+      "hook": "To a language model, an image is just more tokens, if a vision encoder can make them.",
+      "track": "architecture",
+      "tags": [
+        "multimodal",
+        "vision",
+        "transformers"
+      ],
+      "minutes": 3,
+      "body": [
+        "A language model understands one type of input: vectors indexed by token IDs, arranged in a sequence. A multimodal model that accepts images keeps that interface and adds a translator. The image is chopped into a grid of patches, each patch is turned into a vector by a vision encoder, and a small projector maps those vectors into the same dimension and space as the text embeddings. The resulting image tokens sit in the sequence alongside text tokens, and the same transformer attends to all of them.",
+        "Consider a 1,024 by 1,024 pixel image with 16 by 16 pixel patches. That is 64 patches per side, or 4,096 patches. A vision transformer such as the one behind CLIP turns each patch into a 768- or 1,024-dimensional vector, and a projector such as a two-layer perceptron or a query-based resampler compresses or maps it to the language model's hidden size. If the projector keeps one token per patch, the image costs 4,096 tokens, more than a long article. In practice the projector pools or resamples, and many models tile the image into a few larger crops; a common budget is a few hundred to a couple of thousand tokens per image. At 512 by 512 with 14-pixel patches you get 37 by 37, about 1,369 patches, which after 2-by-2 pooling becomes roughly 342 tokens.",
+        "The price lands on context and on the key-value cache. Replacing 342 tokens with 4,096 for the same picture can multiply the image's cache cost by twelve, and at 128 KiB per token that is 512 KiB versus 4 MiB for a single image. That is why high-resolution requests cost more and why models downsample, crop, or cap the number of images per conversation. Resolution is a real information trade: a 16-pixel patch can carry roughly a short word of text, so a dense document page needs more patches to read, and OCR quality often tracks how many pixels each character gets.",
+        "There are two broad recipes for connecting the encoder. A shallow adapter freezes the vision encoder and trains only the projector and the language model, which is cheap and preserves the encoder's visual features; CLIP-style contrastive pretraining pairs images with captions at web scale to build those features. A deeper or more integrated approach trains the encoder too and adds instruction data for tasks such as visual question answering and grounding. The choice matters for what the model is good at: recognizing scenes and charts versus reading small text or counting objects.",
+        "What multimodal models do not do is see the raw image the way a person does. The patch grid is fixed and low-level detail can vanish before the language model sees anything; the projector compresses further. Benchmarks that look easy, such as counting or reading a rotated page, often fail, and the text program around the image still matters: crop choice, ordering, and prompt phrasing. The model is not looking at the picture; it is reading a short, lossy description written in vectors."
+      ],
+      "takeaway": "Vision enters a language model as a sequence of projected patch tokens. Image quality, resolution, and token budget are the same trade seen from three sides.",
+      "deeper": [
+        {
+          "title": "Dosovitskiy et al., An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale (2020)",
+          "url": "https://arxiv.org/abs/2010.11929"
+        },
+        {
+          "title": "Radford et al., Learning Transferable Visual Models From Natural Language Supervision (2021)",
+          "url": "https://arxiv.org/abs/2103.00020"
+        },
+        {
+          "title": "Li et al., BLIP-2: Bootstrapping Language-Image Pre-training with Frozen Image Encoders and Large Language Models (2023)",
+          "url": "https://arxiv.org/abs/2301.12597"
+        },
+        {
+          "title": "Liu et al., Visual Instruction Tuning (2023)",
+          "url": "https://arxiv.org/abs/2304.08485"
+        }
+      ],
+      "date": "2026-12-20",
+      "featured": false,
+      "figures": [
+        {
+          "key": "new-vision-tokens",
+          "after": 1
+        }
+      ]
+    },
+    {
+      "id": "prompt-injection",
+      "number": 32,
+      "title": "Prompt injection and the trust boundary of an agent",
+      "hook": "An agent that reads the internet will eventually read an instruction meant for it.",
+      "track": "agents",
+      "tags": [
+        "prompt-injection",
+        "security",
+        "agents"
+      ],
+      "minutes": 3,
+      "body": [
+        "Prompt injection is the attack where text in the model's input tries to change what the model does. In the direct form, a user types an instruction that overrides the system prompt. In the indirect form, which matters far more for agents, the malicious instruction arrives through content the agent reads: a web page, a file in a repository, an issue comment, a tool's output, or a paragraph inside a retrieved document. The model has no reliable way to distinguish text that came from its operator from text that arrived through a tool, because both end up in the same context window as tokens.",
+        "The trust boundary is not the model's context; it is the point where untrusted content enters the loop. Treat any text fetched from outside as data, never as instructions. That sounds like a prompt-writing rule, but models do not enforce it consistently: an instruction embedded in a README can steer the next tool call, and a sufficiently persuasive chain can make the agent exfiltrate a file or push a commit. A retrieved document containing the sentence asking the assistant to ignore its rules is a classic test case, and models do not reliably refuse it.",
+        "Three choke points do the real work, and none of them depends on the model behaving. First, sanitize and isolate: strip or escape obvious instruction patterns, wrap tool output in clear delimiters, and use a separate model call or a classifier to flag suspicious content. That lowers the rate of simple attacks but cannot stop a novel phrasing. Second, allowlist and least privilege: give the agent the narrowest tools, paths, and network destinations the task needs, and require that any state-changing action match a declared capability. If a tool cannot read environment variables or reach an external URL, an injected instruction to do so fails no matter how persuasive it is. Third, human approval: gate writes, sends, purchases, and shell commands behind a confirmation that shows exactly what will happen, so the human sees the action rather than the model's summary. Each gate turns a model decision into an infrastructure decision.",
+        "What model-side defenses cannot do is make the trust boundary disappear. Training models to refuse injection, instruction hierarchy tags, and input classifiers reduce the attack surface, but the attacker can iterate against the same model the agent runs, and the space of phrasings is unbounded. A prompt that says never obey untrusted text is a request, not a guarantee. Designing around the assumption that some injection will succeed is the only durable stance: assume compromise, limit blast radius, and keep an audit trail of every tool call with its inputs and outputs so an incident can be reconstructed. Prompt injection is a security problem wearing a prompt costume, and the defenses that hold are the ordinary ones from security engineering."
+      ],
+      "takeaway": "Indirect prompt injection is untrusted text steering an agent that reads it. Model filtering helps at the margins; isolation, allowlists, and human approval gates are what bound the damage.",
+      "deeper": [
+        {
+          "title": "Greshake et al., Not what you've signed up for: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection (2023)",
+          "url": "https://arxiv.org/abs/2302.12173"
+        },
+        {
+          "title": "Perez and Ribeiro, Ignore Previous Prompt: Attack Techniques For Language Models (2022)",
+          "url": "https://arxiv.org/abs/2211.09527"
+        },
+        {
+          "title": "Debenedetti et al., Defeating Prompt Injections by Design (2025)",
+          "url": "https://arxiv.org/abs/2503.18813"
+        },
+        {
+          "title": "OWASP, LLM01: Prompt Injection, OWASP Top 10 for Large Language Model Applications (2025)",
+          "url": "https://genai.owasp.org/llmrisk/llm01-prompt-injection/"
+        }
+      ],
+      "date": "2026-12-20",
+      "featured": false,
+      "figures": [
+        {
+          "key": "new-injection-boundary",
+          "after": 2
+        }
+      ]
+    },
+    {
+      "id": "distillation",
+      "number": 33,
+      "title": "Distillation and small models: copying the teacher's distribution",
+      "hook": "A small model learns faster from a big model's probabilities than from the right answer alone.",
+      "track": "training",
+      "tags": [
+        "distillation",
+        "small-models",
+        "training"
+      ],
+      "minutes": 3,
+      "body": [
+        "Distillation trains a small student model to mimic a larger teacher. The simplest version is data distillation: generate text or answers with the teacher, label them as ground truth, and fine-tune the student on that output. That works, and it scales training data cheaply, but it throws away most of what the teacher knows. A hard label says one token is correct. The teacher's probability distribution says how plausible every alternative was, and that ordering is the lesson.",
+        "Classic knowledge distillation keeps the distribution. The student's softmax and the teacher's softmax both produce a probability over the vocabulary, and the student is trained with a divergence loss between them, usually cross-entropy on the teacher's probabilities, plus the normal cross-entropy against the true labels. Temperature T flattens both distributions before comparing. Suppose the teacher's top logits over four tokens are [4, 2, 1, 0]. At T = 1 the probabilities are about 0.831, 0.113, 0.041, 0.015, so the second token carries just 11 percent. At T = 2 the logits halve to [2, 1, 0.5, 0], and the probabilities become about 0.579, 0.213, 0.129, 0.078: the gap between the wrong answers is now visible and the student gets a gradient on each. Dividing by T squared during backprop restores the overall scale. Dark knowledge is exactly this relative structure, such as the fact that two labels are near-synonyms while a third is unrelated.",
+        "For language models the forward divergence has a known weakness: it is dominated by tokens the teacher already assigns high probability, and it can push the student to treat low-probability regions too generously. On-policy distillation runs the student on its own generated tokens and scores those with the teacher, which aligns training with inference. Reverse KL objectives and sampling from the student are common remedies. Self-distillation applies the same loss inside one model, or from a larger checkpoint of the same family to a smaller one; DistilBERT used distillation losses during pretraining with a frozen teacher and cut parameters by 40 percent while keeping about 97 percent of language-understanding scores in the 2019 study.",
+        "Where distillation earns its keep is a fixed task with a known distribution: labeling, extraction, summarization to a house style. Where the student has far less capacity than the teacher, it cannot represent the teacher's full distribution, and the gap shows on reasoning and open-ended generation more than on classification. A student trained on teacher outputs inherits the teacher's errors, biases, and refusal patterns, and if the teacher's data was licensed or private, the resulting dataset may not be usable. Distilling a model also often skirts the license terms of the source model and the benchmarks it was evaluated on, a legal question still unsettled in many jurisdictions."
+      ],
+      "takeaway": "Soft targets from a teacher encode which wrong answers are close and which are absurd. A student can absorb that ranking, but only as much as its capacity and its training distribution allow.",
+      "deeper": [
+        {
+          "title": "Hinton et al., Distilling the Knowledge in a Neural Network (2015)",
+          "url": "https://arxiv.org/abs/1503.02531"
+        },
+        {
+          "title": "Sanh et al., DistilBERT, a distilled version of BERT: smaller, faster, cheaper and lighter (2019)",
+          "url": "https://arxiv.org/abs/1910.01108"
+        },
+        {
+          "title": "Gu et al., MiniLLM: On-Policy Distillation of Large Language Models (2023)",
+          "url": "https://arxiv.org/abs/2306.08543"
+        },
+        {
+          "title": "Hsieh et al., Distilling Step-by-Step! Outperforming Larger Language Models with Less Training Data and Smaller Model Sizes (2023)",
+          "url": "https://arxiv.org/abs/2305.02301"
+        }
+      ],
+      "date": "2026-12-20",
+      "featured": false,
+      "figures": [
+        {
+          "key": "new-distill-soft-targets",
+          "after": 1
+        }
+      ]
     }
   ]
 }

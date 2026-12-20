@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Multimodal models: putting an image in the token stream | LLM Notes</title>
+<meta name="description" content="To a language model, an image is just more tokens, if a vision encoder can make them." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="wordmark" href="../index.html">LLM Notes</a>
+    <p class="tagline">Short, plain-English essays on how large language models work, from attention to agent harnesses.</p>
+    <nav class="masthead-nav"><a href="../index.html">Essays</a><a href="../topics.html">Topics</a><a href="../about.html">About</a></nav>
+  </div>
+</header>
+<main class="page essay">
+  <header class="essay-header">
+    <p class="eyebrow"><a href="../topics.html#architecture">Architecture</a> · 20 December 2026</p>
+    <h1 class="essay-title">Multimodal models: putting an image in the token stream</h1>
+    <p class="essay-standfirst">To a language model, an image is just more tokens, if a vision encoder can make them.</p>
+    <p class="essay-byline">By Atharva Patade · 2 min read</p>
+  </header>
+  <article class="essay-body">
+    <p><span class="dropcap">A</span> language model understands one type of input: vectors indexed by token IDs, arranged in a sequence. A multimodal model that accepts images keeps that interface and adds a translator. The image is chopped into a grid of patches, each patch is turned into a vector by a vision encoder, and a small projector maps those vectors into the same dimension and space as the text embeddings. The resulting image tokens sit in the sequence alongside text tokens, and the same transformer attends to all of them.</p>
+    <p>Consider a 1,024 by 1,024 pixel image with 16 by 16 pixel patches. That is 64 patches per side, or 4,096 patches. A vision transformer such as the one behind CLIP turns each patch into a 768- or 1,024-dimensional vector, and a projector such as a two-layer perceptron or a query-based resampler compresses or maps it to the language model's hidden size. If the projector keeps one token per patch, the image costs 4,096 tokens, more than a long article. In practice the projector pools or resamples, and many models tile the image into a few larger crops; a common budget is a few hundred to a couple of thousand tokens per image. At 512 by 512 with 14-pixel patches you get 37 by 37, about 1,369 patches, which after 2-by-2 pooling becomes roughly 342 tokens.</p>
+<figure class="essay-figure">
+  <div class="figure-frame"><svg viewBox="0 0 660 220" role="img" aria-label="Image patches to tokens pipeline">
+  <defs><marker id="arrVis" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#1d1d1f"/></marker></defs>
+  <g class="f-stroke">
+    <rect x="16" y="46" width="76" height="76"/>
+    <path d="M35 46 V122"/><path d="M54 46 V122"/><path d="M73 46 V122"/><path d="M16 65 H92"/><path d="M16 84 H92"/><path d="M16 103 H92"/>
+    <rect x="124" y="54" width="74" height="60"/>
+    <rect x="232" y="54" width="84" height="60"/>
+    <rect x="350" y="54" width="128" height="60"/>
+    <rect x="510" y="42" width="132" height="84"/>
+  </g>
+  <g class="f-line">
+    <path d="M92 84 H124" marker-end="url(#arrVis)"/>
+    <path d="M198 84 H232" marker-end="url(#arrVis)"/>
+    <path d="M316 84 H350" marker-end="url(#arrVis)"/>
+    <path d="M478 84 H510" marker-end="url(#arrVis)"/>
+  </g>
+  <g class="f-accent-fill">
+    <rect x="374" y="70" width="14" height="14"/><rect x="392" y="70" width="14" height="14"/><rect x="410" y="70" width="14" height="14"/><rect x="428" y="70" width="14" height="14"/>
+  </g>
+  <g class="f-label">
+    <text x="54" y="142" text-anchor="middle" class="f-small">16×16 patches</text>
+    <text x="161" y="80" text-anchor="middle">encoder</text><text x="161" y="96" text-anchor="middle" class="f-small">ViT</text>
+    <text x="274" y="80" text-anchor="middle">projector</text><text x="274" y="96" text-anchor="middle" class="f-small">MLP</text>
+    <text x="414" y="104" text-anchor="middle" class="f-small">image tokens</text>
+    <text x="576" y="72" text-anchor="middle">text tokens</text>
+    <text x="576" y="90" text-anchor="middle">+ image tokens</text>
+    <text x="576" y="106" text-anchor="middle" class="f-small">one sequence</text>
+    <text x="414" y="152" text-anchor="middle" class="f-small">342 tokens at 512 px, pooled</text>
+    <text x="576" y="152" text-anchor="middle" class="f-small">shared transformer</text>
+  </g>
+</svg></div>
+  <figcaption><span class="fig-caption">An image is cut into patches, encoded into vectors, projected into the language model's hidden size, and appended to the sequence as image tokens.</span><span class="fig-credit">Original diagram, adapted from Dosovitskiy et al., An Image is Worth 16x16 Words (2020), and Liu et al., Visual Instruction Tuning (2023).</span></figcaption>
+</figure>
+    <p>The price lands on context and on the key-value cache. Replacing 342 tokens with 4,096 for the same picture can multiply the image's cache cost by twelve, and at 128 KiB per token that is 512 KiB versus 4 MiB for a single image. That is why high-resolution requests cost more and why models downsample, crop, or cap the number of images per conversation. Resolution is a real information trade: a 16-pixel patch can carry roughly a short word of text, so a dense document page needs more patches to read, and OCR quality often tracks how many pixels each character gets.</p>
+    <p>There are two broad recipes for connecting the encoder. A shallow adapter freezes the vision encoder and trains only the projector and the language model, which is cheap and preserves the encoder's visual features; CLIP-style contrastive pretraining pairs images with captions at web scale to build those features. A deeper or more integrated approach trains the encoder too and adds instruction data for tasks such as visual question answering and grounding. The choice matters for what the model is good at: recognizing scenes and charts versus reading small text or counting objects.</p>
+    <p>What multimodal models do not do is see the raw image the way a person does. The patch grid is fixed and low-level detail can vanish before the language model sees anything; the projector compresses further. Benchmarks that look easy, such as counting or reading a rotated page, often fail, and the text program around the image still matters: crop choice, ordering, and prompt phrasing. The model is not looking at the picture; it is reading a short, lossy description written in vectors.</p>
+    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Vision enters a language model as a sequence of projected patch tokens. Image quality, resolution, and token budget are the same trade seen from three sides.</blockquote>
+    <p class="reference"><span class="ref-label">References</span> <a href="https://arxiv.org/abs/2010.11929" target="_blank" rel="noopener">Dosovitskiy et al., An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale (2020)</a>; <a href="https://arxiv.org/abs/2103.00020" target="_blank" rel="noopener">Radford et al., Learning Transferable Visual Models From Natural Language Supervision (2021)</a>; <a href="https://arxiv.org/abs/2301.12597" target="_blank" rel="noopener">Li et al., BLIP-2: Bootstrapping Language-Image Pre-training with Frozen Image Encoders and Large Language Models (2023)</a>; <a href="https://arxiv.org/abs/2304.08485" target="_blank" rel="noopener">Liu et al., Visual Instruction Tuning (2023)</a></p>
+    <p class="filed">Filed under multimodal · vision · transformers</p>
+  </article>
+  <nav class="post-nav"><a class="nav-prev" href="rl-toolkit.html"><span class="nav-dir">← Previous</span><span class="nav-title">The RL toolkit, without the notation</span></a><a class="nav-next" href="prompt-injection.html"><span class="nav-dir">Next →</span><span class="nav-title">Prompt injection and the trust boundary of an agent</span></a></nav>
+  <p class="back-line"><a href="../index.html">← All essays</a></p>
+</main>
+<footer class="colophon">
+  <div class="colophon-inner">
+    <p class="colophon-mark">LLM Notes</p>
+    <p>Written by Atharva Patade. Short, original essays on large language models, distilled from papers, code, and practice.</p>
+    <p>Last revised 20 December 2026. <a href="https://github.com/atharva-patade" target="_blank" rel="noopener">GitHub</a>.</p>
+  </div>
+</footer>
+</body>
+</html>

@@ -8,7 +8,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
 <link rel="stylesheet" href="../assets/style.css" />
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous" onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false});"></script>
 </head>
 <body>
 <header class="masthead">
@@ -23,17 +26,19 @@
     <p class="eyebrow"><a href="../topics.html#frontier">Frontier</a> · 16 December 2026</p>
     <h1 class="essay-title">Reading research without drowning</h1>
     <p class="essay-standfirst">Reproduce more than you read. Write more than you collect.</p>
-    <p class="essay-byline">By Atharva Patade · 1 min read</p>
+    <p class="essay-byline">By Atharva Patade · 2 min read</p>
   </header>
   <article class="essay-body">
-    <p><span class="dropcap">T</span>he field moves weekly, and that is the trap. A sustainable routine beats binge-reading: skim titles and abstracts daily, tag by theme, then read two or three papers properly each week and reproduce one small result each month.</p>
-    <p>You don't need to track everything. Three axes keep changing: attention and KV efficiency, post-training and reinforcement learning, and harnesses and evaluation. The rest (tokenization, normalization, residual streams) has been fairly stable for years.</p>
-    <p>For every paper you actually read, write four lines: the claim, the method, the evidence, and what you would test yourself. If you can't write it, you haven't understood it.</p>
+    <p><span class="dropcap">N</span>ew papers arrive faster than anyone can read them, so the goal is a filter, not coverage. A sustainable routine has three layers: a cheap daily skim, a small number of deep reads, and a monthly attempt to reproduce one small result. The skim is titles and abstracts, tagged by theme so you can find them later. The deep reads are chosen for relevance to what you are building, not for leaderboard position.</p>
+    <p>One classic routine uses three passes: a first pass over the title, abstract, introduction, section headings, and conclusions for a five-minute map; a second pass through the figures, method, and key results to understand the claim and its evidence; and a third pass through the details and assumptions needed to reproduce or critique it. The passes keep cost proportional to value: most papers deserve a first pass, and only a few deserve all three. A broad survey is a different tool. It is a map of a field, useful for seeing where a topic sits and which primary papers to open next, not a substitute for reading them.</p>
+    <p>For every paper you decide to read, write four lines: the claim, the method, the evidence, and the test you would run. A concrete example for a key-value (KV) cache paper: the claim is that decoding memory grows linearly with tokens at 128 KiB per token for a 32-layer, 8-KV-head, 128-dimension model in 16-bit floating point (fp16); the method is the formula $2 \times L \times T \times H_{kv} \times d \times 2$ bytes; the evidence is the measured cache at 8,192 tokens, about 1 GiB; and the test is to compute the same number for a 128K context and compare it with the model weights. The arithmetic is 2 times 32 times 8 times 128 times 2, or 131,072 bytes per token, and 8,192 tokens times 128 KiB is 1 GiB.</p>
+    <p>The axes that move fastest are attention and cache efficiency, post-training and reinforcement learning, and the harness and evaluation layer; other parts of the stack, such as tokenization or normalization, change less often but are not frozen. Tracking three axes is a time budget, not a claim that everything else is settled.</p>
+    <p>If you cannot write the four lines, you have not understood the paper well enough to use it. If you can, the note is worth more than a saved link, and the monthly reproduction turns it into something you can debug.</p>
     <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>A weekly reading block plus a monthly reproduction is worth more than a hundred bookmarked papers.</blockquote>
-    <p class="reference"><span class="ref-label">Reference</span> <a href="https://arxiv.org/abs/2303.18223" target="_blank" rel="noopener">A Survey of Large Language Models (Zhao et al., 2023)</a></p>
-    <p class="filed">Filed under research-routine</p>
+    <p class="reference"><span class="ref-label">References</span> <a href="https://dl.acm.org/doi/10.1145/1273445.1273458" target="_blank" rel="noopener">Keshav, How to Read a Paper (2007)</a>; <a href="https://arxiv.org/abs/2303.18223" target="_blank" rel="noopener">Zhao et al., A Survey of Large Language Models (2023)</a></p>
+    <p class="filed">Filed under reading · research-routine</p>
   </article>
-  <nav class="post-nav"><a class="nav-prev" href="trusting-agents.html"><span class="nav-dir">← Previous</span><span class="nav-title">Trusting agents: evals, sandboxes, and pass^k</span></a><a class="nav-next" href="frontier-2026.html"><span class="nav-dir">Next →</span><span class="nav-title">The 2026 frontier in five shifts</span></a></nav>
+  <nav class="post-nav"><a class="nav-prev" href="trusting-agents.html"><span class="nav-dir">← Previous</span><span class="nav-title">How to trust an agent</span></a><a class="nav-next" href="frontier-2026.html"><span class="nav-dir">Next →</span><span class="nav-title">Five shifts moving the frontier</span></a></nav>
   <p class="back-line"><a href="../index.html">← All essays</a></p>
 </main>
 <footer class="colophon">

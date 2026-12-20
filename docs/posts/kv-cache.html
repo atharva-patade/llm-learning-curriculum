@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>The KV cache: why long context is expensive | LLM Notes</title>
-<meta name="description" content="Generation is cheap in math and expensive in memory." />
+<meta name="description" content="Caching keys and values makes each decode step cheaper, but the cache itself becomes the bill." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
@@ -25,37 +25,60 @@
   <header class="essay-header">
     <p class="eyebrow"><a href="../topics.html#foundations">Foundations</a> · 26 November 2026</p>
     <h1 class="essay-title">The KV cache: why long context is expensive</h1>
-    <p class="essay-standfirst">Generation is cheap in math and expensive in memory.</p>
-    <p class="essay-byline">By Atharva Patade · 1 min read</p>
+    <p class="essay-standfirst">Caching keys and values makes each decode step cheaper, but the cache itself becomes the bill.</p>
+    <p class="essay-byline">By Atharva Patade · 3 min read</p>
   </header>
   <article class="essay-body">
-    <p><span class="dropcap">T</span>o generate one token, a model needs keys and values for every token before it. Without caching, each decode step would recompute them for the whole history. The KV cache stores them once and reuses them, turning each decode step from quadratic in length to linear (total generation from cubic to quadratic).</p>
-    <p>The bill is simple arithmetic: $$\mathrm{KV\ bytes} = 2 \cdot L \cdot T \cdot H_{kv} \cdot d_{head} \cdot \text{bytes}$$ At 128K context this can dwarf the model weights themselves, and it grows linearly with every turn of a conversation or every tool call in an agent loop.</p>
+    <p><span class="dropcap">T</span>o generate one token, a decoder attends over every earlier position, and each earlier position needs its key and value vectors. Without caching, every decode step would re-project the entire history. The key-value cache (KV cache) stores those vectors once, so each new token computes queries, keys, and values for itself and reads the rest from memory. That changes the cost at two different levels. Per decode step, the attention arithmetic drops from quadratic in the sequence length $N$ to linear. Across a full generation of $N$ steps, total work drops from cubic to roughly quadratic. Attention's own $N^2$ term never disappears; the cache removes recomputation, not the quadratic comparison.</p>
+    <p>The size is plain arithmetic. Each token keeps one key and one value vector per layer per key-value head. With $H_{kv}$ the number of key-value heads, $d_{\text{head}}$ the width of each head, and $L$ layers, the cache for $T$ tokens is $$\text{KV bytes} = 2 \cdot L \cdot T \cdot H_{kv} \cdot d_{\text{head}} \cdot b$$ where $b$ is the bytes per stored value, 2 for 16-bit floats. The leading 2 is for the key and value tensors; in multi-head attention $H_{kv}$ equals the number of query heads, and in grouped-query attention (GQA) it is smaller because several query heads share one key-value head.</p>
+    <p>Take Llama 3 8B. It has 32 layers, 32 query heads but only 8 key-value heads under GQA, and $d_{\text{head}} = 128$, stored in 16 bits. One token costs $2 \times 32 \times 8 \times 128 \times 2 = 131{,}072$ bytes, or 128 KiB. At 4K tokens that is 512 MiB; at 32K it is 4 GiB; at 128K it is 16 GiB. The model's own weights, 8 billion parameters at 2 bytes each, come to 16 GB, about 14.9 GiB. So at 128K the cache is roughly the size of the weights, and every concurrent request adds another copy. Sixteen requests with 8K tokens each add $16 \times 8{,}192 \times 128\text{ KiB} = 16$ GiB on top. Without grouped-query attention, keeping all 32 key-value heads, the same model would cost 512 KiB per token and 64 GiB at 128K; that sharing is a fourfold cut, not a rounding detail.</p>
 <figure class="essay-figure">
-  <div class="figure-frame"><svg viewBox="0 0 660 210" role="img" aria-label="KV cache growth">
+  <div class="figure-frame"><svg viewBox="0 0 660 245" role="img" aria-label="KV cache size in GiB for Llama 3 8B at 16K to 128K tokens">
   <g class="f-label">
-    <text x="16" y="26" class="f-mono">KV bytes = 2 · layers · tokens · kv_heads · head_dim · bytes</text>
+    <text x="14" y="24" class="f-mono">KV bytes = 2 · L · T · H_kv · d_head · bytes_per_value</text>
   </g>
-  <g class="f-line"><path d="M60 190 H620"/><path d="M60 190 V40"/></g>
+  <g class="f-line">
+    <path d="M90 190 V50 M90 190 H630"/>
+  </g>
   <g class="f-label f-small">
-    <text x="18" y="44">size</text><text x="18" y="58">(GB)</text>
-    <text x="60" y="204" text-anchor="middle">4K</text><text x="212" y="204" text-anchor="middle">32K</text><text x="364" y="204" text-anchor="middle">64K</text><text x="516" y="204" text-anchor="middle">128K</text>
-    <text x="620" y="204" text-anchor="middle">context</text>
+    <text x="82" y="194" text-anchor="end">0</text>
+    <text x="82" y="159" text-anchor="end">4</text>
+    <text x="82" y="124" text-anchor="end">8</text>
+    <text x="82" y="89" text-anchor="end">12</text>
+    <text x="82" y="54" text-anchor="end">16</text>
+    <text x="46" y="120" text-anchor="middle">GiB</text>
   </g>
-  <g class="f-line" stroke-dasharray="3 4"><path d="M60 140 H620"/></g>
-  <g class="f-label f-small"><text x="624" y="144" text-anchor="end">weights</text></g>
-  <g class="f-stroke"><rect x="52" y="166" width="34" height="24"/><rect x="204" y="132" width="34" height="58"/><rect x="356" y="90" width="34" height="100"/><rect x="508" y="24" width="34" height="166"/></g>
-  <g class="f-accent-fill"><rect x="508" y="24" width="34" height="166" opacity=".18"/></g>
-  <g class="f-label f-small"><text x="69" y="160" text-anchor="middle">1×</text><text x="221" y="126" text-anchor="middle">8×</text><text x="373" y="84" text-anchor="middle">16×</text><text x="525" y="18" text-anchor="middle">32×</text></g>
+  <g class="f-stroke">
+    <rect x="117" y="173" width="48" height="17" fill="none"/>
+    <rect x="257" y="155" width="48" height="35" fill="none"/>
+    <rect x="397" y="120" width="48" height="70" fill="none"/>
+    <rect x="537" y="50" width="48" height="140" fill="none"/>
+  </g>
+  <g class="f-line" stroke-dasharray="4 4">
+    <path d="M90 60 H530"/>
+  </g>
+  <g class="f-label f-small">
+    <text x="98" y="54">weights, 14.9 GiB</text>
+    <text x="141" y="208" text-anchor="middle">16K</text>
+    <text x="281" y="208" text-anchor="middle">32K</text>
+    <text x="421" y="208" text-anchor="middle">64K</text>
+    <text x="561" y="208" text-anchor="middle">128K</text>
+    <text x="141" y="166" text-anchor="middle">2 GiB</text>
+    <text x="281" y="148" text-anchor="middle">4 GiB</text>
+    <text x="421" y="113" text-anchor="middle">8 GiB</text>
+    <text x="561" y="43" text-anchor="middle">16 GiB</text>
+    <text x="360" y="236" text-anchor="middle">Llama 3 8B, fp16: 128 KiB per token; context length (tokens)</text>
+  </g>
 </svg></div>
-  <figcaption><span class="fig-caption">The KV cache grows linearly with every token, and at long contexts it can outweigh the model weights.</span><span class="fig-credit">Original diagram; memory term from the KV-cache formulation in the standard transformer literature.</span></figcaption>
+  <figcaption><span class="fig-caption">KV-cache size for Llama 3 8B in 16-bit precision: 128 KiB per token, so 16 GiB at 128K tokens, almost exactly the 14.9 GiB of fp16 weights.</span><span class="fig-credit">Original chart; formula and memory scaling adapted from Shazeer, “Fast Transformer Decoding: One Write-Head is All You Need” (2019), and Pope et al., “Efficiently Scaling Transformer Inference” (2022).</span></figcaption>
 </figure>
-    <p>This is why almost every modern architectural idea is a cache-reduction trick: share KV heads (GQA), compress them into a latent (MLA), bound attention to a window (sliding window), or replace most layers with fixed-size recurrent states (hybrids).</p>
-    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>The KV cache is the true price of long context. Architecture innovation is mostly cache innovation.</blockquote>
-    <p class="reference"><span class="ref-label">References</span> <a href="https://arxiv.org/abs/2211.05102" target="_blank" rel="noopener">Pope et al., Efficiently Scaling Transformer Inference (2022)</a>; <a href="https://arxiv.org/abs/1911.02150" target="_blank" rel="noopener">Shazeer, Fast Transformer Decoding: One Write-Head is All You Need (2019)</a></p>
+    <p>Decode is where this bites. Each step reads all the weights once, about 16 GB, plus the cache, to produce a single token. The arithmetic per byte read is tiny, so the graphics memory bandwidth sets the pace. Doubling the batch mostly reuses the same weight read, but the cache reads scale with every sequence, which is why long-context serving is described in cache bytes rather than in operations.</p>
+    <p>What the cache does not do is more than reshape the constant factors. Prefilling a long prompt still scores every query against every key, so the quadratic attention work remains and falls on compute. Nor is the cache free of quality trade-offs to shrink it: grouped-query and multi-query attention cut $H_{kv}$, multi-head latent attention compresses keys and values into a low-rank latent, sliding windows cap $T$, and recurrent hybrids replace most layers with a fixed-size state, each giving up some exact recall. Many recent architecture changes target this cache, but not all of them: faster attention kernels and sparse patterns target the arithmetic instead. And the cache is not memory in any durable sense; it is discarded when the request ends and cannot remember last week's conversation.</p>
+    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>The KV cache trades recomputation for memory: each decode step gets cheaper, and the linearly growing cache becomes the true price of long context.</blockquote>
+    <p class="reference"><span class="ref-label">References</span> <a href="https://arxiv.org/abs/1911.02150" target="_blank" rel="noopener">Shazeer, Fast Transformer Decoding: One Write-Head is All You Need (2019)</a>; <a href="https://arxiv.org/abs/2211.05102" target="_blank" rel="noopener">Pope et al., Efficiently Scaling Transformer Inference (2022)</a>; <a href="https://arxiv.org/abs/2305.13245" target="_blank" rel="noopener">Ainslie et al., GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints (2023)</a></p>
     <p class="filed">Filed under kv-cache · inference</p>
   </article>
-  <nav class="post-nav"><a class="nav-prev" href="attention-is-quadratic.html"><span class="nav-dir">← Previous</span><span class="nav-title">Why attention is quadratic, and why that's not the real problem</span></a><a class="nav-next" href="position-rope.html"><span class="nav-dir">Next →</span><span class="nav-title">Position: why RoPE won</span></a></nav>
+  <nav class="post-nav"><a class="nav-prev" href="attention-is-quadratic.html"><span class="nav-dir">← Previous</span><span class="nav-title">Attention is quadratic in sequence length</span></a><a class="nav-next" href="position-rope.html"><span class="nav-dir">Next →</span><span class="nav-title">Position: why RoPE won</span></a></nav>
   <p class="back-line"><a href="../index.html">← All essays</a></p>
 </main>
 <footer class="colophon">

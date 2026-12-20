@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Attention is content-based routing | LLM Notes</title>
-<meta name="description" content="Queries match keys; softmax decides how much each value contributes." />
+<meta name="description" content="Attention asks which earlier tokens should inform this one, and how much, using dot products rather than a fixed window." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
@@ -25,54 +25,71 @@
   <header class="essay-header">
     <p class="eyebrow"><a href="../topics.html#foundations">Foundations</a> · 24 November 2026</p>
     <h1 class="essay-title">Attention is content-based routing</h1>
-    <p class="essay-standfirst">Queries match keys; softmax decides how much each value contributes.</p>
-    <p class="essay-byline">By Atharva Patade · 1 min read</p>
+    <p class="essay-standfirst">Attention asks which earlier tokens should inform this one, and how much, using dot products rather than a fixed window.</p>
+    <p class="essay-byline">By Atharva Patade · 2 min read</p>
   </header>
   <article class="essay-body">
-    <p><span class="dropcap">A</span>ttention answers one question: when updating this token, which other tokens matter, and how much? Each token projects into three vectors: a <strong>query</strong> (what I'm looking for), a <strong>key</strong> (what I offer for matching), and a <strong>value</strong> (what I pass along if chosen).</p>
-    <p>Scores are the dot product of query and key, divided by the square root of the head dimension, masked so a token cannot see the future, and normalized with softmax: $\mathrm{softmax}\!\left(QK^\top/\sqrt{d_k}\right)V$. Those weights blend the value vectors into a new representation. The scaling matters: without it, dot products grow with dimension and softmax saturates.</p>
+    <p><span class="dropcap">A</span>ttention is the only part of a transformer that moves information between positions. Each token's vector is projected by three learned matrices into three vectors: a query, what this position is looking for; a key, what this position offers as a match; and a value, what it passes along if chosen. The name is a metaphor. Nothing is looked up in a table. The mechanics are dot products and a weighted average.</p>
+    <p>For a single head, every query is dotted with every key. With $d_k$ the head width, each dot product is divided by $\sqrt{d_k}$ before the softmax. The reason is scale: if query and key entries are roughly independent with unit variance, their dot product over $d_k$ terms has variance $d_k$, so standard deviation $\sqrt{d_k}$. At $d_k = 64$ that is 8, and raw scores in the tens push exponentials into a near one-hot distribution where gradients vanish. Dividing by 8 restores unit scale. In a decoder, a causal mask sets scores for future positions to minus infinity before the softmax, so a token cannot read ahead. The result is a row of weights that sums to one, and the head's output is the weighted sum $\sum_j a_{ij} v_j$.</p>
 <figure class="essay-figure">
-  <div class="figure-frame"><svg viewBox="0 0 660 190" role="img" aria-label="Scaled dot-product attention flow">
+  <div class="figure-frame"><svg viewBox="0 0 660 200" role="img" aria-label="Attention head with concatenation and output projection">
+  <defs>
+    <marker id="arr-attn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#1d1d1f"/>
+    </marker>
+  </defs>
   <g class="f-stroke">
-    <rect x="8" y="66" width="82" height="58"/>
-    <rect x="126" y="20" width="60" height="32"/>
-    <rect x="126" y="79" width="60" height="32"/>
-    <rect x="126" y="138" width="60" height="32"/>
-    <rect x="228" y="44" width="96" height="100"/>
-    <rect x="358" y="58" width="88" height="72"/>
-    <rect x="480" y="58" width="72" height="72"/>
-    <rect x="586" y="58" width="66" height="72"/>
+    <rect x="8" y="70" width="66" height="56" fill="none"/>
+    <rect x="100" y="26" width="48" height="26" fill="none"/>
+    <rect x="100" y="77" width="48" height="26" fill="none"/>
+    <rect x="100" y="128" width="48" height="26" fill="none"/>
+    <rect x="180" y="48" width="84" height="96" fill="none"/>
+    <rect x="292" y="52" width="72" height="88" fill="none"/>
+    <rect x="392" y="52" width="76" height="88" fill="none"/>
+    <rect x="490" y="62" width="64" height="68" fill="none"/>
+    <rect x="580" y="62" width="68" height="68" fill="none"/>
   </g>
   <g class="f-line">
-    <path d="M90 95 H108 V36 H126"/><path d="M108 95 V95 H126"/><path d="M108 95 V154 H126"/>
-    <path d="M186 36 H206 V78 H228"/><path d="M186 95 H207 V94 H228"/><path d="M186 154 H206 V112 H228"/>
-    <path d="M324 94 H358"/><path d="M446 94 H480"/><path d="M552 94 H586"/>
+    <path d="M74 98 H88 V39 H100" marker-end="url(#arr-attn)"/>
+    <path d="M74 98 H88 V90 H100" marker-end="url(#arr-attn)"/>
+    <path d="M74 98 H88 V141 H100" marker-end="url(#arr-attn)"/>
+    <path d="M148 39 H164 V74 H180" marker-end="url(#arr-attn)"/>
+    <path d="M148 90 H180" marker-end="url(#arr-attn)"/>
+    <path d="M148 141 V168 H430 V140" marker-end="url(#arr-attn)"/>
+    <path d="M264 98 H292" marker-end="url(#arr-attn)"/>
+    <path d="M364 98 H392" marker-end="url(#arr-attn)"/>
+    <path d="M468 98 H490" marker-end="url(#arr-attn)"/>
+    <path d="M554 98 H580" marker-end="url(#arr-attn)"/>
   </g>
   <g class="f-label">
-    <text x="49" y="100" text-anchor="middle">X</text>
-    <text x="49" y="115" text-anchor="middle" class="f-small">tokens</text>
-    <text x="156" y="41" text-anchor="middle">Q</text>
-    <text x="156" y="100" text-anchor="middle">K</text>
-    <text x="156" y="159" text-anchor="middle">V</text>
-    <text x="276" y="88" text-anchor="middle">QKᵀ / √d</text>
-    <text x="276" y="106" text-anchor="middle" class="f-small">scores</text>
-    <text x="402" y="88" text-anchor="middle">softmax</text>
-    <text x="402" y="106" text-anchor="middle" class="f-small">weights A</text>
-    <text x="516" y="88" text-anchor="middle">A · V</text>
-    <text x="516" y="106" text-anchor="middle" class="f-small">mix values</text>
-    <text x="619" y="88" text-anchor="middle">Z</text>
-    <text x="619" y="106" text-anchor="middle" class="f-small">context</text>
-    <text x="268" y="128" text-anchor="middle" class="f-small">causal mask</text>
+    <text x="41" y="94" text-anchor="middle">X</text>
+    <text x="41" y="112" text-anchor="middle" class="f-small">tokens</text>
+    <text x="124" y="43" text-anchor="middle">Q</text>
+    <text x="124" y="94" text-anchor="middle">K</text>
+    <text x="124" y="145" text-anchor="middle">V</text>
+    <text x="222" y="90" text-anchor="middle">QKᵀ / √d</text>
+    <text x="222" y="108" text-anchor="middle" class="f-small">scores</text>
+    <text x="328" y="92" text-anchor="middle">softmax</text>
+    <text x="328" y="110" text-anchor="middle" class="f-small">weights A</text>
+    <text x="430" y="92" text-anchor="middle">A · V</text>
+    <text x="430" y="110" text-anchor="middle" class="f-small">mix values</text>
+    <text x="522" y="92" text-anchor="middle">concat</text>
+    <text x="522" y="110" text-anchor="middle" class="f-small">heads</text>
+    <text x="614" y="92" text-anchor="middle">Wᴼ</text>
+    <text x="614" y="110" text-anchor="middle" class="f-small">output</text>
+    <text x="210" y="188" text-anchor="middle" class="f-small">V bypasses the scores</text>
   </g>
 </svg></div>
-  <figcaption><span class="fig-caption">Scaled dot-product attention: queries match keys, softmax normalizes the match, and the weights blend the values.</span><span class="fig-credit">Original diagram, adapted from Vaswani et al., “Attention Is All You Need” (2017).</span></figcaption>
+  <figcaption><span class="fig-caption">One attention head: queries match keys, scaled by the square root of the head width, softmax normalizes the scores, and the weights blend the values; heads are concatenated and mixed by the output projection W^O.</span><span class="fig-credit">Original diagram, adapted from Vaswani et al., “Attention Is All You Need” (2017).</span></figcaption>
 </figure>
-    <p>Multi-head attention simply runs this several times in parallel with different projections. Different heads can track different relationships, such as nearby syntax, long-range references, or repeated patterns, and their outputs are concatenated. Nothing is hand-coded; the routing pattern is learned.</p>
-    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Attention is a differentiable lookup: queries match keys, and values get blended by the match strength.</blockquote>
-    <p class="reference"><span class="ref-label">Reference</span> <a href="https://arxiv.org/abs/1706.03762" target="_blank" rel="noopener">Vaswani et al., Attention Is All You Need (2017)</a></p>
+    <p>A three-token toy shows the arithmetic. Suppose token 3's query meets keys 1, 2, and 3 with raw dot products 4, 2, and 2, and $d_k = 4$. Divide by $\sqrt{4} = 2$ to get scores 2, 1, and 1. Exponentiate to 7.39, 2.72, and 2.72, sum to 12.83, and divide for weights of 0.576, 0.212, and 0.212. If the three value vectors are (1, 1), (0, 1), and (1, 0), the mixed output is $0.576(1,1) + 0.212(0,1) + 0.212(1,0) = (0.788, 0.788)$. Token 3 now carries a blend of all three values, weighted by how well each key matched its query.</p>
+    <p>Multi-head attention runs this in parallel $h$ times with separate projections, typically with $d_k = d_{\text{model}} / h$ so the total cost stays the same. The head outputs are concatenated back to width $d_{\text{model}}$ and passed through a learned output matrix $W^O$ that mixes information across heads. Concatenation alone would leave each head's contribution in its own slice of the vector; $W^O$ is what lets heads combine. The figure shows the full path from tokens through $W^O$.</p>
+    <p>What this does not buy you is a human-readable explanation. Attention weights are one layer's soft routing, and the projections that produced the queries and keys were learned from data. Calling a particular head the syntax head is a post-hoc story that often does not survive a second dataset, and a large attention weight does not imply large causal influence, because later layers can overwrite a value. Attention also only mixes what is present: facts the weights never encoded cannot appear in the blend. The per-token feed-forward network that follows each attention sublayer does most of the rest of the computation.</p>
+    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Attention is a differentiable lookup: queries score keys, softmax turns scores into shares, and the values are pooled in proportion before an output projection mixes the heads.</blockquote>
+    <p class="reference"><span class="ref-label">References</span> <a href="https://arxiv.org/abs/1706.03762" target="_blank" rel="noopener">Vaswani et al., Attention Is All You Need (2017)</a>; <a href="https://arxiv.org/abs/1902.10186" target="_blank" rel="noopener">Jain and Wallace, Attention is not Explanation (2019)</a></p>
     <p class="filed">Filed under attention · qkv</p>
   </article>
-  <nav class="post-nav"><a class="nav-prev" href="what-an-llm-computes.html"><span class="nav-dir">← Previous</span><span class="nav-title">What an LLM actually computes</span></a><a class="nav-next" href="attention-is-quadratic.html"><span class="nav-dir">Next →</span><span class="nav-title">Why attention is quadratic, and why that's not the real problem</span></a></nav>
+  <nav class="post-nav"><a class="nav-prev" href="what-an-llm-computes.html"><span class="nav-dir">← Previous</span><span class="nav-title">What an LLM actually computes</span></a><a class="nav-next" href="attention-is-quadratic.html"><span class="nav-dir">Next →</span><span class="nav-title">Attention is quadratic in sequence length</span></a></nav>
   <p class="back-line"><a href="../index.html">← All essays</a></p>
 </main>
 <footer class="colophon">

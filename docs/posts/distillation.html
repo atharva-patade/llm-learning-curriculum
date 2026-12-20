@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Distillation and small models: copying the teacher's distribution | LLM Notes</title>
+<meta name="description" content="A small model learns faster from a big model's probabilities than from the right answer alone." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="wordmark" href="../index.html">LLM Notes</a>
+    <p class="tagline">Short, plain-English essays on how large language models work, from attention to agent harnesses.</p>
+    <nav class="masthead-nav"><a href="../index.html">Essays</a><a href="../topics.html">Topics</a><a href="../about.html">About</a></nav>
+  </div>
+</header>
+<main class="page essay">
+  <header class="essay-header">
+    <p class="eyebrow"><a href="../topics.html#training">Training</a> · 20 December 2026</p>
+    <h1 class="essay-title">Distillation and small models: copying the teacher's distribution</h1>
+    <p class="essay-standfirst">A small model learns faster from a big model's probabilities than from the right answer alone.</p>
+    <p class="essay-byline">By Atharva Patade · 2 min read</p>
+  </header>
+  <article class="essay-body">
+    <p><span class="dropcap">D</span>istillation trains a small student model to mimic a larger teacher. The simplest version is data distillation: generate text or answers with the teacher, label them as ground truth, and fine-tune the student on that output. That works, and it scales training data cheaply, but it throws away most of what the teacher knows. A hard label says one token is correct. The teacher's probability distribution says how plausible every alternative was, and that ordering is the lesson.</p>
+    <p>Classic knowledge distillation keeps the distribution. The student's softmax and the teacher's softmax both produce a probability over the vocabulary, and the student is trained with a divergence loss between them, usually cross-entropy on the teacher's probabilities, plus the normal cross-entropy against the true labels. Temperature T flattens both distributions before comparing. Suppose the teacher's top logits over four tokens are [4, 2, 1, 0]. At T = 1 the probabilities are about 0.831, 0.113, 0.041, 0.015, so the second token carries just 11 percent. At T = 2 the logits halve to [2, 1, 0.5, 0], and the probabilities become about 0.579, 0.213, 0.129, 0.078: the gap between the wrong answers is now visible and the student gets a gradient on each. Dividing by T squared during backprop restores the overall scale. Dark knowledge is exactly this relative structure, such as the fact that two labels are near-synonyms while a third is unrelated.</p>
+<figure class="essay-figure">
+  <div class="figure-frame"><svg viewBox="0 0 660 230" role="img" aria-label="Hard label versus teacher soft targets">
+  <g class="f-line"><path d="M60 176 H620"/><path d="M60 176 V30"/></g>
+  <g class="f-label f-small">
+    <text class="f-small" x="16" y="38">probability</text>
+    <text class="f-small" x="180" y="216" text-anchor="middle">hard label</text>
+    <text class="f-small" x="330" y="216" text-anchor="middle">teacher, T = 1</text>
+    <text class="f-small" x="480" y="216" text-anchor="middle">teacher, T = 2</text>
+  </g>
+  <g class="f-stroke" fill="none">
+    <rect x="150" y="56" width="22" height="120"/><rect x="182" y="174" width="22" height="2"/><rect x="214" y="174" width="22" height="2"/><rect x="246" y="174" width="22" height="2"/>
+    <rect x="300" y="76" width="22" height="100"/><rect x="332" y="162" width="22" height="14"/><rect x="364" y="171" width="22" height="5"/><rect x="396" y="174" width="22" height="2"/>
+  </g>
+  <g class="f-accent-stroke" fill="none">
+    <rect x="450" y="106" width="22" height="70"/><rect x="482" y="150" width="22" height="26"/><rect x="514" y="161" width="22" height="15"/><rect x="546" y="167" width="22" height="9"/>
+  </g>
+  <g class="f-label f-small" text-anchor="middle">
+    <text class="f-small" x="161" y="192">A</text><text class="f-small" x="193" y="192">B</text><text class="f-small" x="225" y="192">C</text><text class="f-small" x="257" y="192">D</text>
+    <text class="f-small" x="311" y="192">A</text><text class="f-small" x="343" y="192">B</text><text class="f-small" x="375" y="192">C</text><text class="f-small" x="407" y="192">D</text>
+    <text class="f-small" x="461" y="192">A</text><text class="f-small" x="493" y="192">B</text><text class="f-small" x="525" y="192">C</text><text class="f-small" x="557" y="192">D</text>
+  </g>
+  <g class="f-label f-small"><text class="f-accent-fill" x="545" y="88" text-anchor="middle">B ranked close to A</text></g>
+</svg></div>
+  <figcaption><span class="fig-caption">A hard label assigns all probability to one token; the teacher's softened distribution at T = 2 ranks the alternatives, and the student is trained to match that ranking.</span><span class="fig-credit">Original chart, illustrative; adapted from Hinton et al., Distilling the Knowledge in a Neural Network (2015).</span></figcaption>
+</figure>
+    <p>For language models the forward divergence has a known weakness: it is dominated by tokens the teacher already assigns high probability, and it can push the student to treat low-probability regions too generously. On-policy distillation runs the student on its own generated tokens and scores those with the teacher, which aligns training with inference. Reverse KL objectives and sampling from the student are common remedies. Self-distillation applies the same loss inside one model, or from a larger checkpoint of the same family to a smaller one; DistilBERT used distillation losses during pretraining with a frozen teacher and cut parameters by 40 percent while keeping about 97 percent of language-understanding scores in the 2019 study.</p>
+    <p>Where distillation earns its keep is a fixed task with a known distribution: labeling, extraction, summarization to a house style. Where the student has far less capacity than the teacher, it cannot represent the teacher's full distribution, and the gap shows on reasoning and open-ended generation more than on classification. A student trained on teacher outputs inherits the teacher's errors, biases, and refusal patterns, and if the teacher's data was licensed or private, the resulting dataset may not be usable. Distilling a model also often skirts the license terms of the source model and the benchmarks it was evaluated on, a legal question still unsettled in many jurisdictions.</p>
+    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Soft targets from a teacher encode which wrong answers are close and which are absurd. A student can absorb that ranking, but only as much as its capacity and its training distribution allow.</blockquote>
+    <p class="reference"><span class="ref-label">References</span> <a href="https://arxiv.org/abs/1503.02531" target="_blank" rel="noopener">Hinton et al., Distilling the Knowledge in a Neural Network (2015)</a>; <a href="https://arxiv.org/abs/1910.01108" target="_blank" rel="noopener">Sanh et al., DistilBERT, a distilled version of BERT: smaller, faster, cheaper and lighter (2019)</a>; <a href="https://arxiv.org/abs/2306.08543" target="_blank" rel="noopener">Gu et al., MiniLLM: On-Policy Distillation of Large Language Models (2023)</a>; <a href="https://arxiv.org/abs/2305.02301" target="_blank" rel="noopener">Hsieh et al., Distilling Step-by-Step! Outperforming Larger Language Models with Less Training Data and Smaller Model Sizes (2023)</a></p>
+    <p class="filed">Filed under distillation · small-models · training</p>
+  </article>
+  <nav class="post-nav"><a class="nav-prev" href="prompt-injection.html"><span class="nav-dir">← Previous</span><span class="nav-title">Prompt injection and the trust boundary of an agent</span></a></nav>
+  <p class="back-line"><a href="../index.html">← All essays</a></p>
+</main>
+<footer class="colophon">
+  <div class="colophon-inner">
+    <p class="colophon-mark">LLM Notes</p>
+    <p>Written by Atharva Patade. Short, original essays on large language models, distilled from papers, code, and practice.</p>
+    <p>Last revised 20 December 2026. <a href="https://github.com/atharva-patade" target="_blank" rel="noopener">GitHub</a>.</p>
+  </div>
+</footer>
+</body>
+</html>

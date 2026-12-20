@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Long context, honestly | LLM Notes</title>
+<meta name="description" content="A one-million-token window is a capacity claim, not an accuracy claim." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="wordmark" href="../index.html">LLM Notes</a>
+    <p class="tagline">Short, plain-English essays on how large language models work, from attention to agent harnesses.</p>
+    <nav class="masthead-nav"><a href="../index.html">Essays</a><a href="../topics.html">Topics</a><a href="../about.html">About</a></nav>
+  </div>
+</header>
+<main class="page essay">
+  <header class="essay-header">
+    <p class="eyebrow"><a href="../topics.html#architecture">Architecture</a> · 20 December 2026</p>
+    <h1 class="essay-title">Long context, honestly</h1>
+    <p class="essay-standfirst">A one-million-token window is a capacity claim, not an accuracy claim.</p>
+    <p class="essay-byline">By Atharva Patade · 2 min read</p>
+  </header>
+  <article class="essay-body">
+    <p><span class="dropcap">C</span>ontext length is measured twice: how many tokens the model will accept, and how many tokens it can still use well. The first number is an engineering property of the positional encoding and the key-value cache. The second is a capability, and it is almost always smaller. A model advertised at 128K tokens may retrieve a single fact anywhere in that span and still fail to summarize a middle section or combine two facts twenty pages apart.</p>
+    <p>Most long-context work extends rotary position embeddings, or RoPE, which rotate each query and key by an angle proportional to its position. A model trained on 4,096 tokens has only seen positions in that range, so feeding it position 32,000 pushes the rotation angles into territory the attention weights never learned. Position interpolation, or PI, fixes this by dividing every position index by an extension factor: to reach 32,768 from 4,096, divide indices by 8, so the last token sits at position 4,096, where the model is comfortable. A short fine-tuning pass on long examples adapts the model to the compressed spacing. YaRN (Yet another RoPE extensioN) refines the idea, scaling different frequency bands by different amounts and requiring far fewer training tokens than earlier methods.</p>
+    <p>The cost is arithmetic, not opinion. The key-value cache stores, for every layer and every token, a key and a value vector for each key-value head. For a 32-layer model with 8 key-value heads, head dimension 128, and 16-bit storage, one token costs 2 x 32 x 8 x 128 x 2 bytes, which is 131,072 bytes, or 128 KiB. At 128K tokens that is 16 GiB of cache, roughly the size of the model's own 8-billion-parameter weights in half precision. That memory is read at every generated token, so long prompts raise memory use and latency even when the prompt costs nothing to compute.</p>
+    <p>The ability to use a long window is unevenly distributed. Retrieval tests that hide one sentence in filler text, often called needle-in-a-haystack tests, are close to saturated. Benchmarks with multiple needles, multi-hop questions, and aggregation over whole documents show large drops as length grows. Position matters too: accuracy on a task tends to be highest when the relevant passage is at the start or the end of the context and lowest in the middle, a U-shaped curve that persists across model families. A window that accepts 200K tokens can still degrade to near-chance on tasks that need the middle of it.</p>
+<figure class="essay-figure">
+  <div class="figure-frame"><svg viewBox="0 0 660 240" role="img" aria-label="U-shaped accuracy across context position with KV cache growth">
+  <g class="f-line"><path d="M60 184 V30"/><path d="M60 184 H300"/></g>
+  <g class="f-label f-small">
+    <text class="f-small" x="14" y="38">accuracy</text>
+    <text class="f-small" x="180" y="220" text-anchor="middle">position of the relevant passage</text>
+    <text class="f-small" x="60" y="200" text-anchor="middle">start</text><text class="f-small" x="180" y="200" text-anchor="middle">middle</text><text class="f-small" x="300" y="200" text-anchor="middle">end</text>
+  </g>
+  <g class="f-stroke"><path d="M60 52 C100 60 130 124 180 146 C230 124 260 58 300 50" class="f-accent-stroke"/></g>
+  <g class="f-line" stroke-dasharray="3 4"><path d="M60 52 H300"/></g>
+  <g class="f-label f-small"><text class="f-accent-fill" x="180" y="166" text-anchor="middle">lost in the middle</text></g>
+  <g class="f-line"><path d="M380 184 V30"/><path d="M380 184 H620"/></g>
+  <g class="f-label f-small">
+    <text class="f-small" x="380" y="200" text-anchor="middle">0</text><text class="f-small" x="500" y="200" text-anchor="middle">64K</text><text class="f-small" x="620" y="200" text-anchor="middle">128K</text>
+    <text class="f-small" x="500" y="220" text-anchor="middle">context length</text>
+  </g>
+  <g class="f-label f-small"><text class="f-small" x="620" y="38" text-anchor="end">KV cache</text></g>
+  <g class="f-line"><path d="M380 184 L620 46" class="f-accent-stroke"/></g>
+  <g class="f-label f-small">
+    <text class="f-accent-fill" x="620" y="64" text-anchor="end">16 GiB at 128K</text>
+    <text class="f-accent-fill" x="392" y="64">128 KiB per token</text>
+  </g>
+</svg></div>
+  <figcaption><span class="fig-caption">Accuracy on a retrieval task tends to be highest at the start and end of a long context and lowest in the middle, while the key-value cache grows linearly with every token.</span><span class="fig-credit">Original chart, illustrative; adapted from Liu et al., Lost in the Middle (2023), and Chen et al., Positional Interpolation (2023).</span></figcaption>
+</figure>
+    <p>What long context does not remove is the need to curate. Putting a whole repository into a prompt is not a substitute for retrieving the three files that matter; it raises cost, adds distractors, and can lower accuracy. A prompt that fits is not a prompt the model will read evenly. Evaluate at the length and position distribution you actually serve, and prefer retrieval or compaction when the task only needs a slice of the document.</p>
+    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Context windows extend by reshaping positions and paying in cache memory. Advertised length is the ceiling; measured accuracy vs position is the useful number.</blockquote>
+    <p class="reference"><span class="ref-label">References</span> <a href="https://arxiv.org/abs/2306.15595" target="_blank" rel="noopener">Chen et al., Extending Context Window of Large Language Models via Positional Interpolation (2023)</a>; <a href="https://arxiv.org/abs/2309.00071" target="_blank" rel="noopener">Peng et al., YaRN: Efficient Context Window Extension of Large Language Models (2023)</a>; <a href="https://arxiv.org/abs/2307.03172" target="_blank" rel="noopener">Liu et al., Lost in the Middle: How Language Models Use Long Contexts (2023)</a>; <a href="https://arxiv.org/abs/2404.06654" target="_blank" rel="noopener">Hsieh et al., RULER: What's the Real Context Size of Your Long-Context Language Models? (2024)</a></p>
+    <p class="filed">Filed under long-context · rope · extrapolation</p>
+  </article>
+  <nav class="post-nav"><a class="nav-prev" href="quantization.html"><span class="nav-dir">← Previous</span><span class="nav-title">Quantization: what you lose when you round</span></a><a class="nav-next" href="rl-toolkit.html"><span class="nav-dir">Next →</span><span class="nav-title">The RL toolkit, without the notation</span></a></nav>
+  <p class="back-line"><a href="../index.html">← All essays</a></p>
+</main>
+<footer class="colophon">
+  <div class="colophon-inner">
+    <p class="colophon-mark">LLM Notes</p>
+    <p>Written by Atharva Patade. Short, original essays on large language models, distilled from papers, code, and practice.</p>
+    <p>Last revised 20 December 2026. <a href="https://github.com/atharva-patade" target="_blank" rel="noopener">GitHub</a>.</p>
+  </div>
+</footer>
+</body>
+</html>

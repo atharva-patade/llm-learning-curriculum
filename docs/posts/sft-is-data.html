@@ -23,15 +23,63 @@
     <p class="eyebrow"><a href="../topics.html#training">Training</a> · 5 December 2026</p>
     <h1 class="essay-title">Supervised fine-tuning is mostly data engineering</h1>
     <p class="essay-standfirst">The same loss as pretraining, with prompt tokens masked.</p>
-    <p class="essay-byline">By Atharva Patade · 1 min read</p>
+    <p class="essay-byline">By Atharva Patade · 2 min read</p>
   </header>
   <article class="essay-body">
-    <p><span class="dropcap">S</span>upervised fine-tuning takes (prompt, response) pairs and trains the model to predict the response tokens. Mechanically it is the pretraining loss with prompt tokens masked out. The chat template turns a conversation into that flat token stream.</p>
-    <p>Most SFT failures are data failures: inconsistent templates, truncated answers, leaked reasoning in the prompt, near-duplicate examples, or low diversity. A model trained on sloppy formatting learns sloppy formatting.</p>
-    <p>Packing short examples, filtering by length, and validating that every response ends cleanly matter more than tweaking learning rates. A small, clean, well-formatted set routinely beats a large noisy one.</p>
-    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>A small, clean, consistently formatted SFT set beats a big sloppy one.</blockquote>
-    <p class="reference"><span class="ref-label">Reference</span> <a href="https://arxiv.org/abs/2305.11206" target="_blank" rel="noopener">LIMA: Less Is More for Alignment (Zhou et al., 2023)</a></p>
-    <p class="filed">Filed under sft · chat-template</p>
+    <p><span class="dropcap">S</span>upervised fine-tuning (SFT) starts from a pretrained model and trains it on pairs of a prompt and a desired response. Mechanically it is the same next-token cross-entropy loss as pretraining with one change: prompt tokens are masked out, so the gradient comes only from the response tokens. Everything else in the recipe, the optimizer, batch size, and learning rate, matters less than the pairs and how they are formatted.</p>
+    <p>The chat template is the contract between training and inference. It turns a conversation into one flat token stream with special markers for roles and turns. A Llama 3 style example wraps a question like this: <code>&lt;|begin_of_text|&gt;&lt;|start_header_id|&gt;user&lt;|end_header_id|&gt;</code> then <code>What is the capital of France?</code> then <code>&lt;|eot_id|&gt;</code>, followed by <code>&lt;|start_header_id|&gt;assistant&lt;|end_header_id|&gt;</code> and the answer <code>Paris.</code> and <code>&lt;|eot_id|&gt;</code>. The loss mask is a vector of zeros and ones aligned to the tokens: zero through the end of the assistant header, one on <code>Paris</code>, <code>.</code>, and the closing end-of-turn token. The model is never trained to predict the question, only the answer and the stop marker.</p>
+<figure class="essay-figure">
+  <div class="figure-frame"><svg viewBox="0 0 660 190" role="img" aria-label="Chat template tokens with a loss mask">
+  <g class="f-label f-small">
+    <text x="266" y="30" text-anchor="middle">prompt tokens: masked</text>
+    <text x="537" y="30" text-anchor="middle">response: scored</text>
+  </g>
+  <g class="f-line">
+    <path d="M63 44 H469"/>
+    <path d="M477 44 H597"/>
+  </g>
+  <g class="f-line">
+    <rect x="63" y="62" width="66" height="38"/>
+    <rect x="137" y="62" width="44" height="38"/>
+    <rect x="189" y="62" width="56" height="38"/>
+    <rect x="253" y="62" width="80" height="38"/>
+    <rect x="341" y="62" width="56" height="38"/>
+    <rect x="405" y="62" width="64" height="38"/>
+  </g>
+  <g class="f-accent-stroke">
+    <rect x="477" y="62" width="56" height="38"/>
+    <rect x="541" y="62" width="56" height="38"/>
+  </g>
+  <g class="f-accent-fill" opacity=".15">
+    <rect x="477" y="62" width="56" height="38"/>
+    <rect x="541" y="62" width="56" height="38"/>
+  </g>
+  <g class="f-label">
+    <text x="96" y="86" text-anchor="middle">begin</text>
+    <text x="159" y="86" text-anchor="middle">user</text>
+    <text x="217" y="86" text-anchor="middle">What is</text>
+    <text x="293" y="86" text-anchor="middle">the capital?</text>
+    <text x="369" y="86" text-anchor="middle" class="f-mono">&lt;|eot|&gt;</text>
+    <text x="437" y="86" text-anchor="middle">assistant</text>
+    <text x="505" y="86" text-anchor="middle">Paris.</text>
+    <text x="569" y="86" text-anchor="middle" class="f-mono">&lt;|eot|&gt;</text>
+  </g>
+  <g class="f-label f-small">
+    <text x="96" y="124" text-anchor="middle">0</text><text x="159" y="124" text-anchor="middle">0</text><text x="217" y="124" text-anchor="middle">0</text><text x="293" y="124" text-anchor="middle">0</text><text x="369" y="124" text-anchor="middle">0</text><text x="437" y="124" text-anchor="middle">0</text>
+    <text x="505" y="124" text-anchor="middle" class="f-accent-fill">1</text><text x="569" y="124" text-anchor="middle" class="f-accent-fill">1</text>
+    <text x="63" y="150">loss weight</text>
+  </g>
+  <g class="f-label f-small">
+    <text x="330" y="178" text-anchor="middle">gradient flows only through tokens with weight 1</text>
+  </g>
+</svg></div>
+  <figcaption><span class="fig-caption">A chat template turns a conversation into one token stream, with special markers abbreviated here. The loss mask zeroes the prompt tokens and scores only the response tokens, including the end-of-turn marker.</span><span class="fig-credit">Original diagram, adapted from Ouyang et al., “Training language models to follow instructions with human feedback” (2022), and the Llama 3 chat template in Grattafiori et al., “The Llama 3 Herd of Models” (2024).</span></figcaption>
+</figure>
+    <p>That masking detail explains the common failure modes. If the template at inference differs by a space or a missing newline from the template used in training, the model sees a distribution shift and its formatting degrades. If an answer is truncated by a token limit, the model learns to stop mid-sentence. If a step-by-step reasoning trace sits in the user turn rather than the assistant turn, the mask discards it and the model never learns to produce one. Near-duplicate examples inflate the effective weight of one pattern, and a narrow set of phrasings teaches the model to mirror that narrowness. None of these are fixed by a learning-rate sweep.</p>
+    <p>A few practical checks follow. Validate that every example renders through the same template function used at serving time and ends with a stop token. Count the supervised tokens per example, not just examples: a hundred long answers and a hundred one-word answers are not balanced data. When many short examples must share a fixed-length batch, concatenating them into one block is fine only if the attention mask, which controls which earlier tokens each token can see, is reset at each boundary so one conversation cannot attend to the previous one; skip that isolation and the model sees unrelated text as context. On scale, the LIMA (Less Is More for Alignment) experiment fine-tuned a 65B model on 1,000 curated examples and found it held its own against models trained on far more data or with human feedback, which suggests curation can substitute for volume up to a point. It does not prove that a small set always wins; it does argue for cleaning the data before touching hyperparameters.</p>
+    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>A small, clean, consistently formatted SFT set is worth more than a larger noisy one.</blockquote>
+    <p class="reference"><span class="ref-label">References</span> <a href="https://arxiv.org/abs/2305.11206" target="_blank" rel="noopener">Zhou et al., LIMA: Less Is More for Alignment (2023)</a>; <a href="https://arxiv.org/abs/2203.02155" target="_blank" rel="noopener">Ouyang et al., Training language models to follow instructions with human feedback (2022)</a></p>
+    <p class="filed">Filed under sft · chat-template · data</p>
   </article>
   <nav class="post-nav"><a class="nav-prev" href="what-pretraining-buys.html"><span class="nav-dir">← Previous</span><span class="nav-title">What pretraining buys, and what it doesn't</span></a><a class="nav-next" href="lora-qlora-dora.html"><span class="nav-dir">Next →</span><span class="nav-title">LoRA, QLoRA, DoRA: adapting without copying</span></a></nav>
   <p class="back-line"><a href="../index.html">← All essays</a></p>

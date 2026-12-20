@@ -26,48 +26,65 @@
     <p class="eyebrow"><a href="../topics.html#training">Training</a> · 6 December 2026</p>
     <h1 class="essay-title">LoRA, QLoRA, DoRA: adapting without copying</h1>
     <p class="essay-standfirst">Freeze the model. Learn a small delta.</p>
-    <p class="essay-byline">By Atharva Patade · 1 min read</p>
+    <p class="essay-byline">By Atharva Patade · 3 min read</p>
   </header>
   <article class="essay-body">
-    <p><span class="dropcap">F</span>ull fine-tuning updates every weight, which needs memory proportional to the whole model plus optimizer state. LoRA freezes the original weight $W$ and learns a low-rank update $\Delta W = BA$ alongside it, often under one percent of parameters. The delta can be merged back for inference ($W + \Delta W$), so nothing gets slower.</p>
+    <p><span class="dropcap">F</span>ull fine-tuning updates every weight in a model, and the optimizer state, not the weights, dominates memory. Low-rank adaptation (LoRA) avoids that bill by freezing the pretrained weight and learning a small update next to it. Such methods are called parameter-efficient fine-tuning (PEFT).</p>
+    <p>Take a 7B parameter transformer trained with Adam. In mixed precision, each parameter needs 2 bytes for its 16-bit weight, 2 for its gradient, 4 bytes for Adam's first moment, 4 for the second, and often 4 for a 32-bit master copy: 16 bytes per parameter. Seven billion times 16 bytes is about 112 GB, so a 24 GB GPU cannot fine-tune it fully. LoRA changes the accounting: the frozen base still takes 14 GB in 16-bit precision, but only adapters carry gradients and optimizer state. At rank $r=8$, adapters on query and value projections hold about 8.4 million parameters, roughly 0.12 percent of the model; attaching them to every linear layer brings that to about 36 million, 0.5 percent. At 16 bytes per trainable parameter, the smaller set costs about 130 MB, so the run fits beside the frozen base.</p>
+    <p>For a weight matrix $W$ of shape $d \times k$, LoRA learns $\Delta W = (\alpha / r) B A$, where $A$ is $r \times k$, $B$ is $d \times r$, and $r$ is small, typically 4 to 64. $A$ starts random and $B$ starts at zero, so training moves from the pretrained behavior. Rank $r$ sets capacity; the scalar $\alpha$ sets the update's scale, and a common convention is $\alpha = r$ or $2r$, making $\alpha/r$ equal to 1 or 2. The parameter count per adapted matrix is $r(d+k)$ instead of $dk$: for $d = k = 4096$ and $r = 8$, that is 65,536 numbers instead of 16.7 million. At inference you can merge the update into the base, $W' = W + (\alpha/r)BA$, removing the adapter and restoring the original latency. The original LoRA evaluation fine-tuned GPT-3 175B with Adam using 10,000 times fewer trainable parameters and about 3 times less GPU memory, matching or beating full fine-tuning on the tasks it tested.</p>
 <figure class="essay-figure">
-  <div class="figure-frame"><svg viewBox="0 0 660 200" role="img" aria-label="LoRA low-rank adaptation">
+  <div class="figure-frame"><svg viewBox="0 0 660 220" role="img" aria-label="LoRA two parallel branches merged into the base weight">
+  <defs>
+    <marker id="arrLora" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" class="f-accent-fill"/>
+    </marker>
+  </defs>
+  <g class="f-label f-small">
+    <text x="24" y="24">training: two parallel branches</text>
+  </g>
   <g class="f-stroke">
-    <rect x="40" y="36" width="120" height="56"/><rect x="40" y="118" width="120" height="56"/>
-    <rect x="232" y="36" width="86" height="48"/><rect x="232" y="126" width="86" height="48"/>
-    <circle cx="404" cy="104" r="18"/>
-    <rect x="486" y="76" width="120" height="56"/>
+    <rect x="110" y="34" width="150" height="48"/>
+    <rect x="110" y="126" width="112" height="48"/>
+    <rect x="254" y="126" width="112" height="48"/>
+    <circle cx="470" cy="104" r="17"/>
+    <rect x="560" y="80" width="64" height="48"/>
   </g>
   <g class="f-line">
-    <path d="M20 64 H40"/><path d="M20 146 H40"/>
-    <path d="M160 64 H196 V84 H232"/><path d="M160 146 H196 V150 H232"/>
-    <path d="M318 60 H372 V94 H386"/><path d="M318 150 H372 V114 H386"/>
-    <path d="M422 104 H486"/><path d="M546 104 H596"/>
+    <path d="M54 104 H72"/>
+    <path d="M72 58 V150"/>
+    <path d="M72 58 H108" marker-end="url(#arrLora)"/>
+    <path d="M72 150 H108" marker-end="url(#arrLora)"/>
+    <path d="M222 150 H252" marker-end="url(#arrLora)"/>
+    <path d="M260 58 H430 V150"/>
+    <path d="M366 150 H430" marker-end="url(#arrLora)"/>
+    <path d="M430 104 H451" marker-end="url(#arrLora)"/>
+    <path d="M487 104 H554" marker-end="url(#arrLora)"/>
   </g>
-  <g class="f-line" stroke-dasharray="3 4"><path d="M160 64 C210 64 230 104 260 104"/></g>
   <g class="f-label">
-    <text x="100" y="60" text-anchor="middle">W (frozen)</text>
-    <text x="100" y="76" text-anchor="middle" class="f-small">pretrained weight</text>
-    <text x="100" y="142" text-anchor="middle">ΔW = B · A</text>
-    <text x="100" y="158" text-anchor="middle" class="f-small">low rank, trainable</text>
-    <text x="275" y="58" text-anchor="middle">B</text><text x="275" y="72" text-anchor="middle" class="f-small">d × r</text>
-    <text x="275" y="148" text-anchor="middle">A</text><text x="275" y="162" text-anchor="middle" class="f-small">r × d</text>
-    <text x="404" y="110" text-anchor="middle">+</text>
-    <text x="546" y="100" text-anchor="middle">W + B·A</text>
-    <text x="546" y="116" text-anchor="middle" class="f-small">merged output</text>
-    <text x="618" y="100" class="f-small">h</text>
-    <text x="20" y="50" class="f-small">x</text>
+    <text x="44" y="109" text-anchor="middle">x</text>
+    <text x="185" y="56" text-anchor="middle">W (frozen)</text>
+    <text x="185" y="72" text-anchor="middle" class="f-small">no gradients</text>
+    <text x="166" y="148" text-anchor="middle">A</text>
+    <text x="166" y="164" text-anchor="middle" class="f-small">r × k</text>
+    <text x="310" y="148" text-anchor="middle">B</text>
+    <text x="310" y="164" text-anchor="middle" class="f-small">d × r</text>
+    <text x="470" y="109" text-anchor="middle">+</text>
+    <text x="592" y="108" text-anchor="middle">h</text>
+  </g>
+  <g class="f-label f-small">
+    <text x="24" y="206">inference: merge, W' = W + (α/r)·BA, then no adapter remains</text>
   </g>
 </svg></div>
-  <figcaption><span class="fig-caption">LoRA freezes the original weight and learns a low-rank update alongside it; the branch can be merged back after training.</span><span class="fig-credit">Original diagram, adapted from Hu et al., “LoRA” (2021).</span></figcaption>
+  <figcaption><span class="fig-caption">LoRA adds a low-rank branch beside the frozen weight: the input flows through W and, in parallel, through A then B, and the outputs are summed. After training the two can be merged.</span><span class="fig-credit">Original diagram, adapted from Hu et al., “LoRA: Low-Rank Adaptation of Large Language Models” (2021).</span></figcaption>
 </figure>
-    <p>QLoRA quantizes the frozen base to 4-bit and trains LoRA adapters on top, bringing 65B models onto a single GPU. DoRA splits each weight into magnitude and direction and adapts the direction, getting closer to full fine-tuning quality at low rank.</p>
-    <p>There is a catch: LoRA learns less and forgets less. It is excellent for style, format, and narrow tasks; absorbing a genuinely new domain usually still benefits from full fine-tuning.</p>
-    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>LoRA is the default adaptation tool. Reach for full fine-tuning when you need deep domain absorption.</blockquote>
+    <p>QLoRA keeps LoRA's adapter math and attacks the 14 GB base by quantizing the frozen weights. It stores the frozen weights in 4-bit NormalFloat (NF4), a format designed for normally distributed weights, and backpropagates through them into the adapters. Double quantization shrinks the quantization constants, and paged optimizers move optimizer state to CPU memory during spikes. A 65B model then fits in a 48 GB GPU: 65 billion parameters at 4 bits is about 32.5 GB before overhead, and the adapters add little. In QLoRA's experiments, 4-bit fine-tuning preserved 16-bit task performance on the benchmarks measured.</p>
+    <p>Weight-decomposed low-rank adaptation (DoRA) starts from what full fine-tuning does differently. It decomposes each pretrained weight into a magnitude component, a per-column norm, and a direction component, the normalized weight. DoRA trains the magnitude vector directly and applies LoRA only to the direction, so magnitude is not restricted to a low-rank update; the extra parameters are one number per column, negligible beside the adapters. On LLaMA, LLaVA, and VL-BART benchmarks, DoRA reports consistent gains over LoRA with no extra inference cost.</p>
+    <p>What LoRA does not buy you is full fine-tuning's capacity. The LoRA Learns Less and Forgets Less comparison (2024) found that standard low-rank LoRA substantially underperformed full fine-tuning on code and math, both with instruction data of about 100,000 pairs and with 20 billion tokens of continued pretraining; the full fine-tune learned updates whose rank was 10 to 100 times higher than typical LoRA settings. The same study found that LoRA forgot less, keeping more base performance outside the target domain and generating more diverse text. So the trade is real: adapters are cheaper, easier to swap, and safer for narrow style or format changes; for deep new-domain training, expect to need higher rank, more target modules, or full fine-tuning.</p>
+    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>LoRA is the default adaptation tool because it is cheap and mergeable. For deep new-domain training, low rank is a real constraint, not a free lunch.</blockquote>
     <p class="reference"><span class="ref-label">References</span> <a href="https://arxiv.org/abs/2106.09685" target="_blank" rel="noopener">Hu et al., LoRA: Low-Rank Adaptation of Large Language Models (2021)</a>; <a href="https://arxiv.org/abs/2305.14314" target="_blank" rel="noopener">Dettmers et al., QLoRA: Efficient Finetuning of Quantized LLMs (2023)</a>; <a href="https://arxiv.org/abs/2402.09353" target="_blank" rel="noopener">Liu et al., DoRA: Weight-Decomposed Low-Rank Adaptation (2024)</a>; <a href="https://arxiv.org/abs/2405.09673" target="_blank" rel="noopener">Biderman et al., LoRA Learns Less and Forgets Less (2024)</a></p>
-    <p class="filed">Filed under lora · peft</p>
+    <p class="filed">Filed under lora · qlora · peft</p>
   </article>
-  <nav class="post-nav"><a class="nav-prev" href="sft-is-data.html"><span class="nav-dir">← Previous</span><span class="nav-title">Supervised fine-tuning is mostly data engineering</span></a><a class="nav-next" href="alignment-arc.html"><span class="nav-dir">Next →</span><span class="nav-title">Alignment in one arc: RLHF → DPO → RLVR</span></a></nav>
+  <nav class="post-nav"><a class="nav-prev" href="sft-is-data.html"><span class="nav-dir">← Previous</span><span class="nav-title">Supervised fine-tuning is mostly data engineering</span></a><a class="nav-next" href="alignment-arc.html"><span class="nav-dir">Next →</span><span class="nav-title">Alignment in one arc: from human feedback to verifiable rewards</span></a></nav>
   <p class="back-line"><a href="../index.html">← All essays</a></p>
 </main>
 <footer class="colophon">

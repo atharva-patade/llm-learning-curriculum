@@ -23,15 +23,58 @@
     <p class="eyebrow"><a href="../topics.html#foundations">Foundations</a> · 2 December 2026</p>
     <h1 class="essay-title">Tokenization is a leaky abstraction</h1>
     <p class="essay-standfirst">The model never sees characters. It sees pieces.</p>
-    <p class="essay-byline">By Atharva Patade · 1 min read</p>
+    <p class="essay-byline">By Atharva Patade · 3 min read</p>
   </header>
   <article class="essay-body">
-    <p><span class="dropcap">L</span>anguage models read token IDs, not text. A tokenizer trained with byte-pair encoding splits common strings into single tokens and rare ones into pieces. English words are often one token; unusual names, many languages, and messy code can shatter into many.</p>
-    <p>Everything downstream inherits that choice. Context limits and cost are counted in tokens. Counting letters in a word, doing digit-level arithmetic, or matching indentation depends on how the text was cut, which is why models that &quot;know&quot; a fact still stumble on a character-level question.</p>
-    <p>The tokenizer is frozen at pretraining time; changing it means retraining. When a model fails at a symbolic task, check the tokenization before blaming reasoning.</p>
-    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Tokenization is fixed, invisible, and shapes what the model can easily do. Suspect it first on character-level failures.</blockquote>
-    <p class="reference"><span class="ref-label">Reference</span> <a href="https://arxiv.org/abs/1508.07909" target="_blank" rel="noopener">Sennrich et al., Neural Machine Translation of Rare Words with Subword Units (2015)</a></p>
-    <p class="filed">Filed under bpe · tokenizer</p>
+    <p><span class="dropcap">A</span> language model never reads text. It reads a sequence of integer token ids, and a tokenizer is the program that turns bytes into those ids and back. Many modern tokenizers use byte-pair encoding (BPE): start with individual bytes, repeatedly merge the most frequent adjacent pair in a training corpus, and keep the merge list as the vocabulary. Encoding new text applies those learned merges, so common strings collapse into one token while rare strings fall back to smaller pieces, ultimately single bytes. Related subword schemes such as the unigram language model learn a vocabulary by pruning instead of merging, but the next-token objective sees the same kind of pieces. Byte fallback is why any Unicode string can be encoded at all, including emoji and typos.</p>
+    <p>Take the word <code>strawberry</code> in the o200k_base encoding shipped in the open-source tiktoken library, which has about 200,000 entries. It splits into three tokens: <code>st</code> (id 302), <code>raw</code> (id 1618), and <code>berry</code> (id 19772). The model therefore never receives a token for the letter r; it has to infer letter-level facts from coarser chunks. Digits break at uneven boundaries too: <code>12345</code> becomes <code>123</code> (id 7633) and <code>45</code> (id 2548), so digit-by-digit arithmetic has to work across chunks that do not match decimal places. The effect is larger outside English. The Japanese sentence <code>猫がマットの上に座っていました。</code> (&quot;The cat sat on the mat.&quot;) takes 11 tokens in the same encoding versus 7 for the English sentence; in the older cl100k_base encoding it takes 15 tokens. Its first pieces are 猫 (id 48091), が (6632), all the way to 。 (788). Context limits, latency, and price are all counted in tokens, so a reader writing in a less represented language pays more for the same idea.</p>
+<figure class="essay-figure">
+  <div class="figure-frame"><svg viewBox="0 0 660 200" role="img" aria-label="Text split into token pieces and ids">
+  <defs>
+    <marker id="arrTok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" class="f-accent-fill"/>
+    </marker>
+  </defs>
+  <g class="f-label f-small">
+    <text x="80" y="28" text-anchor="middle">text</text>
+    <text x="338" y="28" text-anchor="middle">token pieces</text>
+    <text x="563" y="28" text-anchor="middle">token ids</text>
+  </g>
+  <g class="f-stroke">
+    <rect x="20" y="42" width="120" height="40"/>
+    <rect x="216" y="42" width="76" height="40"/><rect x="300" y="42" width="76" height="40"/><rect x="384" y="42" width="76" height="40"/>
+    <rect x="20" y="112" width="120" height="40"/>
+    <rect x="216" y="112" width="76" height="40"/><rect x="300" y="112" width="76" height="40"/>
+    <rect x="480" y="42" width="50" height="40"/><rect x="538" y="42" width="50" height="40"/><rect x="596" y="42" width="50" height="40"/>
+    <rect x="480" y="112" width="50" height="40"/><rect x="538" y="112" width="50" height="40"/>
+  </g>
+  <g class="f-label">
+    <text x="80" y="67" text-anchor="middle">strawberry</text>
+    <text x="254" y="67" text-anchor="middle">st</text><text x="338" y="67" text-anchor="middle">raw</text><text x="422" y="67" text-anchor="middle">berry</text>
+    <text x="80" y="137" text-anchor="middle">12345</text>
+    <text x="254" y="137" text-anchor="middle">123</text><text x="338" y="137" text-anchor="middle">45</text>
+  </g>
+  <g class="f-label f-mono">
+    <text x="505" y="67" text-anchor="middle">302</text><text x="563" y="67" text-anchor="middle">1618</text><text x="621" y="67" text-anchor="middle">19772</text>
+    <text x="505" y="137" text-anchor="middle">7633</text><text x="563" y="137" text-anchor="middle">2548</text>
+  </g>
+  <g class="f-line">
+    <path d="M144 62 H210" marker-end="url(#arrTok)"/>
+    <path d="M464 62 H474" marker-end="url(#arrTok)"/>
+    <path d="M144 132 H210" marker-end="url(#arrTok)"/>
+    <path d="M380 132 H474" marker-end="url(#arrTok)"/>
+  </g>
+  <g class="f-label f-small">
+    <text x="330" y="184" text-anchor="middle">o200k_base encoding: 3 pieces for "strawberry", 2 for "12345"</text>
+  </g>
+</svg></div>
+  <figcaption><span class="fig-caption">Byte-pair encoding splits text into learned pieces, then maps each piece to an integer id; common words and digit runs break at arbitrary boundaries.</span><span class="fig-credit">Original diagram, adapted from Sennrich et al., “Neural Machine Translation of Rare Words with Subword Units” (2015); token ids from the tiktoken o200k_base encoding.</span></figcaption>
+</figure>
+    <p>Tokenization choices are frozen for a given released checkpoint. Swapping the tokenizer changes every token id, so the embedding table and the learned token statistics no longer line up; you would at least reinitialize the embeddings and continue pretraining, and usually you would train from scratch. That does not mean a tokenizer can never change: newer model generations do retrain it, and continued pretraining can adapt embeddings to an expanded vocabulary. It does mean that within a model, the cut of the text is part of the architecture.</p>
+    <p>It is tempting to blame every letter-counting or arithmetic failure on tokenization, and that is too easy. Models do answer character-level questions and add digits correctly much of the time, so tokenization is a prior, not a verdict. The fair statement is narrower: when a model stumbles on character counts, rhyme, spelling, or long-digit arithmetic, check the pieces first, because the information was compressed before the model saw it. The other common mistake is assuming a bigger vocabulary removes the problem. Larger vocabularies shorten common sequences, but every added token is a rarer one trained on less data, and fairness across languages does not improve automatically. Tokenization is fixed, invisible, and shapes what the model finds easy; treat it as the first suspect on character-level failures, not the only one.</p>
+    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Tokenization is fixed, invisible, and shapes what the model finds easy. Suspect it first on character-level failures, but do not stop there.</blockquote>
+    <p class="reference"><span class="ref-label">References</span> <a href="https://arxiv.org/abs/1508.07909" target="_blank" rel="noopener">Sennrich et al., Neural Machine Translation of Rare Words with Subword Units (2015)</a>; <a href="https://arxiv.org/abs/1808.06226" target="_blank" rel="noopener">Kudo and Richardson, SentencePiece: A simple and language independent subword tokenizer and detokenizer for Neural Text Processing (2018)</a>; <a href="https://arxiv.org/abs/2305.15425" target="_blank" rel="noopener">Petrov and La Malfa, Language Model Tokenizers Introduce Unfairness Between Languages (2023)</a>; <a href="https://github.com/openai/tiktoken" target="_blank" rel="noopener">OpenAI, tiktoken: A fast BPE tokeniser for use with OpenAI's models (2022)</a></p>
+    <p class="filed">Filed under bpe · tokenization · multilingual</p>
   </article>
   <nav class="post-nav"><a class="nav-prev" href="hybrid-attention.html"><span class="nav-dir">← Previous</span><span class="nav-title">Hybrid attention: when full attention is too expensive</span></a><a class="nav-next" href="scaling-laws.html"><span class="nav-dir">Next →</span><span class="nav-title">Pretraining: what scaling laws actually tell you</span></a></nav>
   <p class="back-line"><a href="../index.html">← All essays</a></p>

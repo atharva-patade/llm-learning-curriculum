@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Embeddings and retrieval: how RAG actually works | LLM Notes</title>
+<meta name="description" content="A model cannot look things up inside its weights, so retrieval hands it a search engine instead." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="wordmark" href="../index.html">LLM Notes</a>
+    <p class="tagline">Short, plain-English essays on how large language models work, from attention to agent harnesses.</p>
+    <nav class="masthead-nav"><a href="../index.html">Essays</a><a href="../topics.html">Topics</a><a href="../about.html">About</a></nav>
+  </div>
+</header>
+<main class="page essay">
+  <header class="essay-header">
+    <p class="eyebrow"><a href="../topics.html#foundations">Foundations</a> · 20 December 2026</p>
+    <h1 class="essay-title">Embeddings and retrieval: how RAG actually works</h1>
+    <p class="essay-standfirst">A model cannot look things up inside its weights, so retrieval hands it a search engine instead.</p>
+    <p class="essay-byline">By Atharva Patade · 3 min read</p>
+  </header>
+  <article class="essay-body">
+    <p><span class="dropcap">R</span>etrieval-augmented generation, or RAG, splits a task into two halves: find passages that might answer the question, then put them in the prompt and let the model write the answer from what it can see. The model weights never change. The knowledge lives in an external index you can update, inspect, and delete without retraining anything.</p>
+    <p>The index is built from embeddings. An embedding model maps a piece of text to a fixed-length vector of floating-point numbers, typically 384 to 1,536 dimensions, trained so that texts with similar meaning land near each other. Similarity is usually cosine similarity: the dot product of two vectors after normalizing each to length one. Take two dimensions, a query vector [0.6, 0.8] and a passage vector [0.8, 0.6]. Their dot product is 0.48 + 0.48 = 0.96, close to the maximum of 1. Swap the passage to an unrelated vector [-0.8, 0.6], and the dot product is -0.48 + 0.48 = 0, the orthogonal case. Real vectors have hundreds of dimensions, but the arithmetic is the same.</p>
+    <p>Documents are chopped into chunks before embedding, because an embedding compresses a whole passage into one vector and long passages blur together. A common setup is 300 to 800 tokens per chunk with a 10 to 20 percent overlap so a sentence cut at a boundary still appears intact in a neighbor. A 60,000-token manual at 500 tokens per chunk with 50 tokens of overlap yields 60,000 / 450, about 133 chunks. At query time you embed the question, search the index for the top k nearest chunks, often k = 5 to 20, optionally rerank them with a slower cross-encoder that reads question and chunk together, and paste the survivors into the prompt. Five 500-token chunks add 2,500 tokens to the context window, plus instructions and the question.</p>
+<figure class="essay-figure">
+  <div class="figure-frame"><svg viewBox="0 0 660 220" role="img" aria-label="RAG pipeline from query to answer">
+  <defs><marker id="arrRag" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#1d1d1f"/></marker></defs>
+  <g class="f-stroke">
+    <rect x="16" y="44" width="86" height="44"/>
+    <rect x="130" y="44" width="86" height="44"/>
+    <rect x="244" y="20" width="100" height="26"/><rect x="244" y="54" width="100" height="26"/><rect x="244" y="88" width="100" height="26"/>
+    <rect x="378" y="44" width="92" height="44"/>
+    <rect x="502" y="44" width="140" height="44"/>
+    <rect x="244" y="152" width="100" height="36"/>
+  </g>
+  <g class="f-line">
+    <path d="M102 66 H130" marker-end="url(#arrRag)"/>
+    <path d="M216 66 H244"/>
+    <path d="M344 33 H360 V60 H378" marker-end="url(#arrRag)"/>
+    <path d="M344 67 H378" marker-end="url(#arrRag)"/>
+    <path d="M344 101 H360 V72 H378" marker-end="url(#arrRag)"/>
+    <path d="M470 66 H502" marker-end="url(#arrRag)"/>
+    <path d="M294 152 V114" marker-end="url(#arrRag)"/>
+  </g>
+  <g class="f-label">
+    <text x="59" y="63" text-anchor="middle">query</text><text x="59" y="79" text-anchor="middle" class="f-small">user question</text>
+    <text x="173" y="63" text-anchor="middle">embed</text><text x="173" y="79" text-anchor="middle" class="f-small">vector</text>
+    <text x="294" y="37" text-anchor="middle">chunk A</text><text x="294" y="71" text-anchor="middle">chunk B</text><text x="294" y="105" text-anchor="middle">chunk C</text>
+    <text x="424" y="63" text-anchor="middle">top-k + rerank</text><text x="424" y="79" text-anchor="middle" class="f-small">keep 5</text>
+    <text x="572" y="63" text-anchor="middle">prompt + generate</text><text x="572" y="79" text-anchor="middle" class="f-small">answer with sources</text>
+    <text x="294" y="170" text-anchor="middle">index</text><text x="294" y="184" text-anchor="middle" class="f-small">133 chunk vectors</text>
+  </g>
+  <g class="f-label f-small">
+    <text class="f-accent-fill" x="424" y="106" text-anchor="middle">cosine 0.96</text>
+    <text class="f-accent-fill" x="572" y="106" text-anchor="middle">2,500 tokens in context</text>
+  </g>
+</svg></div>
+  <figcaption><span class="fig-caption">A RAG pipeline: the query is embedded and matched against chunk vectors, the top chunks are retrieved and ranked, and the winner is pasted into the prompt ahead of generation.</span><span class="fig-credit">Original diagram, adapted from Lewis et al., Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks (2020).</span></figcaption>
+</figure>
+    <p>Nearest-neighbor search over 133 vectors is trivial; over a million it is not, so production indexes use approximate nearest-neighbor methods that trade a little recall for speed, and every one of them can miss a relevant chunk that exact search would have found. The retrieval step is also where most RAG failures originate. If the answer is phrased differently from the source, one embedding per chunk may rank the right passage just below the cutoff; if the index was built last year, fresh facts are absent; if the question needs facts spread across three chunks, top-k may bring back only one. Reranking and hybrid search with keyword matching help recall, but a retrieval miss cannot be repaired by a better prompt, and a wrong chunk in context invites a confident wrong answer.</p>
+    <p>RAG does not make a model truthful or up to date by itself. It changes the input, not the model: the generator can still ignore a retrieved passage, misread it, or blend it with a memorized wrong fact, and placing the right chunk in the middle of a long context is measurably weaker than placing it near the start or the end. Citations are only as trustworthy as the chunk-to-source mapping, so store the source identifier with every chunk and show it to the reader. Measure retrieval separately from generation, with recall at k and a gold set of question, chunk pairs, or you will never know which half failed.</p>
+    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>RAG is a search problem taped to a generation problem. Embeddings and top-k retrieval decide what the model can see; the model only decides how well it uses it.</blockquote>
+    <p class="reference"><span class="ref-label">References</span> <a href="https://arxiv.org/abs/2005.11401" target="_blank" rel="noopener">Lewis et al., Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks (2020)</a>; <a href="https://arxiv.org/abs/2004.04906" target="_blank" rel="noopener">Karpukhin et al., Dense Passage Retrieval for Open-Domain Question Answering (2020)</a>; <a href="https://arxiv.org/abs/1908.10084" target="_blank" rel="noopener">Reimers and Gurevych, Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks (2019)</a>; <a href="https://arxiv.org/abs/2307.03172" target="_blank" rel="noopener">Liu et al., Lost in the Middle: How Language Models Use Long Contexts (2023)</a></p>
+    <p class="filed">Filed under rag · embeddings · retrieval</p>
+  </article>
+  <nav class="post-nav"><a class="nav-prev" href="token-sampling.html"><span class="nav-dir">← Previous</span><span class="nav-title">How a token gets chosen: temperature, top-p, and greedy decoding</span></a><a class="nav-next" href="quantization.html"><span class="nav-dir">Next →</span><span class="nav-title">Quantization: what you lose when you round</span></a></nav>
+  <p class="back-line"><a href="../index.html">← All essays</a></p>
+</main>
+<footer class="colophon">
+  <div class="colophon-inner">
+    <p class="colophon-mark">LLM Notes</p>
+    <p>Written by Atharva Patade. Short, original essays on large language models, distilled from papers, code, and practice.</p>
+    <p>Last revised 20 December 2026. <a href="https://github.com/atharva-patade" target="_blank" rel="noopener">GitHub</a>.</p>
+  </div>
+</footer>
+</body>
+</html>

@@ -4,11 +4,14 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>From MHA to GQA to MLA: the KV-cache wars | LLM Notes</title>
-<meta name="description" content="Three ways to shrink the cache, three different trade-offs." />
+<meta name="description" content="Four ways to shrink the key-value cache, from one KV head per query head to one shared latent vector." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
 <link rel="stylesheet" href="../assets/style.css" />
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous" onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false});"></script>
 </head>
 <body>
 <header class="masthead">
@@ -22,53 +25,75 @@
   <header class="essay-header">
     <p class="eyebrow"><a href="../topics.html#architecture">Architecture</a> · 29 November 2026</p>
     <h1 class="essay-title">From MHA to GQA to MLA: the KV-cache wars</h1>
-    <p class="essay-standfirst">Three ways to shrink the cache, three different trade-offs.</p>
-    <p class="essay-byline">By Atharva Patade · 1 min read</p>
+    <p class="essay-standfirst">Four ways to shrink the key-value cache, from one KV head per query head to one shared latent vector.</p>
+    <p class="essay-byline">By Atharva Patade · 3 min read</p>
   </header>
   <article class="essay-body">
-    <p><span class="dropcap">M</span>ulti-head attention gives every query head its own keys and values. Best quality, worst cache: one KV pair per head per token.</p>
-    <p>Grouped-query attention (GQA) shares a small number of KV heads across groups of query heads. Quality stays close to MHA while the cache drops by the group size. It is simple to implement, easy to train, and now the default in Llama, Qwen, and Gemma.</p>
+    <p><span class="dropcap">M</span>ulti-head attention (MHA) gives every query head its own keys and values. That is the reference design, and the most expensive to serve: the key-value (KV) cache stores, for every layer, every past token, one key vector and one value vector per head. In floating point (fp16), two bytes per element, the cache size in bytes is $2 \times L \times T \times H_{kv} \times d \times 2$, where $L$ is layers, $T$ tokens, $H_{kv}$ KV heads, and $d$ the head dimension.</p>
+    <p>Multi-query attention (MQA) keeps the many query heads but shares a single key-value head across all of them. The cache shrinks by the number of query heads, 32x in the example below, and decode reads far less memory. The catch is quality: the GQA paper reports that MQA can lose accuracy and is unstable to train from scratch, with loss spikes, so its recipe is to uptrain an existing MHA checkpoint for about 5% of original pretraining compute rather than train MQA in isolation.</p>
+    <p>Grouped-query attention (GQA) sits in between: query heads are split into groups, and each group shares one KV head. With 32 query heads and 8 KV heads, four query heads share each KV head and the cache drops 4x. The same paper reports that uptrained GQA reaches quality close to MHA with speed comparable to MQA. It is now common in open models such as Llama 3, Qwen 3, and Gemma 2, though not universal.</p>
+    <p>Multi-head latent attention (MLA) takes a different route altogether. Instead of caching per-head keys and values, it compresses them into one low-rank latent vector per token per layer, $c_t = x_t W^{DKV}$, and up-projects that latent to keys and values inside attention. A small decoupled rotary key of dimension $d_h^R$ is cached alongside it, so the per-token cache is $(d_c + d_h^R) \times L$ elements instead of $2 H d \times L$. With DeepSeek-V2's settings, $d_c = 4d$ and $d_h^R = d/2$, that is $4.5d$ per layer, the same as GQA with 2.25 groups.</p>
+    <p>Put numbers on it for a model with 32 layers, 32 query heads, head dimension 128, fp16, and an 8K-token context. MHA keeps 512 KiB per token, 4 GiB in total. MQA keeps 16 KiB per token, 128 MiB. GQA with 8 KV heads keeps 128 KiB per token, 1 GiB. MLA keeps 36 KiB per token, 288 MiB, about 14x less than MHA, or 7% of it. DeepSeek-V2 reports a 93.3% reduction in KV cache compared with its earlier 67B dense model, the same order of savings at different dimensions.</p>
 <figure class="essay-figure">
-  <div class="figure-frame"><svg viewBox="0 0 660 230" role="img" aria-label="MHA versus GQA versus MLA">
-  <g class="f-label f-small" text-anchor="middle">
-    <text x="110" y="22">MHA</text><text x="330" y="22">GQA</text><text x="556" y="22">MLA</text>
+  <div class="figure-frame"><svg viewBox="0 0 660 270" role="img" aria-label="KV cache size for MHA, MQA, GQA, and MLA">
+  <g class="f-label">
+    <text x="230" y="36" text-anchor="middle">MHA</text>
+    <text x="350" y="36" text-anchor="middle">MQA</text>
+    <text x="470" y="36" text-anchor="middle">GQA</text>
+    <text x="590" y="36" text-anchor="middle">MLA</text>
+    <text x="14" y="21" class="f-small">attention type</text>
   </g>
   <g class="f-line">
-    <path d="M150 34 V210"/><path d="M420 34 V210"/>
+    <path d="M12 16 H648"/>
+    <path d="M12 46 H648"/>
+    <path d="M12 76 H648"/>
+    <path d="M12 106 H648"/>
+    <path d="M12 136 H648"/>
+    <path d="M12 166 H648"/>
+    <path d="M12 196 H648"/>
+    <path d="M12 232 H648"/>
   </g>
-  <!-- MHA -->
-  <g class="f-stroke">
-    <rect x="30" y="44" width="28" height="18"/><rect x="30" y="70" width="28" height="18"/><rect x="30" y="96" width="28" height="18"/><rect x="30" y="122" width="28" height="18"/>
-    <rect x="150" y="44" width="28" height="18"/><rect x="150" y="70" width="28" height="18"/><rect x="150" y="96" width="28" height="18"/><rect x="150" y="122" width="28" height="18"/>
-  </g>
-  <g class="f-line"><path d="M58 53 H150"/><path d="M58 79 H150"/><path d="M58 105 H150"/><path d="M58 131 H150"/></g>
-  <!-- GQA -->
-  <g class="f-stroke">
-    <rect x="240" y="44" width="28" height="18"/><rect x="240" y="70" width="28" height="18"/><rect x="240" y="96" width="28" height="18"/><rect x="240" y="122" width="28" height="18"/>
-    <rect x="360" y="50" width="28" height="18"/><rect x="360" y="102" width="28" height="18"/>
-  </g>
-  <g class="f-line"><path d="M268 53 H360 V59"/><path d="M268 79 H360 V59"/><path d="M268 105 H360 V111"/><path d="M268 131 H360 V111"/></g>
-  <!-- MLA -->
-  <g class="f-stroke">
-    <rect x="450" y="44" width="28" height="18"/><rect x="450" y="70" width="28" height="18"/><rect x="450" y="96" width="28" height="18"/><rect x="450" y="122" width="28" height="18"/>
-    <rect x="540" y="40" width="44" height="100"/>
-  </g>
-  <g class="f-line"><path d="M478 53 H540"/><path d="M478 79 H540"/><path d="M478 105 H540"/><path d="M478 131 H540"/></g>
-  <g class="f-label f-small">
-    <text x="44" y="176" text-anchor="middle">Q heads</text><text x="164" y="176" text-anchor="middle">KV heads</text>
-    <text x="254" y="176" text-anchor="middle">Q heads</text><text x="374" y="176" text-anchor="middle">KV heads</text>
-    <text x="464" y="176" text-anchor="middle">Q heads</text><text x="562" y="176" text-anchor="middle">KV latent</text>
-  </g>
-  <g class="f-label f-small f-accent-fill">
-    <text x="374" y="202" text-anchor="middle">cache ∝ kv_heads</text><text x="562" y="202" text-anchor="middle">cache ∝ latent rank</text>
+  <g class="f-label">
+    <text x="14" y="66" class="f-small">KV heads per query head</text>
+    <text x="230" y="66" text-anchor="middle">1 per head</text>
+    <text x="350" y="66" text-anchor="middle">1 shared</text>
+    <text x="470" y="66" text-anchor="middle">1 per 4 heads</text>
+    <text x="590" y="66" text-anchor="middle">latent vector</text>
+    <text x="14" y="96" class="f-small">cache per token</text>
+    <text x="230" y="96" text-anchor="middle">512 KiB</text>
+    <text x="350" y="96" text-anchor="middle">16 KiB</text>
+    <text x="470" y="96" text-anchor="middle">128 KiB</text>
+    <text x="590" y="96" text-anchor="middle">36 KiB</text>
+    <text x="14" y="126" class="f-small">at 8K tokens, fp16</text>
+    <text x="230" y="126" text-anchor="middle">4 GiB</text>
+    <text x="350" y="126" text-anchor="middle">128 MiB</text>
+    <text x="470" y="126" text-anchor="middle">1 GiB</text>
+    <text x="590" y="126" text-anchor="middle">288 MiB</text>
+    <text x="14" y="156" class="f-small">relative to MHA</text>
+    <text x="230" y="156" text-anchor="middle">1x</text>
+    <text x="350" y="156" text-anchor="middle">1/32x</text>
+    <text x="470" y="156" text-anchor="middle">1/4x</text>
+    <text x="590" y="156" text-anchor="middle">about 1/14x</text>
+    <text x="14" y="186" class="f-small">reported quality</text>
+    <text x="230" y="186" text-anchor="middle">reference</text>
+    <text x="350" y="186" text-anchor="middle">may degrade</text>
+    <text x="470" y="186" text-anchor="middle">close to MHA</text>
+    <text x="590" y="186" text-anchor="middle">stronger in V2</text>
+    <text x="14" y="216" class="f-small">what is cached</text>
+    <text x="230" y="216" text-anchor="middle">keys and values</text>
+    <text x="350" y="216" text-anchor="middle">one KV pair</text>
+    <text x="470" y="216" text-anchor="middle">grouped KV pairs</text>
+    <text x="590" y="216" text-anchor="middle">latent and key</text>
+    <text x="14" y="252" class="f-small">Model: 32 layers, 32 query heads, head dimension 128, fp16. Cache bytes = 2 x L x T x H_kv x d x 2.</text>
+    <text x="14" y="266" class="f-small">MLA follows DeepSeek-V2: 4.5 head dims per layer, equal to GQA with 2.25 groups.</text>
   </g>
 </svg></div>
-  <figcaption><span class="fig-caption">Three ways to shrink the cache: every head keeps its own keys and values (MHA); query heads share KV heads (GQA); or keys and values are compressed into a latent vector (MLA).</span><span class="fig-credit">Original diagram, adapted from Ainslie et al., “GQA” (2023), and DeepSeek-AI, “DeepSeek-V2” (2024).</span></figcaption>
+  <figcaption><span class="fig-caption">KV cache size for MHA, MQA, GQA, and MLA in a 32-layer, 32-query-head model with head dimension 128 in fp16. MLA caches a latent plus a small rotary key and equals GQA with 2.25 groups.</span><span class="fig-credit">Original chart, illustrative; adapted from Shazeer, &quot;Fast Transformer Decoding: One Write-Head is All You Need&quot; (2019), Ainslie et al., &quot;GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints&quot; (2023), and DeepSeek-AI, &quot;DeepSeek-V2&quot; (2024).</span></figcaption>
 </figure>
-    <p>Multi-head latent attention (MLA) takes a different route: compress keys and values into a low-rank latent vector and decompress them at inference. Ablations in the MLA paper show it can match or beat MHA quality while cutting the cache further, at the cost of a more intricate implementation. GQA is the pragmatic default; MLA is what you choose when memory is the binding constraint.</p>
-    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>GQA buys most of the cache savings with almost no complexity. MLA buys more, at the price of implementation complexity.</blockquote>
-    <p class="reference"><span class="ref-label">References</span> <a href="https://arxiv.org/abs/2405.04434" target="_blank" rel="noopener">DeepSeek-AI, DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model (2024)</a>; <a href="https://arxiv.org/abs/2305.13245" target="_blank" rel="noopener">Ainslie et al., GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints (2023)</a></p>
-    <p class="filed">Filed under gqa · mla · kv-cache</p>
+    <p>What this does not buy you: shrinking the cache saves memory and decode bandwidth, not attention compute, which still scales with context length per token. MLA needs a matrix absorption step to avoid materializing full keys and values, and its projections add work; the paper reports it matching or beating MHA in its own ablations, not everywhere. MQA can lose quality, GQA trades some quality for 4x savings, and none of these fixes the quadratic cost of a long context. The cache formula also ignores model weights and activations, which dominate at short contexts, so the win matters most when the cache is the largest resident tensor.</p>
+    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>GQA buys most of the cache savings with little complexity; MLA buys more by compressing keys and values into a latent, at the cost of extra projections and a more intricate serving path.</blockquote>
+    <p class="reference"><span class="ref-label">References</span> <a href="https://arxiv.org/abs/2305.13245" target="_blank" rel="noopener">Ainslie et al., GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints (2023)</a>; <a href="https://arxiv.org/abs/2405.04434" target="_blank" rel="noopener">DeepSeek-AI, DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model (2024)</a>; <a href="https://arxiv.org/abs/1911.02150" target="_blank" rel="noopener">Shazeer, Fast Transformer Decoding: One Write-Head is All You Need (2019)</a></p>
+    <p class="filed">Filed under gqa · mla · mqa · kv-cache</p>
   </article>
   <nav class="post-nav"><a class="nav-prev" href="modern-block.html"><span class="nav-dir">← Previous</span><span class="nav-title">The modern transformer block</span></a><a class="nav-next" href="mixture-of-experts.html"><span class="nav-dir">Next →</span><span class="nav-title">Mixture of Experts: capacity without compute</span></a></nav>
   <p class="back-line"><a href="../index.html">← All essays</a></p>

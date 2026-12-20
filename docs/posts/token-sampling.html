@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>How a token gets chosen: temperature, top-p, and greedy decoding | LLM Notes</title>
+<meta name="description" content="The model outputs a probability for every token in its vocabulary, and something still has to pick one." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="wordmark" href="../index.html">LLM Notes</a>
+    <p class="tagline">Short, plain-English essays on how large language models work, from attention to agent harnesses.</p>
+    <nav class="masthead-nav"><a href="../index.html">Essays</a><a href="../topics.html">Topics</a><a href="../about.html">About</a></nav>
+  </div>
+</header>
+<main class="page essay">
+  <header class="essay-header">
+    <p class="eyebrow"><a href="../topics.html#foundations">Foundations</a> · 20 December 2026</p>
+    <h1 class="essay-title">How a token gets chosen: temperature, top-p, and greedy decoding</h1>
+    <p class="essay-standfirst">The model outputs a probability for every token in its vocabulary, and something still has to pick one.</p>
+    <p class="essay-byline">By Atharva Patade · 3 min read</p>
+  </header>
+  <article class="essay-body">
+    <p><span class="dropcap">A</span> language model does not output a token. It outputs a list of scores, called logits, one for each entry in its vocabulary. Softmax turns those scores into probabilities by exponentiating each one and dividing by the sum. If the logits for three candidate tokens are [2, 1, 0], the exponentials are about 7.39, 2.72, and 1, which sum to 11.11, so the probabilities are about 0.665, 0.245, and 0.090. Everything that follows is a rule for turning this distribution into a single choice.</p>
+    <p>The simplest rule is greedy decoding: always take the highest-probability token, which is the same as setting temperature to zero. It is fast and repeatable, and it is often wrong for open-ended text. On a prompt that repeats a phrase, the most likely continuation is frequently the phrase again, so greedy output can loop; on a factual question, the single most likely first token can commit the model to a weak sentence before the evidence arrives. Sampling instead draws from the distribution, trading determinism for variety and, sometimes, better whole-sequence likelihood.</p>
+    <p>Temperature reshapes the distribution before sampling: divide every logit by T. At T = 0.5 the toy logits become [4, 2, 0], with probabilities of about 0.867, 0.117, and 0.016, so the leader tightens its grip. At T = 1 nothing changes, and at T = 2 the logits become [1, 0.5, 0], giving about 0.507, 0.307, and 0.186: flatter, more adventurous, and more prone to nonsense. T is not a creativity knob so much as a sharpness knob.</p>
+    <p>Sampling every token from the full distribution still admits the long tail. Two truncation rules fix that. Top-k keeps only the k most likely tokens and renormalizes. Top-p, or nucleus sampling, sorts the tokens by probability and keeps the smallest set whose cumulative probability reaches p, then renormalizes within that set. With p = 0.9 on the T = 1 example, the first two tokens already sum to 0.910, so the third is discarded and the survivors become 0.731 and 0.269. At T = 2 the first two cover only 0.814, so the nucleus grows to three tokens. Top-p adapts the candidate set to how concentrated the model is; a fixed k does not. Repetition penalties subtract from the logits of tokens already used, changing the distribution before any of this.</p>
+<figure class="essay-figure">
+  <div class="figure-frame"><svg viewBox="0 0 660 230" role="img" aria-label="Three token distributions at different temperatures with top-p cutoff">
+  <g class="f-line"><path d="M60 180 V30"/><path d="M60 180 H620"/></g>
+  <g class="f-label f-small">
+    <text x="14" y="44">prob.</text>
+    <text x="130" y="24" text-anchor="middle">T = 0.5</text>
+    <text x="330" y="24" text-anchor="middle">T = 1</text>
+    <text x="530" y="24" text-anchor="middle">T = 2</text>
+    <text x="96" y="194" text-anchor="middle">A</text><text x="130" y="194" text-anchor="middle">B</text><text x="164" y="194" text-anchor="middle">C</text>
+    <text x="296" y="194" text-anchor="middle">A</text><text x="330" y="194" text-anchor="middle">B</text><text x="364" y="194" text-anchor="middle">C</text>
+    <text x="496" y="194" text-anchor="middle">A</text><text x="530" y="194" text-anchor="middle">B</text><text x="564" y="194" text-anchor="middle">C</text>
+    <text x="130" y="214" text-anchor="middle">top-p keeps 2</text>
+    <text x="330" y="214" text-anchor="middle">top-p keeps 2</text>
+    <text x="530" y="214" text-anchor="middle">top-p keeps 3</text>
+    <text x="620" y="44" text-anchor="end" class="f-accent-fill">outline = top-p 0.9</text>
+  </g>
+  <g class="f-stroke" fill="none">
+    <rect x="83" y="59" width="26" height="121"/><rect x="117" y="164" width="26" height="16"/><rect x="151" y="178" width="26" height="2"/>
+    <rect x="283" y="87" width="26" height="93"/><rect x="317" y="146" width="26" height="34"/><rect x="351" y="167" width="26" height="13"/>
+    <rect x="483" y="109" width="26" height="71"/><rect x="517" y="137" width="26" height="43"/><rect x="551" y="154" width="26" height="26"/>
+  </g>
+  <g class="f-accent-stroke" fill="none">
+    <rect x="79" y="55" width="68" height="125"/>
+    <rect x="279" y="83" width="68" height="97"/>
+    <rect x="479" y="105" width="102" height="75"/>
+  </g>
+</svg></div>
+  <figcaption><span class="fig-caption">The same three-token distribution at three temperatures. Lower temperature sharpens the leader; top-p = 0.9 keeps the smallest set of tokens that reaches 90 percent of the mass.</span><span class="fig-credit">Original chart, illustrative; adapted from Holtzman et al., The Curious Case of Neural Text Degeneration (2019).</span></figcaption>
+</figure>
+    <p>What sampling does not do is add knowledge or repair a wrong context. Low temperature cannot make a model that is uncertain about a fact more correct; it only hides the uncertainty by picking the same wrong token every time. High temperature can make a correct model look erratic, and top-p can still admit a confidently wrong token if the model puts its mass in the wrong places. A seed fixes the pseudorandom number generator, but bitwise reproducibility across different batch sizes, hardware, or model servers is not guaranteed, and temperature zero is rarely exactly deterministic once floating-point reductions reorder. Treat the settings as part of the interface: record them with any output you plan to compare.</p>
+    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Temperature sets how sharply the model commits, top-p keeps the tail out, and greedy decoding is the deterministic limit. None of them adds information the forward pass did not produce.</blockquote>
+    <p class="reference"><span class="ref-label">References</span> <a href="https://arxiv.org/abs/1904.09751" target="_blank" rel="noopener">Holtzman et al., The Curious Case of Neural Text Degeneration (2019)</a>; <a href="https://arxiv.org/abs/1805.04833" target="_blank" rel="noopener">Fan et al., Hierarchical Neural Story Generation (2018)</a>; <a href="https://arxiv.org/abs/2407.01082" target="_blank" rel="noopener">Nguyen et al., Turning Up the Heat: Min-p Sampling for Creative and Coherent LLM Outputs (2024)</a></p>
+    <p class="filed">Filed under sampling · decoding · temperature</p>
+  </article>
+  <nav class="post-nav"><a class="nav-prev" href="frontier-2026.html"><span class="nav-dir">← Previous</span><span class="nav-title">Five shifts moving the frontier</span></a><a class="nav-next" href="embeddings-rag.html"><span class="nav-dir">Next →</span><span class="nav-title">Embeddings and retrieval: how RAG actually works</span></a></nav>
+  <p class="back-line"><a href="../index.html">← All essays</a></p>
+</main>
+<footer class="colophon">
+  <div class="colophon-inner">
+    <p class="colophon-mark">LLM Notes</p>
+    <p>Written by Atharva Patade. Short, original essays on large language models, distilled from papers, code, and practice.</p>
+    <p>Last revised 20 December 2026. <a href="https://github.com/atharva-patade" target="_blank" rel="noopener">GitHub</a>.</p>
+  </div>
+</footer>
+</body>
+</html>

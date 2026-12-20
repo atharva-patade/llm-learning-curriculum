@@ -4,11 +4,14 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Serving: prefill, decode, and the memory wall | LLM Notes</title>
-<meta name="description" content="Inference is two workloads wearing one name." />
+<meta name="description" content="Inference is two workloads wearing one name, and only one of them is about arithmetic." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
 <link rel="stylesheet" href="../assets/style.css" />
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous" onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false});"></script>
 </head>
 <body>
 <header class="masthead">
@@ -22,16 +25,58 @@
   <header class="essay-header">
     <p class="eyebrow"><a href="../topics.html#inference">Inference</a> · 11 December 2026</p>
     <h1 class="essay-title">Serving: prefill, decode, and the memory wall</h1>
-    <p class="essay-standfirst">Inference is two workloads wearing one name.</p>
-    <p class="essay-byline">By Atharva Patade · 1 min read</p>
+    <p class="essay-standfirst">Inference is two workloads wearing one name, and only one of them is about arithmetic.</p>
+    <p class="essay-byline">By Atharva Patade · 3 min read</p>
   </header>
   <article class="essay-body">
-    <p><span class="dropcap">P</span>refill processes the whole prompt in parallel and is compute-bound. Decode generates one token at a time and is memory-bandwidth-bound: for every token you stream the weights and the KV cache through the GPU. That is why batching helps decode so much: the same weights serve many requests at once.</p>
-    <p>KV memory is managed like an operating system. Paged attention (vLLM) stores the cache in fixed blocks with page tables, cutting wasted KV memory to a few percent and enabling shared prefixes.</p>
-    <p>Two more levers: quantization shrinks weights to 4 or 8 bits with modest quality loss, and speculative decoding lets a small draft model propose several tokens that the big model verifies in one pass. It is lossless and typically two to three times faster.</p>
-    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Measure time-to-first-token and tokens/sec at your real context length. Most serving wins target decode memory.</blockquote>
-    <p class="reference"><span class="ref-label">References</span> <a href="https://arxiv.org/abs/2309.06180" target="_blank" rel="noopener">Kwon et al., Efficient Memory Management for Large Language Model Serving with PagedAttention (2023)</a>; <a href="https://arxiv.org/abs/2211.17192" target="_blank" rel="noopener">Leviathan et al., Fast Inference from Transformers via Speculative Decoding (2022)</a></p>
-    <p class="filed">Filed under vllm · quantization · speculative-decoding</p>
+    <p><span class="dropcap">F</span>or a large language model (LLM), inference is two different workloads. Prefill runs the whole prompt through the network in one parallel pass; it pushes many tokens through matrix multiplies, so it is compute-bound. Decode produces one token per pass, and each pass reads every weight and the whole key-value (KV) cache before writing a single number. Prefill sets time to first token (TTFT); decode sets time per output token (TPOT), and most of a chat response is decode.</p>
+<figure class="essay-figure">
+  <div class="figure-frame"><svg viewBox="0 0 660 215" role="img" aria-label="Prefill and decode timeline">
+  <g class="f-label f-small">
+    <text x="140" y="18" text-anchor="middle">prefill, compute-bound</text>
+    <text x="414" y="18" text-anchor="middle" class="f-accent-fill">decode, memory-bound</text>
+  </g>
+  <g class="f-stroke">
+    <rect x="40" y="28" width="200" height="48"/>
+    <rect x="260" y="28" width="96" height="48"/>
+    <rect x="366" y="28" width="96" height="48"/>
+    <rect x="472" y="28" width="96" height="48"/>
+  </g>
+  <g class="f-label">
+    <text x="140" y="50" text-anchor="middle">prompt</text>
+    <text x="140" y="66" text-anchor="middle" class="f-small">P tokens, one pass</text>
+    <text x="308" y="50" text-anchor="middle">token 1</text>
+    <text x="308" y="66" text-anchor="middle" class="f-small">one pass</text>
+    <text x="414" y="50" text-anchor="middle">token 2</text>
+    <text x="520" y="50" text-anchor="middle">token 3</text>
+    <text x="414" y="66" text-anchor="middle" class="f-small">one pass</text>
+    <text x="520" y="66" text-anchor="middle" class="f-small">one pass</text>
+  </g>
+  <g class="f-line">
+    <path d="M40 108 H260"/><path d="M40 100 V116"/><path d="M260 100 V116"/>
+    <path d="M260 156 H366"/><path d="M260 148 V164"/><path d="M366 148 V164"/>
+  </g>
+  <g class="f-label">
+    <text x="150" y="128" text-anchor="middle">TTFT</text>
+    <text x="150" y="142" text-anchor="middle" class="f-small">time to first token</text>
+    <text x="313" y="176" text-anchor="middle">TPOT</text>
+    <text x="313" y="190" text-anchor="middle" class="f-small">time per output token</text>
+  </g>
+  <g class="f-label f-small">
+    <text x="600" y="108" text-anchor="middle">weights + cache</text>
+    <text x="600" y="122" text-anchor="middle">stream each step</text>
+  </g>
+</svg></div>
+  <figcaption><span class="fig-caption">Prefill runs the prompt in one parallel, compute-bound pass and sets time to first token; decode emits one token per memory-bound pass, so weights and cache stream again each step.</span><span class="fig-credit">Original diagram, adapted from Kwon et al., Efficient Memory Management for Large Language Model Serving with PagedAttention (2023).</span></figcaption>
+</figure>
+    <p>The arithmetic explains the wall. A model with $N$ parameters takes about $2N$ floating point operations (FLOPs) per token and, in 16-bit precision, $2N$ bytes of weights. For an 8 billion parameter model that is roughly 16 GFLOPs of math against 16 GB of weight traffic, about one FLOP per byte. An accelerator can execute hundreds of FLOPs per byte it reads from memory, so decode sits idle waiting on bandwidth. Batching is the main lever: one weight read serves every request in the batch. With 16 requests, 16 GB is amortized across 16 tokens per step, while cache reads grow with the batch.</p>
+    <p>The cache is the other half of the traffic. Each token adds a key and a value for every layer and KV head. For Llama 3 8B, with 32 layers, 8 KV heads, head dimension 128, and 16-bit values, one token costs $2 \times 32 \times 8 \times 128 \times 2 = 131{,}072$ bytes, or 128 KiB. At 8K tokens that is 1 GiB; at 128K it is 16 GiB, about the size of the weights in 16-bit precision. Sixteen conversations at 8K context need 16 GiB of cache beside 16 GB of weights, so the cache sets how many requests fit.</p>
+    <p>Memory management became an operating-system problem. PagedAttention stores each request's cache in fixed-size blocks, 16 tokens by default in vLLM, with a per-request block table mapping logical blocks to physical ones, much like virtual memory pages. Existing systems profiled in that work used only 20.4% to 38.2% of their allocated cache for actual token states; block paging cuts that waste close to zero, enables sharing of common prefixes, and the authors report 2 to 4 times higher throughput than FasterTransformer and Orca at the same latency. Continuous batching complements it: the scheduler admits and retires requests at every decode step, so a finished request stops holding a slot.</p>
+    <p>Two more levers shrink what each step must read. Quantization rounds weights to fewer bits: GPTQ uses approximate second-order information to compress a 175 billion parameter model to 3 or 4 bits in about four GPU hours, reporting negligible accuracy loss at 4 bits, and activation-aware weight quantization (AWQ) protects roughly 1% of salient channels by scaling them from activation statistics. Fewer bytes per weight means less traffic per token, so weight-only 4-bit quantization speeds up decode. Speculative decoding attacks latency differently: a small draft model proposes several tokens, the target scores them all in one forward pass, keeps the longest prefix that passes a rejection test built from its own probabilities, and resamples the first rejected token. The output distribution is unchanged; the original work reports 2 to 3 times faster decoding with identical outputs, when the draft is cheap and often agrees.</p>
+    <p>No single fix buys everything. Larger batches raise throughput but also TPOT, because each step reads more cache. Long prompts push prefill into the seconds and can starve decode unless the scheduler interleaves them. Quantization trades accuracy for speed, and the loss is not always modest: it grows at 2 or 3 bits, on smaller models, and when activations or the cache are quantized rather than only weights. Speculation gains nothing if the draft is slow or acceptance is low, and helps least when a large batch has made decode compute-bound. Measure TTFT and TPOT separately at your real context length and batch size; published numbers belong to their setup.</p>
+    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Prefill is compute and sets time to first token; decode is bandwidth and sets time per token. Most serving wins reduce bytes read per decode step.</blockquote>
+    <p class="reference"><span class="ref-label">References</span> <a href="https://arxiv.org/abs/2309.06180" target="_blank" rel="noopener">Kwon et al., Efficient Memory Management for Large Language Model Serving with PagedAttention (2023)</a>; <a href="https://arxiv.org/abs/2211.17192" target="_blank" rel="noopener">Leviathan et al., Fast Inference from Transformers via Speculative Decoding (2023)</a>; <a href="https://arxiv.org/abs/2210.17323" target="_blank" rel="noopener">Frantar et al., GPTQ: Accurate Post-Training Quantization for Generative Pre-trained Transformers (2023)</a>; <a href="https://arxiv.org/abs/2306.00978" target="_blank" rel="noopener">Lin et al., AWQ: Activation-aware Weight Quantization for LLM Compression and Acceleration (2024)</a></p>
+    <p class="filed">Filed under inference · kv-cache · quantization · speculative-decoding</p>
   </article>
   <nav class="post-nav"><a class="nav-prev" href="evaluation-is-the-product.html"><span class="nav-dir">← Previous</span><span class="nav-title">Evaluation is the product</span></a><a class="nav-next" href="agents-are-loops.html"><span class="nav-dir">Next →</span><span class="nav-title">Agents are loops</span></a></nav>
   <p class="back-line"><a href="../index.html">← All essays</a></p>

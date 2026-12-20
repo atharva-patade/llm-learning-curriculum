@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>The RL toolkit, without the notation | LLM Notes</title>
+<meta name="description" content="Reinforcement learning tunes a model by rewarding the samples it already produces." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="wordmark" href="../index.html">LLM Notes</a>
+    <p class="tagline">Short, plain-English essays on how large language models work, from attention to agent harnesses.</p>
+    <nav class="masthead-nav"><a href="../index.html">Essays</a><a href="../topics.html">Topics</a><a href="../about.html">About</a></nav>
+  </div>
+</header>
+<main class="page essay">
+  <header class="essay-header">
+    <p class="eyebrow"><a href="../topics.html#post-training">Post-training</a> · 20 December 2026</p>
+    <h1 class="essay-title">The RL toolkit, without the notation</h1>
+    <p class="essay-standfirst">Reinforcement learning tunes a model by rewarding the samples it already produces.</p>
+    <p class="essay-byline">By Atharva Patade · 2 min read</p>
+  </header>
+  <article class="essay-body">
+    <p><span class="dropcap">R</span>einforcement learning, or RL, trains a model without a fixed right answer per step. Instead the model, called the policy, generates a whole sample such as a solution or a tool call. A reward function scores that sample, and the model is updated to make higher-scoring samples more likely. Supervised fine-tuning learns from demonstrated text; RL learns from its own attempts and a number.</p>
+    <p>The loop has four moving parts. Sample a prompt, then let the policy produce several responses, called a rollout. Score each response with the reward function. Turn scores into advantages, which say how much better or worse a response was than expected. Finally, update the policy so that above-average responses become more probable and below-average ones less probable, weighted token by token. If four rollouts for one prompt earn rewards of 1, 1, 0, and 0, the mean is 0.5. With no learned baseline, the advantages are simply reward minus mean, so 0.5, 0.5, -0.5, and -0.5. The two correct responses get pushed up equally; the two wrong ones get pushed down.</p>
+<figure class="essay-figure">
+  <div class="figure-frame"><svg viewBox="0 0 660 240" role="img" aria-label="Reinforcement learning loop with critic and GRPO variant">
+  <defs><marker id="arrRl" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#1d1d1f"/></marker></defs>
+  <g class="f-stroke">
+    <rect x="20" y="36" width="114" height="50"/>
+    <rect x="172" y="36" width="126" height="50"/>
+    <rect x="336" y="36" width="126" height="50"/>
+    <rect x="500" y="36" width="126" height="50"/>
+    <rect x="260" y="148" width="136" height="46"/>
+    <rect x="430" y="148" width="126" height="46"/>
+  </g>
+  <g class="f-line">
+    <path d="M134 61 H172" marker-end="url(#arrRl)"/>
+    <path d="M298 61 H336" marker-end="url(#arrRl)"/>
+    <path d="M462 61 H500" marker-end="url(#arrRl)"/>
+    <path d="M563 86 V116 H328 V148" marker-end="url(#arrRl)"/>
+    <path d="M260 171 H106 V86" marker-end="url(#arrRl)"/>
+  </g>
+  <g class="f-line" stroke-dasharray="3 4">
+    <path d="M430 171 H399" marker-end="url(#arrRl)"/>
+    <path d="M493 148 V86"/>
+  </g>
+  <g class="f-label">
+    <text x="77" y="57" text-anchor="middle">policy</text><text x="77" y="73" text-anchor="middle" class="f-small">model</text>
+    <text x="235" y="57" text-anchor="middle">rollouts</text><text x="235" y="73" text-anchor="middle" class="f-small">rewards 1, 1, 0, 0</text>
+    <text x="399" y="57" text-anchor="middle">reward</text><text x="399" y="73" text-anchor="middle" class="f-small">verifier or model</text>
+    <text x="563" y="57" text-anchor="middle">advantage</text><text x="563" y="73" text-anchor="middle" class="f-small">+0.5, +0.5, −0.5, −0.5</text>
+    <text x="328" y="170" text-anchor="middle">policy update</text><text x="328" y="186" text-anchor="middle" class="f-small">clip + KL leash</text>
+    <text x="493" y="170" text-anchor="middle">critic</text><text x="493" y="186" text-anchor="middle" class="f-small">PPO baseline only</text>
+  </g>
+  <g class="f-label f-small">
+    <text class="f-accent-fill" x="493" y="212" text-anchor="middle">GRPO: group mean replaces the critic</text>
+    <text class="f-small" x="20" y="226">dashed: PPO only</text>
+  </g>
+</svg></div>
+  <figcaption><span class="fig-caption">The RL loop for language models: a rollout group is scored, advantages are computed from the group mean, and the policy is updated inside a clipped, KL-anchored step. GRPO removes the learned critic.</span><span class="fig-credit">Original diagram, adapted from Schulman et al., Proximal Policy Optimization Algorithms (2017), and Shao et al., DeepSeekMath (2024).</span></figcaption>
+</figure>
+    <p>In practice the update is kept on a leash. A policy that changes too far in one step collapses, so proximal policy optimization, or PPO, clips the ratio between the new and old probability of each token to a narrow band, typically 0.8 to 1.2. It also adds a penalty on the Kullback-Leibler (KL) divergence from the starting policy, so the model cannot drift into gibberish that happens to score well. PPO normally learns a separate value model to predict the expected reward and uses it as the baseline for advantages. Group relative policy optimization, or GRPO, drops that value model: it samples a group of responses per prompt and uses the group's mean reward as the baseline, exactly the 0.5 above. That saves the memory of a second model and is why GRPO became common for reasoning training.</p>
+    <p>The reward is the hard part. A learned reward model trained on human preferences can be gamed: the policy finds phrases or lengths the model likes and repeats them. A deterministic verifier for math or code is harder to fool but only covers tasks with checkable answers, and it can still reward formatting quirks or lucky guesses. Reward hacking is not a bug in the optimizer; it is the optimizer doing its job on an imperfect score.</p>
+    <p>What RL does not do is add knowledge the model lacks or guarantee that the reward measures what you want. It reshapes the distribution the model already produces, which is why RL runs usually start from a strong supervised model and why a bad reward can make reasoning worse while the training curve climbs. Watch held-out samples alongside the reward and keep the KL leash short.</p>
+    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>RL is a loop of rollouts, rewards, and advantage-weighted updates with a leash back to the starting policy. The optimizer will faithfully pursue whatever the reward actually measures.</blockquote>
+    <p class="reference"><span class="ref-label">References</span> <a href="https://arxiv.org/abs/1707.06347" target="_blank" rel="noopener">Schulman et al., Proximal Policy Optimization Algorithms (2017)</a>; <a href="https://arxiv.org/abs/2402.03300" target="_blank" rel="noopener">Shao et al., DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models (2024)</a>; <a href="https://arxiv.org/abs/2203.02155" target="_blank" rel="noopener">Ouyang et al., Training language models to follow instructions with human feedback (2022)</a></p>
+    <p class="filed">Filed under rl · ppo · grpo</p>
+  </article>
+  <nav class="post-nav"><a class="nav-prev" href="long-context.html"><span class="nav-dir">← Previous</span><span class="nav-title">Long context, honestly</span></a><a class="nav-next" href="multimodal.html"><span class="nav-dir">Next →</span><span class="nav-title">Multimodal models: putting an image in the token stream</span></a></nav>
+  <p class="back-line"><a href="../index.html">← All essays</a></p>
+</main>
+<footer class="colophon">
+  <div class="colophon-inner">
+    <p class="colophon-mark">LLM Notes</p>
+    <p>Written by Atharva Patade. Short, original essays on large language models, distilled from papers, code, and practice.</p>
+    <p>Last revised 20 December 2026. <a href="https://github.com/atharva-patade" target="_blank" rel="noopener">GitHub</a>.</p>
+  </div>
+</footer>
+</body>
+</html>

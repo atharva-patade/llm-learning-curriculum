@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Position: why RoPE won | LLM Notes</title>
-<meta name="description" content="Attention is order-blind. Something has to tell it who came first." />
+<meta name="description" content="Attention is order-blind. Rotary position embedding (RoPE) tells it who came first by rotating queries and keys before they meet." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
@@ -25,31 +25,63 @@
   <header class="essay-header">
     <p class="eyebrow"><a href="../topics.html#foundations">Foundations</a> · 27 November 2026</p>
     <h1 class="essay-title">Position: why RoPE won</h1>
-    <p class="essay-standfirst">Attention is order-blind. Something has to tell it who came first.</p>
-    <p class="essay-byline">By Atharva Patade · 1 min read</p>
+    <p class="essay-standfirst">Attention is order-blind. Rotary position embedding (RoPE) tells it who came first by rotating queries and keys before they meet.</p>
+    <p class="essay-byline">By Atharva Patade · 3 min read</p>
   </header>
   <article class="essay-body">
-    <p><span class="dropcap">S</span>elf-attention treats its input as a bag of tokens: swap two words and the scores are unchanged. Early models fixed this with position vectors: GPT-2 learned one per index, the original transformer used fixed sine and cosine waves. Both tie position to absolute index and extrapolate poorly beyond the trained length.</p>
-    <p>RoPE rotates each query and key in 2D subspaces by an angle proportional to its position, $\theta_i = m/\text{base}^{2i/d}$. After rotation, the dot product depends only on the *relative* distance between two tokens: $q_m^\top k_n = f(m-n)$. It adds no parameters, extends with frequency-scaling methods such as YaRN, and still degrades beyond the trained length without them.</p>
+    <p><span class="dropcap">S</span>elf-attention treats its input as a bag of tokens. Swap two words and every score is unchanged, because the dot product never sees an index. Early models fixed that by adding a position vector to each token: the original transformer used fixed sine and cosine waves, and later models learned a separate vector for each position. Both tie a token to its absolute slot. Move the sequence one place along and every representation changes, which is why these schemes extrapolate poorly past the length seen in training.</p>
+    <p>RoPE takes the vectors apart differently. It leaves values untouched and rotates queries and keys in two-dimensional pairs of coordinates inside each head, by an angle proportional to position. With head width $d_k$ there are $d_k / 2$ pairs, indexed $i = 0, \dots, d_k/2 - 1$, each with its own frequency $\theta_i = \text{base}^{-2i/d_k}$, where base is usually 10,000. A token at position $m$ has its $i$-th pair rotated by $m \theta_i$, and because rotation composes, a query at position $m$ and a key at position $n$ end up offset by $(m - n)\theta_i$. Their dot product depends only on the distance between them, not on either absolute position. No parameter is added; the rotation is a fixed function of index.</p>
+    <p>A small example shows the frequencies. Take $d_k = 4$ and base 10,000. There are two pairs: $i = 0$ gives $\theta_0 = 10{,}000^{0} = 1$ radian per token, and $i = 1$ gives $\theta_1 = 10{,}000^{-2/4} = 0.01$ radians per token. At position 10 the first pair has turned 10 radians, about 1.6 full circles, while the second has turned 0.1 radians, barely off its starting angle. A query at position 10 and a key at position 4 differ by 6 tokens, so the fast pair is offset by 6 radians and the slow pair by 0.06 radians. The fast pair distinguishes nearby order; the slow pair changes little across the whole sequence and encodes coarse, long-range distance. That spread of timescales is why one head can resolve both adjacency and broad position.</p>
 <figure class="essay-figure">
-  <div class="figure-frame"><svg viewBox="0 0 660 230" role="img" aria-label="Rotary position embedding">
-  <g class="f-line"><path d="M330 115 m-78 0 a78 78 0 1 1 156 0 a78 78 0 1 1 -156 0"/></g>
-  <g class="f-line"><path d="M252 115 H408"/><path d="M330 37 V193"/></g>
-  <g class="f-accent-stroke"><path d="M330 115 L382 78"/></g>
-  <g class="f-stroke"><path d="M330 115 L366 152"/></g>
+  <div class="figure-frame"><svg viewBox="0 0 660 240" role="img" aria-label="Rotary position embedding angles">
+  <defs>
+    <marker id="arr-rope" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#8b2f1f"/>
+    </marker>
+    <marker id="arr-rope-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#1d1d1f"/>
+    </marker>
+  </defs>
+  <g class="f-line">
+    <path d="M330 115 m-82 0 a82 82 0 1 1 164 0 a82 82 0 1 1 -164 0"/>
+    <path d="M242 115 H418"/>
+    <path d="M330 27 V203"/>
+  </g>
+  <g class="f-accent-stroke">
+    <path d="M330 115 L392 88" marker-end="url(#arr-rope)"/>
+  </g>
+  <g class="f-stroke">
+    <path d="M330 115 L374 150" marker-end="url(#arr-rope-ink)"/>
+  </g>
+  <g class="f-accent-stroke">
+    <path d="M378 115 A48 48 0 0 0 374 96"/>
+  </g>
+  <g class="f-stroke">
+    <path d="M378 115 A48 48 0 0 1 368 145"/>
+  </g>
   <g class="f-label f-small">
-    <text x="392" y="74" class="f-accent-fill">q at position m</text>
-    <text x="374" y="166">k at position n</text>
-    <text x="150" y="44">rotate q by mθ,</text><text x="150" y="58">k by nθ</text>
-    <text x="500" y="88">qᵀk depends on</text><text x="500" y="102" class="f-accent-fill">(m − n)</text>
-    <text x="330" y="216" text-anchor="middle">2D slice of one RoPE subspace</text>
+    <text x="426" y="74">q at m</text>
+    <text x="402" y="178">k at n</text>
+    <text x="422" y="104" class="f-accent-fill">mθ</text>
+    <text x="422" y="130">nθ</text>
+    <text x="114" y="44">rotate q by mθ</text>
+    <text x="114" y="58">k by nθ</text>
+    <text x="114" y="72">in each pair of</text>
+    <text x="114" y="86">dimensions</text>
+    <text x="516" y="88">qᵀk depends on</text>
+    <text x="516" y="102" class="f-accent-fill">(m - n)θ</text>
+    <text x="516" y="130">values V are</text>
+    <text x="516" y="144">not rotated</text>
+    <text x="330" y="226" text-anchor="middle">one frequency pair of one head</text>
   </g>
 </svg></div>
-  <figcaption><span class="fig-caption">RoPE rotates each query and key by an angle proportional to its position, so their dot product depends only on the relative offset.</span><span class="fig-credit">Original diagram, adapted from Su et al., “RoFormer” (2021).</span></figcaption>
+  <figcaption><span class="fig-caption">RoPE rotates each query and key by an angle proportional to its position, so their dot product depends only on the relative offset. Values are not rotated.</span><span class="fig-credit">Original diagram, adapted from Su et al., “RoFormer” (2021).</span></figcaption>
 </figure>
-    <p>Newer hybrids sometimes remove explicit position from global layers entirely (NoPE), letting the causal mask carry implicit order. The trend is clear: relative, cheap, and flexible beats fixed and absolute.</p>
-    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>RoPE won because relative position is cheap, parameter-free, and extensible.</blockquote>
-    <p class="reference"><span class="ref-label">References</span> <a href="https://arxiv.org/abs/2104.09864" target="_blank" rel="noopener">Su et al., RoFormer: Enhanced Transformer with Rotary Position Embedding (2021)</a>; <a href="https://arxiv.org/abs/2309.00071" target="_blank" rel="noopener">Peng et al., YaRN: Efficient Context Window Extension of Large Language Models (2023)</a></p>
+    <p>Plain RoPE does not extrapolate for free. Train on 4K tokens and the model has only ever seen offsets up to 4,096; at 32K, the fast pairs spin through many more cycles than any it was trained on and accuracy degrades sharply. Two families of fix exist. Position interpolation (PI) rescales the positions so the model stays inside its trained range, compressing long sequences into it. Frequency scaling methods such as YaRN change the per-pair frequencies, stretching the slow pairs and letting them cover longer distances while correcting for the attention temperature shift. Both are applied at inference or during a short continuation phase; neither is built into the rotation itself.</p>
+    <p>Some models drop explicit position entirely from all or some layers, a choice known as no positional embedding (NoPE). The causal mask still leaks order, because a token can see only earlier tokens, and a decoder-only model without any positional encoding learns to recover position implicitly from that asymmetry. Experiments comparing position schemes on length generalization found NoPE decoder-only models extrapolating better than rotary or learned absolute variants, though the effect depends on the task.</p>
+    <p>What this does not buy you is unlimited context. RoPE is cheap, parameter-free, and relative by construction, but its behavior past the trained length depends on extension tricks like PI or YaRN, and even those degrade as the trained window recedes. It also handles position only through the attention score; it does not inform values or feed-forward layers directly.</p>
+    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>RoPE makes attention relative for free by rotating queries and keys in frequency pairs, and extending it past the trained length is a separate, active problem.</blockquote>
+    <p class="reference"><span class="ref-label">References</span> <a href="https://arxiv.org/abs/2104.09864" target="_blank" rel="noopener">Su et al., RoFormer: Enhanced Transformer with Rotary Position Embedding (2021)</a>; <a href="https://arxiv.org/abs/2309.00071" target="_blank" rel="noopener">Peng et al., YaRN: Efficient Context Window Extension of Large Language Models (2023)</a>; <a href="https://arxiv.org/abs/2306.15595" target="_blank" rel="noopener">Chen et al., Extending Context Window of Large Language Models via Positional Interpolation (2023)</a>; <a href="https://arxiv.org/abs/2305.19466" target="_blank" rel="noopener">Kazemnejad et al., The Impact of Positional Encoding on Length Generalization in Transformers (2023)</a></p>
     <p class="filed">Filed under rope · positional-encoding</p>
   </article>
   <nav class="post-nav"><a class="nav-prev" href="kv-cache.html"><span class="nav-dir">← Previous</span><span class="nav-title">The KV cache: why long context is expensive</span></a><a class="nav-next" href="modern-block.html"><span class="nav-dir">Next →</span><span class="nav-title">The modern transformer block</span></a></nav>

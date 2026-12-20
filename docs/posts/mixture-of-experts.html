@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Mixture of Experts: capacity without compute | LLM Notes</title>
-<meta name="description" content="More parameters, same electrons per token." />
+<meta name="description" content="More parameters, same electrons per token, but the whole model still has to fit in memory." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
@@ -25,47 +25,69 @@
   <header class="essay-header">
     <p class="eyebrow"><a href="../topics.html#architecture">Architecture</a> · 30 November 2026</p>
     <h1 class="essay-title">Mixture of Experts: capacity without compute</h1>
-    <p class="essay-standfirst">More parameters, same electrons per token.</p>
-    <p class="essay-byline">By Atharva Patade · 1 min read</p>
+    <p class="essay-standfirst">More parameters, same electrons per token, but the whole model still has to fit in memory.</p>
+    <p class="essay-byline">By Atharva Patade · 3 min read</p>
   </header>
   <article class="essay-body">
-    <p><span class="dropcap">A</span> mixture-of-experts layer replaces one feed-forward network with many expert networks plus a router. For each token, the router activates only a few experts. Total parameters grow; compute per token does not.</p>
+    <p><span class="dropcap">A</span> mixture-of-experts (MoE) layer replaces the single feed-forward network in a transformer block with many expert networks plus a small router. For each token, the router computes a score for every expert, keeps the top k (two, four, or eight depending on the model), and combines only those experts' outputs with the gate weights: $y = \sum_{i \in \text{top-}k} g_i E_i(x)$. Total parameters grow; active compute per token stays close to a dense model with fewer parameters.</p>
+    <p>The arithmetic is the point. DeepSeek-V3 has 671 billion parameters in total and activates about 37 billion per token, roughly 5.5% of them, spread over 256 routed experts plus one shared expert that runs for every token. Training FLOPs and decode FLOPs track the active parameters, so per-token compute resembles a 37B dense model. Memory does not: at FP8 (8-bit floating point), 671B parameters is about 671 GB, and all of it must be loaded or streamed for inference. You save compute, not memory or weight bandwidth.</p>
 <figure class="essay-figure">
-  <div class="figure-frame"><svg viewBox="0 0 660 210" role="img" aria-label="Mixture of experts routing">
+  <div class="figure-frame"><svg viewBox="0 0 660 266" role="img" aria-label="Mixture of experts routing with faded unselected experts and a shared expert">
+  <defs>
+    <marker id="moe-arrow" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto"><path class="f-accent-fill" d="M0 0 L7 3.5 L0 7 Z"/></marker>
+  </defs>
   <g class="f-stroke">
-    <rect x="20" y="86" width="80" height="40"/><rect x="140" y="74" width="84" height="64"/>
-    <rect x="290" y="30" width="96" height="30"/><rect x="290" y="68" width="96" height="30"/>
-    <rect x="290" y="106" width="96" height="30"/><rect x="290" y="144" width="96" height="30"/>
-    <rect x="470" y="86" width="96" height="40"/>
+    <rect x="16" y="100" width="76" height="40"/>
+    <rect x="128" y="88" width="88" height="64"/>
+    <rect x="272" y="28" width="104" height="30"/>
+    <rect x="272" y="70" width="104" height="30"/>
+    <rect x="272" y="112" width="104" height="30"/>
+    <rect x="272" y="154" width="104" height="30"/>
+    <rect x="272" y="196" width="104" height="30"/>
+    <rect x="470" y="100" width="104" height="40"/>
   </g>
   <g class="f-line">
-    <path d="M100 106 H140"/>
-    <path d="M224 90 C250 70 262 48 290 45"/><path d="M224 98 C250 86 262 86 290 83"/>
-    <path d="M224 114 C250 124 262 122 290 121"/><path d="M224 122 C250 140 262 156 290 159"/>
-    <path d="M386 45 C420 60 440 86 470 100"/><path d="M386 83 C420 88 440 96 470 102"/>
-    <path d="M386 121 C420 116 440 110 470 108"/><path d="M386 159 C420 146 440 122 470 112"/>
+    <path d="M92 120 H128"/>
+    <path d="M216 104 C260 84 300 80 376 85" stroke-dasharray="3 4" opacity=".45"/>
+    <path d="M216 136 C260 150 300 160 376 169" stroke-dasharray="3 4" opacity=".45"/>
   </g>
   <g class="f-accent-stroke">
-    <path d="M224 90 C250 70 262 48 290 45"/><path d="M224 114 C250 124 262 122 290 121"/>
-    <path d="M386 45 C420 60 440 86 470 100"/><path d="M386 121 C420 116 440 110 470 108"/>
+    <path d="M216 102 C240 74 244 48 272 43" marker-end="url(#moe-arrow)"/>
+    <path d="M216 126 C240 132 250 128 272 127" marker-end="url(#moe-arrow)"/>
+    <path d="M216 142 C244 170 250 200 272 211" marker-end="url(#moe-arrow)"/>
+  </g>
+  <g class="f-line">
+    <path d="M376 43 C420 58 440 96 470 108" marker-end="url(#moe-arrow)"/>
+    <path d="M376 127 C420 126 440 122 470 118" marker-end="url(#moe-arrow)"/>
+    <path d="M376 211 C420 180 440 132 470 128" marker-end="url(#moe-arrow)"/>
   </g>
   <g class="f-label">
-    <text x="60" y="110" text-anchor="middle">token</text>
-    <text x="182" y="103" text-anchor="middle">router</text><text x="182" y="119" text-anchor="middle" class="f-small">top-k</text>
-    <text x="338" y="50" text-anchor="middle">expert 1</text><text x="338" y="88" text-anchor="middle">expert 2</text>
-    <text x="338" y="126" text-anchor="middle">expert 3</text><text x="338" y="164" text-anchor="middle">expert 4</text>
-    <text x="518" y="104" text-anchor="middle">weighted sum</text>
-    <text x="182" y="170" text-anchor="middle" class="f-small">+ shared expert</text>
+    <text x="54" y="115" text-anchor="middle">token</text>
+    <text x="54" y="131" text-anchor="middle" class="f-small">x</text>
+    <text x="172" y="114" text-anchor="middle">router</text>
+    <text x="172" y="130" text-anchor="middle" class="f-small">top-2 of 4</text>
+    <text x="324" y="47" text-anchor="middle">expert 1</text>
+    <text x="324" y="89" text-anchor="middle">expert 2</text>
+    <text x="324" y="131" text-anchor="middle">expert 3</text>
+    <text x="324" y="173" text-anchor="middle">expert 4</text>
+    <text x="324" y="215" text-anchor="middle">shared expert</text>
+    <text x="522" y="117" text-anchor="middle">weighted sum</text>
+    <text x="522" y="133" text-anchor="middle" class="f-small">selected experts</text>
+    <text x="172" y="230" text-anchor="middle" class="f-small">every token runs</text>
+    <text x="172" y="244" text-anchor="middle" class="f-small">the shared expert</text>
+    <text x="324" y="18" text-anchor="middle" class="f-accent-fill">output = sum of gate weight times expert(x)</text>
+    <text x="470" y="230" class="f-small">faded edges: experts 2 and 4</text>
+    <text x="470" y="244" class="f-small">were not selected</text>
   </g>
-  <g class="f-label f-small f-accent-fill"><text x="338" y="198" text-anchor="middle">selected: experts 1 and 3</text></g>
 </svg></div>
-  <figcaption><span class="fig-caption">A router sends each token to a few experts; the rest of the parameters stay idle for that token.</span><span class="fig-credit">Original diagram, adapted from Fedus et al., “Switch Transformers” (2022), and Dai et al., “DeepSeekMoE” (2024).</span></figcaption>
+  <figcaption><span class="fig-caption">A router sends each token to two of four routed experts and always to a shared expert; faded edges are experts not selected for this token.</span><span class="fig-credit">Original diagram, adapted from Shazeer et al., &quot;Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer&quot; (2017), Fedus et al., &quot;Switch Transformers&quot; (2021), and Dai et al., &quot;DeepSeekMoE&quot; (2024).</span></figcaption>
 </figure>
-    <p>DeepSeek-V3 is the classic illustration: 671B parameters in total, roughly 37B active for any token ($\approx 5.5\%$). Most of the model sits unused at any given moment, storing knowledge the router can pull when it is relevant.</p>
-    <p>The difficulty is routing. If one expert wins too often it collapses and the rest never train, which is why load-balancing losses are standard. Shared experts that run for every token, and fine-grained experts that specialize more narrowly, tend to improve quality. MoE is a bet that sparse access to a large parameter store beats dense access to a smaller one.</p>
-    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>MoE decouples knowledge capacity from per-token compute, though not from memory: every expert still has to be loaded.</blockquote>
-    <p class="reference"><span class="ref-label">References</span> <a href="https://arxiv.org/abs/2412.19437" target="_blank" rel="noopener">DeepSeek-AI, DeepSeek-V3 Technical Report (2024)</a>; <a href="https://arxiv.org/abs/2101.03961" target="_blank" rel="noopener">Fedus et al., Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity (2022)</a></p>
-    <p class="filed">Filed under moe · routing</p>
+    <p>The hard part is routing, because the router is trained, not given. If an expert receives slightly more tokens, it gets more gradient, becomes better, and is chosen even more often: a rich-get-richer loop called expert collapse, where a few experts do all the work and the rest stop learning. The standard counter is an auxiliary load-balance loss that penalizes uneven assignment across the batch, so the router is pushed to spread tokens. DeepSeek-V3 adds a bias term per expert to the routing scores instead, adjusting the bias rather than the loss, and reports similar balance with less interference in training. Shared experts, which every token uses, carry common knowledge so routed experts can specialize, and splitting routed experts into smaller, finer-grained units gives the router more places to send a token. All of this is learned during pretraining; nobody tells the router which expert is for what.</p>
+    <p>Worked example of the trade. Suppose 256 routed experts each hold a two-layer feed-forward of width 2048 for a hidden size of 7168: about $3 \times 7168 \times 2048 \approx 44$ million parameters per expert, so 256 of them are about 11.3 billion parameters in one layer. Activating top-8 touches about 352 million, the same as a dense layer of roughly 8 experts. That is why MoE models are large on disk and cheap to run per token, and why a server hosting them needs the full 671 GB near the accelerator even though only a few experts fire per step. Bandwidth scales the same way: each decode step reads the active experts, so the more experts per token, the more weight traffic per step.</p>
+    <p>What MoE does not do: it does not decouple capacity from memory or serving cost, which still scale with total parameters, and it does not make a model free to train; the router and load-balance machinery add complexity, communication cost when experts sit on different devices, and sensitivity to batch size. Sparse routing also means quality depends on routing quality, and a token sent to the wrong expert gets a weaker answer than a dense network would give it. Capacity scales, active compute does not, and everything else sticks with the total.</p>
+    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>MoE decouples capacity from per-token compute, not from memory or weight bandwidth: every expert still has to be loaded and routed to, and load balancing is what keeps the experts alive.</blockquote>
+    <p class="reference"><span class="ref-label">References</span> <a href="https://arxiv.org/abs/2412.19437" target="_blank" rel="noopener">DeepSeek-AI, DeepSeek-V3 Technical Report (2024)</a>; <a href="https://arxiv.org/abs/2101.03961" target="_blank" rel="noopener">Fedus et al., Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity (2021)</a>; <a href="https://arxiv.org/abs/2401.06066" target="_blank" rel="noopener">Dai et al., DeepSeekMoE: Towards Ultimate Expert Specialization in Mixture-of-Experts Language Models (2024)</a>; <a href="https://arxiv.org/abs/1701.06538" target="_blank" rel="noopener">Shazeer et al., Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer (2017)</a></p>
+    <p class="filed">Filed under moe · routing · load-balancing</p>
   </article>
   <nav class="post-nav"><a class="nav-prev" href="mha-gqa-mla.html"><span class="nav-dir">← Previous</span><span class="nav-title">From MHA to GQA to MLA: the KV-cache wars</span></a><a class="nav-next" href="hybrid-attention.html"><span class="nav-dir">Next →</span><span class="nav-title">Hybrid attention: when full attention is too expensive</span></a></nav>
   <p class="back-line"><a href="../index.html">← All essays</a></p>

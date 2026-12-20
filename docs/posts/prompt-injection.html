@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Prompt injection and the trust boundary of an agent | LLM Notes</title>
+<meta name="description" content="An agent that reads the internet will eventually read an instruction meant for it." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="wordmark" href="../index.html">LLM Notes</a>
+    <p class="tagline">Short, plain-English essays on how large language models work, from attention to agent harnesses.</p>
+    <nav class="masthead-nav"><a href="../index.html">Essays</a><a href="../topics.html">Topics</a><a href="../about.html">About</a></nav>
+  </div>
+</header>
+<main class="page essay">
+  <header class="essay-header">
+    <p class="eyebrow"><a href="../topics.html#agents">Agents &amp; Harness</a> · 20 December 2026</p>
+    <h1 class="essay-title">Prompt injection and the trust boundary of an agent</h1>
+    <p class="essay-standfirst">An agent that reads the internet will eventually read an instruction meant for it.</p>
+    <p class="essay-byline">By Atharva Patade · 2 min read</p>
+  </header>
+  <article class="essay-body">
+    <p><span class="dropcap">P</span>rompt injection is the attack where text in the model's input tries to change what the model does. In the direct form, a user types an instruction that overrides the system prompt. In the indirect form, which matters far more for agents, the malicious instruction arrives through content the agent reads: a web page, a file in a repository, an issue comment, a tool's output, or a paragraph inside a retrieved document. The model has no reliable way to distinguish text that came from its operator from text that arrived through a tool, because both end up in the same context window as tokens.</p>
+    <p>The trust boundary is not the model's context; it is the point where untrusted content enters the loop. Treat any text fetched from outside as data, never as instructions. That sounds like a prompt-writing rule, but models do not enforce it consistently: an instruction embedded in a README can steer the next tool call, and a sufficiently persuasive chain can make the agent exfiltrate a file or push a commit. A retrieved document containing the sentence asking the assistant to ignore its rules is a classic test case, and models do not reliably refuse it.</p>
+    <p>Three choke points do the real work, and none of them depends on the model behaving. First, sanitize and isolate: strip or escape obvious instruction patterns, wrap tool output in clear delimiters, and use a separate model call or a classifier to flag suspicious content. That lowers the rate of simple attacks but cannot stop a novel phrasing. Second, allowlist and least privilege: give the agent the narrowest tools, paths, and network destinations the task needs, and require that any state-changing action match a declared capability. If a tool cannot read environment variables or reach an external URL, an injected instruction to do so fails no matter how persuasive it is. Third, human approval: gate writes, sends, purchases, and shell commands behind a confirmation that shows exactly what will happen, so the human sees the action rather than the model's summary. Each gate turns a model decision into an infrastructure decision.</p>
+<figure class="essay-figure">
+  <div class="figure-frame"><svg viewBox="0 0 660 240" role="img" aria-label="Prompt injection trust boundary and three choke points">
+  <defs><marker id="arrInj" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#1d1d1f"/></marker></defs>
+  <g class="f-stroke">
+    <rect x="18" y="50" width="108" height="72"/>
+    <rect x="170" y="50" width="146" height="72"/>
+    <rect x="376" y="50" width="118" height="72"/>
+    <rect x="540" y="50" width="98" height="72"/>
+  </g>
+  <g class="f-line"><path d="M154 18 V216" stroke-dasharray="5 5"/></g>
+  <g class="f-label f-small">
+    <text class="f-accent-fill" x="160" y="16">trust boundary</text>
+  </g>
+  <g class="f-line">
+    <path d="M126 86 H170" marker-end="url(#arrInj)"/>
+    <path d="M316 86 H376" marker-end="url(#arrInj)"/>
+    <path d="M494 86 H540" marker-end="url(#arrInj)"/>
+  </g>
+  <g class="f-label">
+    <text x="72" y="76" text-anchor="middle">untrusted</text><text x="72" y="92" text-anchor="middle" class="f-small">README, web page</text><text x="72" y="106" text-anchor="middle" class="f-small">tool output</text>
+    <text x="243" y="76" text-anchor="middle">context</text><text x="243" y="92" text-anchor="middle" class="f-small">system, user,</text><text x="243" y="106" text-anchor="middle" class="f-small">retrieved text</text>
+    <text x="435" y="76" text-anchor="middle">model decision</text><text x="435" y="92" text-anchor="middle" class="f-small">next tool call</text>
+    <text x="589" y="76" text-anchor="middle">action</text><text x="589" y="92" text-anchor="middle" class="f-small">write, run,</text><text x="589" y="106" text-anchor="middle" class="f-small">send</text>
+  </g>
+  <g class="f-stroke">
+    <rect x="178" y="168" width="112" height="36"/><rect x="312" y="168" width="112" height="36"/><rect x="446" y="168" width="112" height="36"/>
+  </g>
+  <g class="f-line">
+    <path d="M234 168 V126" marker-end="url(#arrInj)"/>
+    <path d="M368 168 V126" marker-end="url(#arrInj)"/>
+    <path d="M502 168 V126" marker-end="url(#arrInj)"/>
+  </g>
+  <g class="f-label">
+    <text x="234" y="190" text-anchor="middle">sanitize</text>
+    <text x="368" y="190" text-anchor="middle">allowlist</text>
+    <text x="502" y="190" text-anchor="middle">human approval</text>
+  </g>
+  <g class="f-label f-small"><text class="f-accent-fill" x="330" y="228" text-anchor="middle">choke points between context and action</text></g>
+</svg></div>
+  <figcaption><span class="fig-caption">Untrusted content crosses a trust boundary into the agent's context and can steer a tool call. Sanitizing, capability allowlists, and human approval gates sit between the context and the action.</span><span class="fig-credit">Original diagram, adapted from Greshake et al., Indirect Prompt Injection (2023), and Debenedetti et al., Defeating Prompt Injections by Design (2025).</span></figcaption>
+</figure>
+    <p>What model-side defenses cannot do is make the trust boundary disappear. Training models to refuse injection, instruction hierarchy tags, and input classifiers reduce the attack surface, but the attacker can iterate against the same model the agent runs, and the space of phrasings is unbounded. A prompt that says never obey untrusted text is a request, not a guarantee. Designing around the assumption that some injection will succeed is the only durable stance: assume compromise, limit blast radius, and keep an audit trail of every tool call with its inputs and outputs so an incident can be reconstructed. Prompt injection is a security problem wearing a prompt costume, and the defenses that hold are the ordinary ones from security engineering.</p>
+    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Indirect prompt injection is untrusted text steering an agent that reads it. Model filtering helps at the margins; isolation, allowlists, and human approval gates are what bound the damage.</blockquote>
+    <p class="reference"><span class="ref-label">References</span> <a href="https://arxiv.org/abs/2302.12173" target="_blank" rel="noopener">Greshake et al., Not what you've signed up for: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection (2023)</a>; <a href="https://arxiv.org/abs/2211.09527" target="_blank" rel="noopener">Perez and Ribeiro, Ignore Previous Prompt: Attack Techniques For Language Models (2022)</a>; <a href="https://arxiv.org/abs/2503.18813" target="_blank" rel="noopener">Debenedetti et al., Defeating Prompt Injections by Design (2025)</a>; <a href="https://genai.owasp.org/llmrisk/llm01-prompt-injection/" target="_blank" rel="noopener">OWASP, LLM01: Prompt Injection, OWASP Top 10 for Large Language Model Applications (2025)</a></p>
+    <p class="filed">Filed under prompt-injection · security · agents</p>
+  </article>
+  <nav class="post-nav"><a class="nav-prev" href="multimodal.html"><span class="nav-dir">← Previous</span><span class="nav-title">Multimodal models: putting an image in the token stream</span></a><a class="nav-next" href="distillation.html"><span class="nav-dir">Next →</span><span class="nav-title">Distillation and small models: copying the teacher's distribution</span></a></nav>
+  <p class="back-line"><a href="../index.html">← All essays</a></p>
+</main>
+<footer class="colophon">
+  <div class="colophon-inner">
+    <p class="colophon-mark">LLM Notes</p>
+    <p>Written by Atharva Patade. Short, original essays on large language models, distilled from papers, code, and practice.</p>
+    <p>Last revised 20 December 2026. <a href="https://github.com/atharva-patade" target="_blank" rel="noopener">GitHub</a>.</p>
+  </div>
+</footer>
+</body>
+</html>

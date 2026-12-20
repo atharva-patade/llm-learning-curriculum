@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Quantization: what you lose when you round | LLM Notes</title>
+<meta name="description" content="Fewer bits per weight means less memory to move, and a little more error in every multiply." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="wordmark" href="../index.html">LLM Notes</a>
+    <p class="tagline">Short, plain-English essays on how large language models work, from attention to agent harnesses.</p>
+    <nav class="masthead-nav"><a href="../index.html">Essays</a><a href="../topics.html">Topics</a><a href="../about.html">About</a></nav>
+  </div>
+</header>
+<main class="page essay">
+  <header class="essay-header">
+    <p class="eyebrow"><a href="../topics.html#inference">Inference</a> · 20 December 2026</p>
+    <h1 class="essay-title">Quantization: what you lose when you round</h1>
+    <p class="essay-standfirst">Fewer bits per weight means less memory to move, and a little more error in every multiply.</p>
+    <p class="essay-byline">By Atharva Patade · 3 min read</p>
+  </header>
+  <article class="essay-body">
+    <p><span class="dropcap">A</span> neural network stores each weight as a floating-point number. In half precision, 16 bits, one weight takes 2 bytes, so a 70-billion-parameter model needs roughly 140 GB just for weights. Quantization replaces those 16-bit numbers with 8-bit or 4-bit integers plus a small amount of scale bookkeeping. The same model at 8 bits is about 70 GB, and at 4 bits about 35 GB. On a single accelerator, that difference is often the line between running and not running at all, and because token generation is limited by memory bandwidth, moving fewer bytes per weight also makes each step faster.</p>
+    <p>The mechanism is a shared scale. Group weights into blocks of, say, 128 values. For each block, find the maximum absolute value, divide it by the largest integer the target format can hold, and store that quotient as a scale. With signed 4-bit integers the range is -8 to 7, so for a block whose largest weight is 1.5 the initial scale is 1.5 / 7, about 0.2143. A weight of 0.7234 divides by 0.2143 to give 3.376, which rounds to integer 3. Dequantizing gives 3 times 0.2143, or 0.6429, an error of about 0.08. Every multiply in the forward pass uses the rounded value, and per-group scales cost only a few bytes per hundred weights. Smaller groups reduce error and add overhead.</p>
+<figure class="essay-figure">
+  <div class="figure-frame"><svg viewBox="0 0 660 230" role="img" aria-label="Model memory by bit width and rounding number line">
+  <g class="f-label f-small">
+    <text class="f-small" x="16" y="20">weights only, 70B parameters</text>
+    <text class="f-small" x="16" y="214">one weight, group max 1.5, 4-bit scale 0.214</text>
+    <text class="f-small" x="620" y="40" text-anchor="end">one weight, zoomed</text>
+  </g>
+  <g class="f-line"><path d="M70 160 V44"/><path d="M70 160 H330"/></g>
+  <g class="f-stroke" fill="none">
+    <rect x="88" y="44" width="34" height="116"/>
+    <rect x="142" y="102" width="34" height="58"/>
+    <rect x="196" y="131" width="34" height="29"/>
+    <rect x="250" y="145" width="34" height="15"/>
+  </g>
+  <g class="f-label f-small" text-anchor="middle">
+    <text class="f-small" x="105" y="174">16-bit</text><text class="f-small" x="159" y="174">8-bit</text><text class="f-small" x="213" y="174">4-bit</text><text class="f-small" x="267" y="174">2-bit</text>
+    <text class="f-small" x="105" y="38">140 GB</text><text class="f-small" x="159" y="96">70 GB</text><text class="f-small" x="213" y="125">35 GB</text><text class="f-small" x="267" y="139">18 GB</text>
+  </g>
+  <g class="f-line"><path d="M380 150 H620"/></g>
+  <g class="f-line" fill="none"><path d="M380 144 V156"/><path d="M460 144 V156"/><path d="M540 144 V156"/><path d="M620 144 V156"/></g>
+  <g class="f-stroke" fill="none"><path d="M495 150 V88"/></g>
+  <g class="f-accent-stroke"><path d="M483 150 V112"/></g>
+  <g class="f-label f-small">
+    <text class="f-small" x="380" y="172" text-anchor="middle">0</text><text class="f-small" x="460" y="172" text-anchor="middle">0.5</text><text class="f-small" x="540" y="172" text-anchor="middle">1.0</text><text class="f-small" x="620" y="172" text-anchor="middle">1.5</text>
+    <text class="f-small" x="508" y="92">0.72 original</text>
+    <text x="472" y="116" text-anchor="end" class="f-accent-fill">0.64 rounded</text>
+  </g>
+</svg></div>
+  <figcaption><span class="fig-caption">Weight memory for a 70-billion-parameter model as precision drops from 16 to 4 bits, and what rounding a single weight to 4 bits does.</span><span class="fig-credit">Original diagram, adapted from Dettmers et al., LLM.int8() (2022), and Frantar et al., GPTQ (2022).</span></figcaption>
+</figure>
+    <p>Quantization comes in two timings. Post-training quantization, or PTQ, takes a finished model and rounds it, using a small calibration set to choose scales; it is cheap and needs no gradients. Quantization-aware training, or QAT, simulates rounding during training so the weights learn to sit in places where rounding hurts less, at the cost of a training run. Some formats, such as 8-bit floating point and the 8-bit integer path in LLM.int8(), keep outliers handled separately, because a tiny fraction of activation values can be dozens of times larger than the rest and wreck a single shared scale.</p>
+    <p>Where the loss lands depends on what you quantize. Weights are static and well behaved, which is why 4-bit weight-only formats such as GPTQ and AWQ are widely used for local serving. Activations vary with every input and are harder; naive 8-bit activation quantization once caused large errors at scale until outliers were processed separately. The key-value cache can also be quantized, which matters at long context, but it tends to be more sensitive than weights because it is read at every decode step and errors accumulate across a generation.</p>
+    <p>What this does not buy you is a free halving of memory. A 70-billion-parameter model at 4 bits still needs about 35 GB for weights, plus scales, the key-value cache, activations, and runtime overhead. Nor is low-bit inference automatically faster: some kernels dequantize on the fly, and on hardware without integer dot-product instructions the speedup can be small. Quality is not uniform either. Perplexity may move only slightly while a reasoning or code benchmark drops by several points, especially at 3 bits or below, so always evaluate the quantized model on the tasks you care about rather than trusting a single average.</p>
+    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Quantization trades representational precision for memory and bandwidth. Group-wise scales and careful handling of activations keep the error small; whether that is small enough is a benchmark question, not a bit-width question.</blockquote>
+    <p class="reference"><span class="ref-label">References</span> <a href="https://arxiv.org/abs/2208.07339" target="_blank" rel="noopener">Dettmers et al., LLM.int8(): 8-bit Matrix Multiplication for Transformers at Scale (2022)</a>; <a href="https://arxiv.org/abs/2210.17323" target="_blank" rel="noopener">Frantar et al., GPTQ: Accurate Post-Training Quantization for Generative Pre-trained Transformers (2022)</a>; <a href="https://arxiv.org/abs/2306.00978" target="_blank" rel="noopener">Lin et al., AWQ: Activation-aware Weight Quantization for LLM Compression and Acceleration (2023)</a>; <a href="https://arxiv.org/abs/2212.09720" target="_blank" rel="noopener">Dettmers and Zettlemoyer, The case for 4-bit precision: k-bit Inference Scaling Laws (2022)</a></p>
+    <p class="filed">Filed under quantization · inference · precision</p>
+  </article>
+  <nav class="post-nav"><a class="nav-prev" href="embeddings-rag.html"><span class="nav-dir">← Previous</span><span class="nav-title">Embeddings and retrieval: how RAG actually works</span></a><a class="nav-next" href="long-context.html"><span class="nav-dir">Next →</span><span class="nav-title">Long context, honestly</span></a></nav>
+  <p class="back-line"><a href="../index.html">← All essays</a></p>
+</main>
+<footer class="colophon">
+  <div class="colophon-inner">
+    <p class="colophon-mark">LLM Notes</p>
+    <p>Written by Atharva Patade. Short, original essays on large language models, distilled from papers, code, and practice.</p>
+    <p>Last revised 20 December 2026. <a href="https://github.com/atharva-patade" target="_blank" rel="noopener">GitHub</a>.</p>
+  </div>
+</footer>
+</body>
+</html>

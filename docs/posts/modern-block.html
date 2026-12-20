@@ -4,11 +4,14 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>The modern transformer block | LLM Notes</title>
-<meta name="description" content="Seven years of small refinements, not a reinvention." />
+<meta name="description" content="The transformer skeleton is still GPT-2's; the recipe inside each block has been refined." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
 <link rel="stylesheet" href="../assets/style.css" />
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous" onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false});"></script>
 </head>
 <body>
 <header class="masthead">
@@ -22,16 +25,78 @@
   <header class="essay-header">
     <p class="eyebrow"><a href="../topics.html#architecture">Architecture</a> · 28 November 2026</p>
     <h1 class="essay-title">The modern transformer block</h1>
-    <p class="essay-standfirst">Seven years of small refinements, not a reinvention.</p>
-    <p class="essay-byline">By Atharva Patade · 1 min read</p>
+    <p class="essay-standfirst">The transformer skeleton is still GPT-2's; the recipe inside each block has been refined.</p>
+    <p class="essay-byline">By Atharva Patade · 3 min read</p>
   </header>
   <article class="essay-body">
-    <p><span class="dropcap">P</span>ut GPT-2 next to a 2026 open model and the skeleton is the same: embeddings, a stack of blocks with attention and a feed-forward network, residuals, a norm, a linear head. What changed are small, cumulative refinements.</p>
-    <p>The standard recipe now is RMSNorm instead of LayerNorm, SwiGLU instead of GELU, normalization before each sublayer, no bias terms, RoPE inside attention, and grouped-query attention. None of these is dramatic; together they make training more stable and inference cheaper at equal quality.</p>
-    <p>Recent models add stability patches for scale and long context: QK-norm to keep attention logits tame, sigmoid or SiLU gating on attention outputs to damp attention sinks, and sometimes squared-ReLU feed-forward layers. They are fixes for problems that only appear at scale.</p>
-    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>The architecture barely changed. The recipe (normalization, activations, attention shapes) got sharper.</blockquote>
-    <p class="reference"><span class="ref-label">References</span> <a href="https://arxiv.org/abs/2307.09288" target="_blank" rel="noopener">Touvron et al., Llama 2: Open Foundation and Fine-Tuned Chat Models (2023)</a>; <a href="https://arxiv.org/abs/2302.13971" target="_blank" rel="noopener">Touvron et al., LLaMA: Open and Efficient Foundation Language Models (2023)</a></p>
-    <p class="filed">Filed under rmsnorm · swiglu · residuals</p>
+    <p><span class="dropcap">P</span>ut GPT-2 from 2019 next to a 2026 open model and the skeleton is the same: token embeddings, a stack of blocks each holding attention and a feed-forward network, residual connections, normalization, and a linear head that projects to vocabulary logits. What changed is the recipe inside each block, and the list is longer than it looks: a different norm, a gated feed-forward network, fewer bias terms, rotary positions inside attention, shared key-value heads, and a few patches that only matter at large scale. Each change is small; together they make training stable at scale and serving cheaper.</p>
+<figure class="essay-figure">
+  <div class="figure-frame"><svg viewBox="0 0 660 270" role="img" aria-label="Modern transformer block and GPT-2 versus 2026 recipe table">
+  <defs>
+    <marker id="mb-arrow" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto"><path class="f-accent-fill" d="M0 0 L7 3.5 L0 7 Z"/></marker>
+  </defs>
+  <g class="f-stroke">
+    <rect x="90" y="14" width="140" height="26"/>
+    <rect x="90" y="54" width="140" height="40"/>
+    <rect x="90" y="108" width="140" height="24"/>
+    <rect x="90" y="146" width="140" height="26"/>
+    <rect x="90" y="186" width="140" height="40"/>
+    <rect x="90" y="240" width="140" height="24"/>
+  </g>
+  <g class="f-line">
+    <path d="M20 27 H90"/>
+    <path d="M60 27 V252 H90" marker-end="url(#mb-arrow)"/>
+    <path d="M60 120 H90" marker-end="url(#mb-arrow)"/>
+    <path d="M160 40 V54" marker-end="url(#mb-arrow)"/>
+    <path d="M160 94 V108" marker-end="url(#mb-arrow)"/>
+    <path d="M160 132 V146" marker-end="url(#mb-arrow)"/>
+    <path d="M160 172 V186" marker-end="url(#mb-arrow)"/>
+    <path d="M160 226 V240" marker-end="url(#mb-arrow)"/>
+  </g>
+  <g class="f-label">
+    <text x="24" y="21" class="f-small">x</text>
+    <text x="160" y="31" text-anchor="middle">RMSNorm</text>
+    <text x="160" y="71" text-anchor="middle">attention</text>
+    <text x="160" y="86" text-anchor="middle" class="f-small">RoPE, GQA</text>
+    <text x="160" y="124" text-anchor="middle">+ residual</text>
+    <text x="160" y="163" text-anchor="middle">RMSNorm</text>
+    <text x="160" y="203" text-anchor="middle">SwiGLU FFN</text>
+    <text x="160" y="218" text-anchor="middle" class="f-small">SiLU gate</text>
+    <text x="160" y="256" text-anchor="middle">+ residual</text>
+  </g>
+  <g class="f-line">
+    <path d="M320 14 H652"/>
+    <path d="M320 44 H652"/>
+    <path d="M320 76 H652"/>
+    <path d="M320 108 H652"/>
+    <path d="M320 140 H652"/>
+    <path d="M320 172 H652"/>
+    <path d="M320 204 H652"/>
+    <path d="M320 232 H652"/>
+    <path d="M320 14 V232"/>
+  </g>
+  <g class="f-label">
+    <text x="505" y="34" text-anchor="middle" class="f-small">GPT-2 (2019)</text>
+    <text x="600" y="34" text-anchor="middle" class="f-small">2026 recipe</text>
+    <text x="330" y="65">norm</text><text x="505" y="65" text-anchor="middle">LayerNorm</text><text x="600" y="65" text-anchor="middle" class="f-accent-fill">RMSNorm</text>
+    <text x="330" y="97">activation</text><text x="505" y="97" text-anchor="middle">GELU</text><text x="600" y="97" text-anchor="middle" class="f-accent-fill">SwiGLU</text>
+    <text x="330" y="129">biases</text><text x="505" y="129" text-anchor="middle">yes</text><text x="600" y="129" text-anchor="middle" class="f-accent-fill">no</text>
+    <text x="330" y="161">position</text><text x="505" y="161" text-anchor="middle">learned</text><text x="600" y="161" text-anchor="middle" class="f-accent-fill">RoPE</text>
+    <text x="330" y="193">KV heads</text><text x="505" y="193" text-anchor="middle">1 per head</text><text x="600" y="193" text-anchor="middle" class="f-accent-fill">shared, GQA</text>
+    <text x="330" y="225">norm placement</text><text x="505" y="225" text-anchor="middle">pre-norm</text><text x="600" y="225" text-anchor="middle" class="f-accent-fill">pre-norm</text>
+    <text x="330" y="254" class="f-small">pre-norm was already in GPT-2; the norm itself changed</text>
+  </g>
+</svg></div>
+  <figcaption><span class="fig-caption">The modern block: pre-norm with RMSNorm, attention with RoPE and grouped-query heads, and a SwiGLU feed-forward network, with a table comparing the GPT-2 recipe from 2019 to a 2026 recipe.</span><span class="fig-credit">Original diagram, adapted from Radford et al., &quot;Language Models are Unsupervised Multitask Learners&quot; (2019), Dehghani et al., &quot;Scaling Vision Transformers to 22 Billion Parameters&quot; (2023), So et al., &quot;Primer: Searching for Efficient Transformers for Language Modeling&quot; (2021), and Yang et al., &quot;Qwen3 Technical Report&quot; (2025).</span></figcaption>
+</figure>
+    <p>Start with normalization. Placing a norm before each sublayer (pre-norm) was already in GPT-2, so that is not a post-2019 refinement; the change is which norm. GPT-2 used LayerNorm, which subtracts the mean across a token's features, divides by the standard deviation, then scales and shifts with learned parameters. Modern models use RMSNorm (root mean square layer normalization), which drops the mean subtraction and divides by the root mean square, keeping only a learned scale. For the vector $[3, 4]$, the root mean square is $\sqrt{(9 + 16)/2} = 3.54$, so RMSNorm scales it to about $[0.849, 1.131]$ before the learned gain; LayerNorm would first subtract the mean $3.5$. Skipping the mean reduction saves a little compute and works as well in practice.</p>
+    <p>The feed-forward network changed too. GPT-2 used a two-matrix multilayer perceptron with a GELU (Gaussian error linear unit) activation and a 4x expansion. Modern blocks use SwiGLU (Swish-gated linear unit): split the up-projection into a gate and a value, pass the gate through SiLU (sigmoid linear unit), multiply elementwise, then project down, $(\text{SiLU}(xW_g) \odot xW_u)W_d$. The third matrix forces a narrower hidden width of about $8d/3$ to keep the parameter count similar. For $d = 4096$, $11008 \approx 8d/3$, so $3 \times 4096 \times 11008 \approx 135$ million parameters per layer, close to the $2 \times 4096 \times 16384 \approx 134$ million of a wider GELU layer. Linear biases are dropped, and position moves inside attention as RoPE (rotary position embedding), which rotates queries and keys by position so their dot product depends on the relative offset.</p>
+    <p>Attention shape also changed. Multi-head attention gives every query head its own keys and values. Grouped-query attention (GQA) lets a group of query heads share one key-value head; a common choice is 32 query heads sharing 8 KV heads. Quality stays close, and the key-value (KV) cache at inference shrinks by the group size, 4x in that example. Training compute barely moves: this is an inference saving, not a training speedup.</p>
+    <p>A few stability patches appear only at scale. QK-norm (query and key normalization) normalizes queries (Q) and keys (K) before their dot product, keeping the raw attention scores from growing large. Attention sinks are the tendency of the first tokens to absorb large attention weight even when they carry little meaning; sigmoid or SiLU gating on the attention output damps them. Squared ReLU, $\text{ReLU}(x)^2$, is another feed-forward variant that trains stably at large width.</p>
+    <p>What this does not buy you: none of these is a new architecture or a free win. Pre-norm predates the changes, RMSNorm saves only a little compute, SwiGLU costs a third matrix if you hold width fixed, GQA only helps decode-time memory, and the stability patches add small overhead and are not universal. Treat the list as a recipe tuned for stable training and cheap serving, not a reinvention.</p>
+    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>The architecture barely changed: attention, a feed-forward network, and residuals. What got sharper is the recipe around them, from RMSNorm and SwiGLU to RoPE, GQA, and scale-time stability patches.</blockquote>
+    <p class="reference"><span class="ref-label">References</span> <a href="https://arxiv.org/abs/2302.05442" target="_blank" rel="noopener">Dehghani et al., Scaling Vision Transformers to 22 Billion Parameters (2023)</a>; <a href="https://arxiv.org/abs/2109.08668" target="_blank" rel="noopener">So et al., Primer: Searching for Efficient Transformers for Language Modeling (2021)</a>; <a href="https://arxiv.org/abs/2505.09388" target="_blank" rel="noopener">Yang et al., Qwen3 Technical Report (2025)</a>; <a href="https://arxiv.org/abs/2309.17453" target="_blank" rel="noopener">Xiao et al., Efficient Streaming Language Models with Attention Sinks (2023)</a></p>
+    <p class="filed">Filed under rmsnorm · swiglu · gqa · transformer</p>
   </article>
   <nav class="post-nav"><a class="nav-prev" href="position-rope.html"><span class="nav-dir">← Previous</span><span class="nav-title">Position: why RoPE won</span></a><a class="nav-next" href="mha-gqa-mla.html"><span class="nav-dir">Next →</span><span class="nav-title">From MHA to GQA to MLA: the KV-cache wars</span></a></nav>
   <p class="back-line"><a href="../index.html">← All essays</a></p>

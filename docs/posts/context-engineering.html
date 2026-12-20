@@ -3,12 +3,15 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Context engineering is the quiet multiplier | LLM Notes</title>
-<meta name="description" content="A lot of apparent model quality is really context quality." />
+<title>Context engineering is a budgeting problem | LLM Notes</title>
+<meta name="description" content="Every turn re-sends the window, so what you keep, clip, and compact matters as much as what you add." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
 <link rel="stylesheet" href="../assets/style.css" />
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous" onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false});"></script>
 </head>
 <body>
 <header class="masthead">
@@ -21,19 +24,44 @@
 <main class="page essay">
   <header class="essay-header">
     <p class="eyebrow"><a href="../topics.html#agents">Agents &amp; Harness</a> · 14 December 2026</p>
-    <h1 class="essay-title">Context engineering is the quiet multiplier</h1>
-    <p class="essay-standfirst">A lot of apparent model quality is really context quality.</p>
-    <p class="essay-byline">By Atharva Patade · 1 min read</p>
+    <h1 class="essay-title">Context engineering is a budgeting problem</h1>
+    <p class="essay-standfirst">Every turn re-sends the window, so what you keep, clip, and compact matters as much as what you add.</p>
+    <p class="essay-byline">By Atharva Patade · 3 min read</p>
   </header>
   <article class="essay-body">
-    <p><span class="dropcap">E</span>very turn re-sends the whole conversation. In an agent, that means file dumps, logs, and tool output pile up fast. Left alone, context balloons and the model gets slower, more expensive, and (because irrelevant tokens add noise) less accurate.</p>
-    <p>The fixes are straightforward once you name them: keep a stable prefix (instructions, tool descriptions, workspace summary) so prompt caching can reuse it; clip long tool outputs; deduplicate repeated file reads; compact or summarize old turns; keep a short working memory separate from the full transcript.</p>
-    <p>Long context is not a substitute for good context. It costs memory and latency and can dilute attention. What matters is what is in the window, not how big the window is.</p>
-    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Curate what enters the window, write carefully, and don't confuse a bigger context with a better one.</blockquote>
+    <p><span class="dropcap">T</span>he context window is the fixed number of tokens (roughly word pieces) a model can attend to in one call, and every call starts from scratch: instructions, tool descriptions, the conversation so far, files, and tool output are sent again as one prompt. Context engineering is the practice of deciding what occupies that budget on each turn. In an agent loop the pressure is concrete: a coding agent accumulates file dumps, search results, test logs, and its own messages, and every one of them is re-read on the next call.</p>
+    <p>Take an illustrative 30-turn agent. A system prompt and tool schemas occupy 5,500 tokens, and each turn adds 1,500 tokens of tool output and assistant text before the next call. The running total is $5{,}500 + 1{,}500t$, so it passes a 32K window around turn 18 and reaches 50,500 tokens at turn 30. Even when a 128K window fits, prefill cost grows: summing the window across the 30 calls processes about 862,500 tokens, and the model must read an ever-longer sequence at every step.</p>
+<figure class="essay-figure">
+  <div class="figure-frame"><svg viewBox="0 0 660 240" role="img" aria-label="Context budget over 30 agent turns with and without compaction">
+  <g class="f-line"><path d="M70 200 H600"/><path d="M70 200 V24"/></g>
+  <g class="f-line" stroke-dasharray="3 4"><path d="M70 106 H600"/></g>
+  <g class="f-stroke"><path d="M70 184 L600 52"/></g>
+  <g class="f-accent-stroke"><path d="M70 184 L246.7 139.9 V175.1 L423.3 131.1 V175.1 L600 131.1"/></g>
+  <g class="f-label f-small">
+    <text x="62" y="28" text-anchor="end">60K</text>
+    <text x="62" y="116" text-anchor="end">30K</text>
+    <text x="62" y="204" text-anchor="end">0</text>
+    <text x="70" y="216" text-anchor="middle">0</text>
+    <text x="246.7" y="216" text-anchor="middle">10</text>
+    <text x="423.3" y="216" text-anchor="middle">20</text>
+    <text x="600" y="216" text-anchor="middle">30</text>
+    <text x="335" y="232" text-anchor="middle">turns</text>
+    <text x="520" y="44" text-anchor="middle">no compaction</text>
+    <text x="520" y="168" text-anchor="middle">compacted</text>
+    <text x="596" y="98" text-anchor="end" class="f-accent-fill">32K window</text>
+  </g>
+</svg></div>
+  <figcaption><span class="fig-caption">Without compaction, a fixed 5.5K prefix plus 1.5K per turn crosses a 32K window around turn 18; compacting old turns drops the total after turns 10 and 20 and keeps it under 24K.</span><span class="fig-credit">Original chart, illustrative; adapted from Liu et al., “Lost in the Middle: How Language Models Use Long Contexts” (2023), and Gim et al., “Prompt Cache: Modular Attention Reuse for Low-Latency Inference” (2023).</span></figcaption>
+</figure>
+    <p>Length is only half the problem. The Lost in the Middle experiments on multi-document question answering placed the answer passage at different positions in the input and measured accuracy. Performance followed a U-shape: it was highest when the evidence appeared at the beginning or end of the context and dropped when it sat in the middle, a primacy and recency pattern. For GPT-3.5-Turbo, accuracy with the answer in the middle fell below its 56.1% closed-book score, so the retrieved document did not help at that position. The lesson is not that long context is useless; it is that position changes whether evidence is used, so put the question and constraints near the start and the key excerpt near the end, not buried in a 40K dump.</p>
+    <p>The cheapest tokens are the ones the server already processed. A stable prefix, with instructions and tool schemas in the same order and no changing timestamp, lets prompt caching reuse attention states across calls; Prompt Cache showed that precomputing and reusing states for recurring prompt segments cuts latency while preserving positional correctness. An edit early in the prefix can invalidate that reuse, so put volatile content such as timestamps, user input, and fresh tool output after the stable block.</p>
+    <p>When the budget tightens, clip and compact rather than let the window fill. Clipping keeps the head and tail of a long tool output plus a short summary of the middle, since logs often put the error at one end; deduplicate repeated file reads; compact older turns by replacing them with a structured summary of decisions, paths, and open questions while keeping the last few turns verbatim. Compaction is lossy: a summary can drop the one detail a later step needs, so keep the full transcript outside the model and record what the summary removed.</p>
+    <p>A larger window does not remove the need for curation. It buys capacity, not attention: position effects persist, cost and latency grow with every token re-sent, and irrelevant text competes for the same limited computation. A short prompt is not automatically good either if it omits the constraint that matters. Context engineering is a budget with trade-offs, not a trick for making a model smarter.</p>
+    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Treat the window as a budget: keep a stable prefix, put evidence where the model actually uses it, clip and compact old turns, and keep the full record outside the model.</blockquote>
     <p class="reference"><span class="ref-label">References</span> <a href="https://arxiv.org/abs/2307.03172" target="_blank" rel="noopener">Liu et al., Lost in the Middle: How Language Models Use Long Contexts (2023)</a>; <a href="https://arxiv.org/abs/2311.04934" target="_blank" rel="noopener">Gim et al., Prompt Cache: Modular Attention Reuse for Low-Latency Inference (2023)</a></p>
-    <p class="filed">Filed under context · compaction · prompt-cache</p>
+    <p class="filed">Filed under context · compaction · prompt-caching</p>
   </article>
-  <nav class="post-nav"><a class="nav-prev" href="what-a-harness-is.html"><span class="nav-dir">← Previous</span><span class="nav-title">What a harness really is</span></a><a class="nav-next" href="trusting-agents.html"><span class="nav-dir">Next →</span><span class="nav-title">Trusting agents: evals, sandboxes, and pass^k</span></a></nav>
+  <nav class="post-nav"><a class="nav-prev" href="what-a-harness-is.html"><span class="nav-dir">← Previous</span><span class="nav-title">What a harness really is</span></a><a class="nav-next" href="trusting-agents.html"><span class="nav-dir">Next →</span><span class="nav-title">How to trust an agent</span></a></nav>
   <p class="back-line"><a href="../index.html">← All essays</a></p>
 </main>
 <footer class="colophon">

@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>What an LLM actually computes | LLM Notes</title>
-<meta name="description" content="A language model isn't thinking in words. It's moving vectors." />
+<meta name="description" content="A language model does not think in words. It moves vectors, one token at a time." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
@@ -22,15 +22,57 @@
   <header class="essay-header">
     <p class="eyebrow"><a href="../topics.html#foundations">Foundations</a> · 23 November 2026</p>
     <h1 class="essay-title">What an LLM actually computes</h1>
-    <p class="essay-standfirst">A language model isn't thinking in words. It's moving vectors.</p>
-    <p class="essay-byline">By Atharva Patade · 1 min read</p>
+    <p class="essay-standfirst">A language model does not think in words. It moves vectors, one token at a time.</p>
+    <p class="essay-byline">By Atharva Patade · 2 min read</p>
   </header>
   <article class="essay-body">
-    <p><span class="dropcap">S</span>trip away the chat interface and an LLM is a function. Feed it a sequence of token IDs, and it returns a probability distribution over the next token. That is the whole contract. Everything else, from conversation to code to tool use, is built by calling that function in a loop.</p>
-    <p>Inside, each token ID indexes a row in an embedding table, producing a vector. Transformer blocks then rewrite those vectors twice per layer: attention mixes information across positions, and the feed-forward network transforms each position on its own. A final linear layer projects to vocabulary logits, and softmax turns them into probabilities.</p>
-    <p>The key consequence is that the model has no memory between calls. Its only state is the tokens you hand it. If something matters, whether a rule, a file, or a correction, it has to live in the prompt or in the weights. Context is the program.</p>
-    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>An LLM is a next-token predictor with no memory. Context is the only state you control.</blockquote>
-    <p class="reference"><span class="ref-label">Reference</span> <a href="https://arxiv.org/abs/1706.03762" target="_blank" rel="noopener">Vaswani et al., Attention Is All You Need (2017)</a></p>
+    <p><span class="dropcap">S</span>trip away the chat box and a large language model (LLM) is a function. You give it a sequence of token IDs, integers drawn from a fixed vocabulary, and it returns a probability for every token in that vocabulary of being next. Conversation, code, and tool calls are all this same function called in a loop, with each sampled token appended to the input for the next call.</p>
+    <p>The first step is the embedding table, a lookup matrix with one row per vocabulary entry. Each token ID selects a row, a vector of numbers (4,096 of them in a large model), and that vector is the token's working representation. From there the sequence of vectors passes through a stack of transformer blocks. Each block has two sublayers: attention, which lets each position read from the other positions, and a feed-forward network, which transforms each position on its own. Each sublayer adds its result back to its input, so every vector is rewritten twice per block, not twice per layer.</p>
+    <p>A worked example makes the shapes concrete. Take the five-token prompt &quot;The cat sat on the&quot;, which a tokenizer, the program that splits text into vocabulary pieces, might encode as five IDs such as 464, 3797, 3332, 319, and 262. Each ID fetches a 4,096-number row from the embedding table. Suppose the stack has 32 layers. At the top, only the last position's vector is needed to predict the next token: it is multiplied by an output matrix of shape 4,096 by 128,256, where 128,256 is the vocabulary size, producing 128,256 logits. A logit is a raw, unnormalized score. Softmax turns scores into probabilities by exponentiating each one and dividing by the sum, so scores of 4.1, 2.3, and 0.0 become roughly 0.846, 0.140, and 0.014. A sampling rule draws one token from that distribution, and the loop runs again.</p>
+<figure class="essay-figure">
+  <div class="figure-frame"><svg viewBox="0 0 660 180" role="img" aria-label="Forward pass from token IDs to sampled token">
+  <defs>
+    <marker id="arr-pipe" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#1d1d1f"/>
+    </marker>
+  </defs>
+  <g class="f-stroke">
+    <rect x="8" y="58" width="76" height="60" fill="none"/>
+    <rect x="108" y="58" width="100" height="60" fill="none"/>
+    <rect x="230" y="58" width="100" height="60" fill="none"/>
+    <rect x="352" y="58" width="84" height="60" fill="none"/>
+    <rect x="458" y="58" width="84" height="60" fill="none"/>
+    <rect x="564" y="58" width="88" height="60" fill="none"/>
+  </g>
+  <g class="f-line">
+    <path d="M84 88 H104" marker-end="url(#arr-pipe)"/>
+    <path d="M208 88 H226" marker-end="url(#arr-pipe)"/>
+    <path d="M330 88 H348" marker-end="url(#arr-pipe)"/>
+    <path d="M436 88 H454" marker-end="url(#arr-pipe)"/>
+    <path d="M542 88 H560" marker-end="url(#arr-pipe)"/>
+  </g>
+  <g class="f-label">
+    <text x="46" y="84" text-anchor="middle">token IDs</text>
+    <text x="46" y="102" text-anchor="middle" class="f-small">five integers</text>
+    <text x="158" y="84" text-anchor="middle">embedding</text>
+    <text x="158" y="102" text-anchor="middle" class="f-small">lookup row</text>
+    <text x="280" y="84" text-anchor="middle">N × block</text>
+    <text x="280" y="102" text-anchor="middle" class="f-small">two sublayers</text>
+    <text x="394" y="84" text-anchor="middle">logits</text>
+    <text x="394" y="102" text-anchor="middle" class="f-small">raw scores</text>
+    <text x="500" y="84" text-anchor="middle">softmax</text>
+    <text x="500" y="102" text-anchor="middle" class="f-small">probabilities</text>
+    <text x="608" y="84" text-anchor="middle">sample</text>
+    <text x="608" y="102" text-anchor="middle" class="f-small">next token</text>
+    <text x="330" y="152" text-anchor="middle" class="f-small">append the sampled token and run the function again</text>
+  </g>
+</svg></div>
+  <figcaption><span class="fig-caption">One forward pass turns token IDs into vectors, rewrites them through N blocks, and projects the last position to a probability over the vocabulary; a sampling rule picks the next token.</span><span class="fig-credit">Original diagram, adapted from Vaswani et al., “Attention Is All You Need” (2017), and Grattafiori et al., “The Llama 3 Herd of Models” (2024).</span></figcaption>
+</figure>
+    <p>What this does not buy you is memory. Between calls the model is stateless: its weights are fixed and nothing it saw last time persists. Inside a single call it does keep state, the key-value cache (KV cache) of intermediate attention vectors, but that cache exists only to avoid recomputing earlier tokens and is discarded when the call ends. Anything that must survive, a rule, a file, a correction, has to travel in the prompt or be baked into the weights; the prompt is the program you write.</p>
+    <p>It helps to separate two kinds of state. The weights, tens or hundreds of billions of numbers learned during pretraining, encode what the model knows in general; they change only when someone trains or fine-tunes it. The context, the tokens in the current call, is the state most users control. Both matter: a prompt cannot make the model know a fact its weights never captured, and the weights cannot make it remember your last session.</p>
+    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>An LLM is a next-token predictor whose general knowledge lives in fixed weights and whose current state is only the tokens you pass in.</blockquote>
+    <p class="reference"><span class="ref-label">References</span> <a href="https://arxiv.org/abs/1706.03762" target="_blank" rel="noopener">Vaswani et al., Attention Is All You Need (2017)</a>; <a href="https://arxiv.org/abs/2407.21783" target="_blank" rel="noopener">Grattafiori et al., The Llama 3 Herd of Models (2024)</a></p>
     <p class="filed">Filed under transformers · embeddings</p>
   </article>
   <nav class="post-nav"><span></span><a class="nav-next" href="attention-is-routing.html"><span class="nav-dir">Next →</span><span class="nav-title">Attention is content-based routing</span></a></nav>

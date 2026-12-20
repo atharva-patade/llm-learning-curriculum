@@ -3,12 +3,15 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Trusting agents: evals, sandboxes, and pass^k | LLM Notes</title>
-<meta name="description" content="Measure agents like systems, not like models." />
+<title>How to trust an agent | LLM Notes</title>
+<meta name="description" content="Trust in an agent is evidence of reliability, a bounded blast radius, and a trace you can read." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
 <link rel="stylesheet" href="../assets/style.css" />
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous" onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false});"></script>
 </head>
 <body>
 <header class="masthead">
@@ -21,19 +24,47 @@
 <main class="page essay">
   <header class="essay-header">
     <p class="eyebrow"><a href="../topics.html#agents">Agents &amp; Harness</a> · 15 December 2026</p>
-    <h1 class="essay-title">Trusting agents: evals, sandboxes, and pass^k</h1>
-    <p class="essay-standfirst">Measure agents like systems, not like models.</p>
-    <p class="essay-byline">By Atharva Patade · 1 min read</p>
+    <h1 class="essay-title">How to trust an agent</h1>
+    <p class="essay-standfirst">Trust in an agent is evidence of reliability, a bounded blast radius, and a trace you can read.</p>
+    <p class="essay-byline">By Atharva Patade · 3 min read</p>
   </header>
   <article class="essay-body">
-    <p><span class="dropcap">A</span>gent success is high-variance: the same task can pass one run and fail the next. One number is not enough. Run each task several times and report pass@1, pass^k (consistency across k trials), token cost, and latency.</p>
-    <p>Sandbox everything. Keep file access inside the workspace, require approval for writes and shell commands, bound subagents to read-only or capped depth, disable telemetry, and treat any repository as potentially hostile, because prompt injection hides in READMEs and tool output.</p>
-    <p>Finally, trace every model call and tool call. Most agent failures fall into a few buckets: wrong tool, malformed arguments, a bad plan, or a context that drifted. Traces tell you which one you have.</p>
-    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Reliability, cost, and safety are part of the agent's score, not optional extras.</blockquote>
-    <p class="reference"><span class="ref-label">References</span> <a href="https://arxiv.org/abs/2406.12045" target="_blank" rel="noopener">Yao et al., tau-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains (2024)</a>; <a href="https://arxiv.org/abs/2407.01502" target="_blank" rel="noopener">Kapoor et al., AI Agents That Matter (2024)</a>; <a href="https://arxiv.org/abs/2302.12173" target="_blank" rel="noopener">Greshake et al., Not What You Have Signed Up For? Indirect Prompt Injection (2023)</a></p>
-    <p class="filed">Filed under evals · sandboxing · pass^k</p>
+    <p><span class="dropcap">A</span>n agent is a language model wrapped in a loop that reads context, chooses tools, and acts on a workspace. Trusting one is not a judgment about the model's intelligence; it is a set of engineering claims you can test. Three claims matter: the same task succeeds repeatedly, a bad run cannot do much damage, and a failure leaves a readable trace. Each maps to a practice: an evaluation protocol, a threat model with sandboxes, and a failure taxonomy for traces.</p>
+    <p>A single pass rate hides variance: an agent that passes 70% of runs looks fine once and fails one run in three. The tau-bench benchmark introduced pass^k to measure consistency: run each task k times and ask whether every trial succeeds. If a task succeeds c times in n trials, the unbiased estimate is $\binom{c}{k}/\binom{n}{k}$ averaged over tasks; under independent trials with success probability p, it simplifies to $p^k$. The gap is steep. At p = 0.7, pass^1 is 0.70, pass^3 is 0.343, and pass^5 is 0.168; at p = 0.9, pass^5 is still only 0.59. In the tau-bench retail domain, a leading function-calling agent fell below 25% at pass^8. The cost is real: 100 tasks run 8 times is 800 runs; at 20,000 tokens and $2 per million tokens, model input alone is $32 before tool calls and retries. That is why AI Agents That Matter argues accuracy must be reported next to cost, and why a protocol should fix n, k, a budget, and a latency cap in advance.</p>
+<figure class="essay-figure">
+  <div class="figure-frame"><svg viewBox="0 0 660 240" role="img" aria-label="Pass power k curves for per-run success rates of 0.5, 0.7, and 0.9">
+  <g class="f-line"><path d="M70 200 H500"/><path d="M70 200 V24"/></g>
+  <g class="f-line" stroke-dasharray="3 4"><path d="M70 112 H500"/></g>
+  <g class="f-stroke">
+    <path d="M90 112 L190 156 L290 178 L390 189 L490 194.5"/>
+    <path d="M90 76.8 L190 113.8 L290 139.6 L390 157.7 L490 170.4"/>
+  </g>
+  <g class="f-accent-stroke"><path d="M90 41.6 L190 57.4 L290 71.7 L390 84.6 L490 96.1"/></g>
+  <g class="f-label f-small">
+    <text x="62" y="28" text-anchor="end">100%</text>
+    <text x="62" y="116" text-anchor="end">50%</text>
+    <text x="62" y="204" text-anchor="end">0%</text>
+    <text x="90" y="216" text-anchor="middle">1</text>
+    <text x="190" y="216" text-anchor="middle">2</text>
+    <text x="290" y="216" text-anchor="middle">3</text>
+    <text x="390" y="216" text-anchor="middle">4</text>
+    <text x="490" y="216" text-anchor="middle">5</text>
+    <text x="285" y="232" text-anchor="middle">trials (k)</text>
+    <text x="510" y="100" class="f-accent-fill">p = 0.9</text>
+    <text x="510" y="174">p = 0.7</text>
+    <text x="510" y="198">p = 0.5</text>
+  </g>
+</svg></div>
+  <figcaption><span class="fig-caption">Passing one run is not reliability: if a task succeeds 70% of the time, requiring five consecutive successes drops the rate to about 17%.</span><span class="fig-credit">Original chart, illustrative; adapted from Yao et al., “tau-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains” (2024).</span></figcaption>
+</figure>
+    <p>The second claim is about blast radius. An agent reads untrusted text: repository files, READMEs, web pages, issue comments, and tool output. Because instructions and data arrive in the same token stream, text inside a README can be read as a command. The 2023 indirect prompt injection study showed attackers can place instructions in content an agent is likely to retrieve and make the application act on them without any direct access to the user. A concrete path is short: an agent clones a repository, reads a README that says to run a setup script from an external URL before testing, calls the shell tool, and the command runs with the agent's credentials. The model cannot reliably tell data from instructions, so the defense is outside the model: run in a sandbox or container with a workspace-only filesystem, least-privilege credentials, no production secrets in the environment, network egress rules, and human approval for writes, shell commands, and destructive actions. Backups and read-only defaults turn a bad tool call into a recoverable one.</p>
+    <p>The third claim is diagnosability. Instrument every model call and tool call with inputs, outputs, token counts, latency, and exit status. When a run fails, read the trace and sort the failure rather than guessing: planning failure where the agent chose the wrong next step; tool selection where it called the wrong tool; argument failure where parameters were malformed or missing; observation handling where it ignored or misread a tool result; context drift where the goal or constraint disappeared after compaction; and permission or policy failure where it attempted an action outside the allowlist. Those categories are a diagnostic checklist, not a claim about population frequencies. They tell you where to fix the harness: better tool descriptions for selection, schema validation for arguments, compaction that preserves constraints for drift, and approval gates for policy.</p>
+    <p>None of this proves an agent is safe. Sandboxes reduce the damage of an action, not the probability that a model is fooled by text; evaluation measures the tasks and trials you chose, and a high pass^k on a narrow suite can coexist with failure on your workflow; traces help after a failure but do not prevent it. Trust should grow one capability at a time: start read-only, add writes behind approval, then loosen as pass^k and cost hold up and the trace shows the failures you expect.</p>
+    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Measure repeatability with pass^k, bound what a bad run can touch, and keep traces that turn a failure into a specific fix.</blockquote>
+    <p class="reference"><span class="ref-label">References</span> <a href="https://arxiv.org/abs/2406.12045" target="_blank" rel="noopener">Yao et al., tau-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains (2024)</a>; <a href="https://arxiv.org/abs/2407.01502" target="_blank" rel="noopener">Kapoor et al., AI Agents That Matter (2024)</a>; <a href="https://arxiv.org/abs/2302.12173" target="_blank" rel="noopener">Greshake et al., Not what you've signed up for: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection (2023)</a></p>
+    <p class="filed">Filed under evals · sandboxing · pass-k · prompt-injection</p>
   </article>
-  <nav class="post-nav"><a class="nav-prev" href="context-engineering.html"><span class="nav-dir">← Previous</span><span class="nav-title">Context engineering is the quiet multiplier</span></a><a class="nav-next" href="reading-research.html"><span class="nav-dir">Next →</span><span class="nav-title">Reading research without drowning</span></a></nav>
+  <nav class="post-nav"><a class="nav-prev" href="context-engineering.html"><span class="nav-dir">← Previous</span><span class="nav-title">Context engineering is a budgeting problem</span></a><a class="nav-next" href="reading-research.html"><span class="nav-dir">Next →</span><span class="nav-title">Reading research without drowning</span></a></nav>
   <p class="back-line"><a href="../index.html">← All essays</a></p>
 </main>
 <footer class="colophon">

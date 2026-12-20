@@ -4,11 +4,14 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Hybrid attention: when full attention is too expensive | LLM Notes</title>
-<meta name="description" content="The 2026 move: cheap layers most of the time, full attention on occasion." />
+<meta name="description" content="Most layers keep a fixed-size state; a few keep exact attention, and the ratio is the design question." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
 <link rel="stylesheet" href="../assets/style.css" />
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous" onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false});"></script>
 </head>
 <body>
 <header class="masthead">
@@ -22,16 +25,71 @@
   <header class="essay-header">
     <p class="eyebrow"><a href="../topics.html#architecture">Architecture</a> · 1 December 2026</p>
     <h1 class="essay-title">Hybrid attention: when full attention is too expensive</h1>
-    <p class="essay-standfirst">The 2026 move: cheap layers most of the time, full attention on occasion.</p>
-    <p class="essay-byline">By Atharva Patade · 1 min read</p>
+    <p class="essay-standfirst">Most layers keep a fixed-size state; a few keep exact attention, and the ratio is the design question.</p>
+    <p class="essay-byline">By Atharva Patade · 3 min read</p>
   </header>
   <article class="essay-body">
-    <p><span class="dropcap">T</span>he strongest open models of 2026 rarely use full attention in every layer. Instead they interleave cheap sequence layers (Mamba-2 state spaces, Gated DeltaNet linear attention, sliding windows, sparse attention) with occasional full-attention layers, often in a 3:1 ratio.</p>
-    <p>The trade-off is real. Recurrent and linear layers keep a fixed-size state: constant memory per token and smooth scaling to long streams, but weaker exact recall. Full attention restores precise lookup at quadratic cost. Mixing them keeps most of the efficiency and most of the recall.</p>
-    <p>The trade-off is real. Recurrent and linear layers keep a fixed-size state: constant memory per token and smooth scaling to long streams, but weaker exact recall. Some teams have moved back to full attention after linear layers hurt reasoning and multi-turn accuracy. Hybrids work well for long-document and agent workloads, not as a universal upgrade.</p>
-    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Hybrid layers buy long-context efficiency; keep a few full-attention layers so retrieval stays sharp.</blockquote>
-    <p class="reference"><span class="ref-label">References</span> <a href="https://arxiv.org/abs/2412.06464" target="_blank" rel="noopener">Yang et al., Gated Delta Networks: Improving Mamba2 with Delta Rule (2024)</a>; <a href="https://arxiv.org/abs/2403.19887" target="_blank" rel="noopener">Lieber et al., Jamba: A Hybrid Transformer-Mamba Language Model (2024)</a></p>
-    <p class="filed">Filed under mamba · gated-deltanet · hybrid</p>
+    <p><span class="dropcap">F</span>ull attention is exact but quadratic: each new token attends to every earlier one, and every layer caches a key and value for every past token. Hybrid stacks attack that from both sides. A typical hybrid replaces most attention layers with linear-attention or state-space layers, which keep a fixed-size state that is updated token by token, and leaves a few full-attention layers in the stack to recover exact lookup. This essay uses hybrid in that specific sense: mixing linear or recurrent layers with full attention, not mixing in sliding-window or sparse attention.</p>
+    <p>The concrete example is Qwen3-Next-80B-A3B. Its 48 layers follow a repeating pattern of three Gated DeltaNet (GDN) layers and one gated full-attention layer, so 36 GDN layers and 12 full-attention layers. Gated DeltaNet is a linear-attention layer with a delta update rule: it keeps a recurrent matrix per head, reads it out as a value, overwrites an old association by the delta rule before writing a new one, and decays history with a learned gate so irrelevant content fades. Nothing in the state grows with the number of tokens. The full-attention layer uses 16 query heads and 2 key-value heads, while the GDN layers use 16 key heads and 32 value heads of dimension 128.</p>
+    <p>Put bytes on the two sides. The 12 full-attention layers cache 2 KV heads of dimension 256 in fp16: $2 \times 12 \times 2 \times 256 \times 2 = 24$ KiB per token, so 128K tokens (131,072) is about 3 GiB. The 36 GDN layers hold a recurrent state of 32 heads by 128 by 128 in fp16, about 1 MiB per layer and 36 MiB in total, whether the context is one token or one million. If all 48 layers were full attention, the cache would be 96 KiB per token and 12 GiB at 128K, four times more. That is the trade: the 3:1 ratio shifts most of the stack to fixed memory and leaves a quarter of the layers for exact recall.</p>
+<figure class="essay-figure">
+  <div class="figure-frame"><svg viewBox="0 0 660 270" role="img" aria-label="Hybrid stack of three Gated DeltaNet layers and one full attention layer, with fixed state versus growing KV cache">
+  <defs>
+    <marker id="hyb-arrow" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto"><path class="f-accent-fill" d="M0 0 L7 3.5 L0 7 Z"/></marker>
+  </defs>
+  <g class="f-stroke">
+    <rect x="60" y="20" width="180" height="38"/>
+    <rect x="60" y="66" width="180" height="38"/>
+    <rect x="60" y="112" width="180" height="38"/>
+    <rect x="60" y="160" width="180" height="38"/>
+    <rect x="60" y="210" width="180" height="38"/>
+  </g>
+  <g class="f-line">
+    <path d="M150 58 V66" marker-end="url(#hyb-arrow)"/>
+    <path d="M150 104 V112" marker-end="url(#hyb-arrow)"/>
+    <path d="M150 150 V160" marker-end="url(#hyb-arrow)"/>
+    <path d="M150 198 V210" marker-end="url(#hyb-arrow)"/>
+  </g>
+  <g class="f-label">
+    <text x="150" y="37" text-anchor="middle">Gated DeltaNet + MoE</text>
+    <text x="150" y="52" text-anchor="middle" class="f-small">fixed state</text>
+    <text x="150" y="83" text-anchor="middle">Gated DeltaNet + MoE</text>
+    <text x="150" y="98" text-anchor="middle" class="f-small">fixed state</text>
+    <text x="150" y="129" text-anchor="middle">Gated DeltaNet + MoE</text>
+    <text x="150" y="144" text-anchor="middle" class="f-small">fixed state</text>
+    <text x="150" y="177" text-anchor="middle">Gated attention + MoE</text>
+    <text x="150" y="192" text-anchor="middle" class="f-small">growing KV cache</text>
+    <text x="150" y="227" text-anchor="middle">repeat 12 times</text>
+    <text x="150" y="242" text-anchor="middle" class="f-small">48 layers total</text>
+  </g>
+  <g class="f-accent-stroke"><path d="M60 160 H240"/></g>
+  <g class="f-line">
+    <path d="M300 22 V250"/>
+    <path d="M300 46 H636"/>
+    <path d="M300 80 H636"/>
+    <path d="M300 114 H636"/>
+    <path d="M300 148 H636"/>
+    <path d="M300 182 H636"/>
+    <path d="M300 216 H636"/>
+  </g>
+  <g class="f-label">
+    <text x="306" y="18" class="f-small">per token at 128K context</text>
+    <text x="306" y="38">Gated DeltaNet, 36 layers</text>
+    <text x="306" y="68">state: 36 MiB, fixed</text>
+    <text x="306" y="102">Full attention, 12 layers</text>
+    <text x="306" y="132">KV: 24 KiB per token</text>
+    <text x="306" y="166">at 128K tokens</text>
+    <text x="306" y="200">KV total: 3 GiB</text>
+    <text x="306" y="238" class="f-small">All 48 layers as full attention: 96 KiB per token, 12 GiB</text>
+  </g>
+</svg></div>
+  <figcaption><span class="fig-caption">A hybrid stack of three Gated DeltaNet layers and one gated full-attention layer, repeated 12 times as in Qwen3-Next. Fixed-state layers keep 36 MiB regardless of length; the 12 attention layers keep a KV cache that reaches 3 GiB at 128K tokens.</span><span class="fig-credit">Original diagram, adapted from Yang et al., &quot;Gated Delta Networks: Improving Mamba2 with Delta Rule&quot; (2024), Qwen Team, &quot;Qwen3-Next-80B-A3B-Instruct Model Card&quot; (2025), and Lieber et al., &quot;Jamba: A Hybrid Transformer-Mamba Language Model&quot; (2024).</span></figcaption>
+</figure>
+    <p>The ratio is a design choice, not a law. Jamba uses one attention layer for every seven Mamba layers (1:7) and still reports strong long-context results at 256K tokens. Qwen3-Next chose 3:1 with Gated DeltaNet and gated attention. Others went the other way: the MiniMax-M2 report describes reverting to full attention in all 62 layers after the earlier hybrid MiniMax-Text-01 design, which interleaved Lightning Attention with full attention, showed deficits in complex multi-hop reasoning at scale and on contexts beyond 32K. The report also names infrastructure reasons: linear and sparse attention are harder to serve, sensitive to low precision, and lack native prefix caching. A related family mixes state-space or linear layers with sliding-window attention, which is local and cheap but not full attention.</p>
+    <p>What this does not buy you: hybrids are not a universal upgrade. Fixed-state layers compress history, so rare exact recall and multi-hop reasoning can suffer, and the gap shows up at long context and after post-training, as the MiniMax-M2 report describes. The ratio and the layer placement need experiments, the state is only a good summary when the gates are trained well, and infrastructure for training and serving is less mature than for full attention. Long-context throughput improves, but you still pay for the full-attention layers you keep.</p>
+    <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Hybrid stacks buy long-context memory and throughput by keeping most layers recurrent or linear, and they pay for exact recall with a few full-attention layers; the ratio is a trade, not a default.</blockquote>
+    <p class="reference"><span class="ref-label">References</span> <a href="https://arxiv.org/abs/2403.19887" target="_blank" rel="noopener">Lieber et al., Jamba: A Hybrid Transformer-Mamba Language Model (2024)</a>; <a href="https://arxiv.org/abs/2412.06464" target="_blank" rel="noopener">Yang et al., Gated Delta Networks: Improving Mamba2 with Delta Rule (2024)</a>; <a href="https://arxiv.org/abs/2605.26494" target="_blank" rel="noopener">MiniMax, The MiniMax-M2 Series: Mini Activations Unleashing Max Real-World Intelligence (2026)</a>; <a href="https://huggingface.co/Qwen/Qwen3-Next-80B-A3B-Instruct" target="_blank" rel="noopener">Qwen Team, Qwen3-Next-80B-A3B-Instruct Model Card (2025)</a></p>
+    <p class="filed">Filed under mamba · gated-deltanet · hybrid-attention · long-context</p>
   </article>
   <nav class="post-nav"><a class="nav-prev" href="mixture-of-experts.html"><span class="nav-dir">← Previous</span><span class="nav-title">Mixture of Experts: capacity without compute</span></a><a class="nav-next" href="tokenization.html"><span class="nav-dir">Next →</span><span class="nav-title">Tokenization is a leaky abstraction</span></a></nav>
   <p class="back-line"><a href="../index.html">← All essays</a></p>
