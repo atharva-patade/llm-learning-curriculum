@@ -14,7 +14,7 @@
 <header class="masthead">
   <div class="masthead-inner">
     <a class="wordmark" href="../index.html">LLM Notes</a>
-    <p class="tagline">Essays on how large language models are built, trained, and put to work.</p>
+    <p class="tagline">Short, plain-English essays on how large language models work, from attention to agent harnesses.</p>
     <nav class="masthead-nav"><a href="../index.html">Essays</a><a href="../topics.html">Topics</a><a href="../about.html">About</a></nav>
   </div>
 </header>
@@ -23,7 +23,7 @@
     <p class="eyebrow"><a href="../topics.html#agents">Agents &amp; Harness</a> · 12 December 2026</p>
     <h1 class="essay-title">Agents are loops</h1>
     <p class="essay-standfirst">An agent is an LLM called repeatedly inside a control loop.</p>
-    <p class="essay-byline">By Atharva Patade · 2 min read</p>
+    <p class="essay-byline">By Atharva Patade · 1 min read</p>
   </header>
   <article class="essay-body">
     <p><span class="dropcap">A</span>n agent is a loop around a model: observe the environment, decide what to do, call a tool, observe the result, repeat, stop. The canonical pattern is ReAct, reasoning and acting interleaved, and it still underlies every coding agent today.</p>
@@ -39,7 +39,7 @@
     <path d="M410 42 C450 42 520 54 540 88"/>
     <path d="M550 132 C520 166 450 178 410 178"/>
     <path d="M250 178 C170 178 110 166 110 132"/>
-    <path d="M110 88 C130 54 170 42 210 42"/>
+    <path d="M110 88 C130 54 170 42 250 42"/>
   </g>
   <g class="f-label">
     <text x="330" y="46" text-anchor="middle">reason</text>
@@ -54,7 +54,7 @@
     <p>Everything interesting lives in the loop, not the model: which tools exist, how results are summarized, how state is carried, when to stop, and what needs approval. Change those and the same model behaves like a different agent.</p>
     <p>There are reusable patterns: plan-and-execute, reflection, routing, evaluator-optimizer, orchestrator-worker. Use the simplest one that works. For many tasks a fixed pipeline or a single well-chosen tool call beats an autonomous loop: less latency, less cost, less surprise.</p>
     <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>An agent is an LLM inside a designed loop. Improve the loop before swapping the model.</blockquote>
-    <p class="reference"><span class="ref-label">Reference</span> <a href="https://arxiv.org/abs/2210.03629" target="_blank" rel="noopener">ReAct (2022)</a></p>
+    <p class="reference"><span class="ref-label">References</span> <a href="https://arxiv.org/abs/2210.03629" target="_blank" rel="noopener">Yao et al., ReAct: Synergizing Reasoning and Acting in Language Models (2022)</a>; <a href="https://www.anthropic.com/engineering/building-effective-agents" target="_blank" rel="noopener">Anthropic, Building Effective Agents (2024)</a></p>
     <p class="filed">Filed under react · patterns</p>
   </article>
   <nav class="post-nav"><a class="nav-prev" href="serving-memory-wall.html"><span class="nav-dir">← Previous</span><span class="nav-title">Serving: prefill, decode, and the memory wall</span></a><a class="nav-next" href="what-a-harness-is.html"><span class="nav-dir">Next →</span><span class="nav-title">What a harness really is</span></a></nav>

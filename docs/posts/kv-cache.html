@@ -17,7 +17,7 @@
 <header class="masthead">
   <div class="masthead-inner">
     <a class="wordmark" href="../index.html">LLM Notes</a>
-    <p class="tagline">Essays on how large language models are built, trained, and put to work.</p>
+    <p class="tagline">Short, plain-English essays on how large language models work, from attention to agent harnesses.</p>
     <nav class="masthead-nav"><a href="../index.html">Essays</a><a href="../topics.html">Topics</a><a href="../about.html">About</a></nav>
   </div>
 </header>
@@ -26,10 +26,10 @@
     <p class="eyebrow"><a href="../topics.html#foundations">Foundations</a> · 26 November 2026</p>
     <h1 class="essay-title">The KV cache: why long context is expensive</h1>
     <p class="essay-standfirst">Generation is cheap in math and expensive in memory.</p>
-    <p class="essay-byline">By Atharva Patade · 2 min read</p>
+    <p class="essay-byline">By Atharva Patade · 1 min read</p>
   </header>
   <article class="essay-body">
-    <p><span class="dropcap">T</span>o generate one token, a model needs keys and values for every token before it. Without caching, each decode step would recompute them for the whole history. The KV cache stores them once and reuses them, turning generation from quadratic in length into linear.</p>
+    <p><span class="dropcap">T</span>o generate one token, a model needs keys and values for every token before it. Without caching, each decode step would recompute them for the whole history. The KV cache stores them once and reuses them, turning each decode step from quadratic in length to linear (total generation from cubic to quadratic).</p>
     <p>The bill is simple arithmetic: $$\mathrm{KV\ bytes} = 2 \cdot L \cdot T \cdot H_{kv} \cdot d_{head} \cdot \text{bytes}$$ At 128K context this can dwarf the model weights themselves, and it grows linearly with every turn of a conversation or every tool call in an agent loop.</p>
 <figure class="essay-figure">
   <div class="figure-frame"><svg viewBox="0 0 660 210" role="img" aria-label="KV cache growth">
@@ -52,7 +52,7 @@
 </figure>
     <p>This is why almost every modern architectural idea is a cache-reduction trick: share KV heads (GQA), compress them into a latent (MLA), bound attention to a window (sliding window), or replace most layers with fixed-size recurrent states (hybrids).</p>
     <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>The KV cache is the true price of long context. Architecture innovation is mostly cache innovation.</blockquote>
-    <p class="reference"><span class="ref-label">Reference</span> <a href="https://arxiv.org/abs/2211.05102" target="_blank" rel="noopener">Efficiently Scaling Transformer Inference (Pope et al., 2022)</a></p>
+    <p class="reference"><span class="ref-label">References</span> <a href="https://arxiv.org/abs/2211.05102" target="_blank" rel="noopener">Pope et al., Efficiently Scaling Transformer Inference (2022)</a>; <a href="https://arxiv.org/abs/1911.02150" target="_blank" rel="noopener">Shazeer, Fast Transformer Decoding: One Write-Head is All You Need (2019)</a></p>
     <p class="filed">Filed under kv-cache · inference</p>
   </article>
   <nav class="post-nav"><a class="nav-prev" href="attention-is-quadratic.html"><span class="nav-dir">← Previous</span><span class="nav-title">Why attention is quadratic, and why that's not the real problem</span></a><a class="nav-next" href="position-rope.html"><span class="nav-dir">Next →</span><span class="nav-title">Position: why RoPE won</span></a></nav>

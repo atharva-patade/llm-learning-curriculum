@@ -17,7 +17,7 @@
 <header class="masthead">
   <div class="masthead-inner">
     <a class="wordmark" href="../index.html">LLM Notes</a>
-    <p class="tagline">Essays on how large language models are built, trained, and put to work.</p>
+    <p class="tagline">Short, plain-English essays on how large language models work, from attention to agent harnesses.</p>
     <nav class="masthead-nav"><a href="../index.html">Essays</a><a href="../topics.html">Topics</a><a href="../about.html">About</a></nav>
   </div>
 </header>
@@ -26,7 +26,7 @@
     <p class="eyebrow"><a href="../topics.html#foundations">Foundations</a> · 24 November 2026</p>
     <h1 class="essay-title">Attention is content-based routing</h1>
     <p class="essay-standfirst">Queries match keys; softmax decides how much each value contributes.</p>
-    <p class="essay-byline">By Atharva Patade · 2 min read</p>
+    <p class="essay-byline">By Atharva Patade · 1 min read</p>
   </header>
   <article class="essay-body">
     <p><span class="dropcap">A</span>ttention answers one question: when updating this token, which other tokens matter, and how much? Each token projects into three vectors: a <strong>query</strong> (what I'm looking for), a <strong>key</strong> (what I offer for matching), and a <strong>value</strong> (what I pass along if chosen).</p>
@@ -47,9 +47,6 @@
     <path d="M90 95 H108 V36 H126"/><path d="M108 95 V95 H126"/><path d="M108 95 V154 H126"/>
     <path d="M186 36 H206 V78 H228"/><path d="M186 95 H207 V94 H228"/><path d="M186 154 H206 V112 H228"/>
     <path d="M324 94 H358"/><path d="M446 94 H480"/><path d="M552 94 H586"/>
-  </g>
-  <g class="f-accent-stroke">
-    <path d="M324 94 H358"/>
   </g>
   <g class="f-label">
     <text x="49" y="100" text-anchor="middle">X</text>
@@ -72,7 +69,7 @@
 </figure>
     <p>Multi-head attention simply runs this several times in parallel with different projections. Different heads can track different relationships, such as nearby syntax, long-range references, or repeated patterns, and their outputs are concatenated. Nothing is hand-coded; the routing pattern is learned.</p>
     <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Attention is a differentiable lookup: queries match keys, and values get blended by the match strength.</blockquote>
-    <p class="reference"><span class="ref-label">Reference</span> <a href="https://arxiv.org/abs/1706.03762" target="_blank" rel="noopener">Attention Is All You Need (Vaswani et al., 2017)</a></p>
+    <p class="reference"><span class="ref-label">Reference</span> <a href="https://arxiv.org/abs/1706.03762" target="_blank" rel="noopener">Vaswani et al., Attention Is All You Need (2017)</a></p>
     <p class="filed">Filed under attention · qkv</p>
   </article>
   <nav class="post-nav"><a class="nav-prev" href="what-an-llm-computes.html"><span class="nav-dir">← Previous</span><span class="nav-title">What an LLM actually computes</span></a><a class="nav-next" href="attention-is-quadratic.html"><span class="nav-dir">Next →</span><span class="nav-title">Why attention is quadratic, and why that's not the real problem</span></a></nav>

@@ -14,7 +14,7 @@
 <header class="masthead">
   <div class="masthead-inner">
     <a class="wordmark" href="../index.html">LLM Notes</a>
-    <p class="tagline">Essays on how large language models are built, trained, and put to work.</p>
+    <p class="tagline">Short, plain-English essays on how large language models work, from attention to agent harnesses.</p>
     <nav class="masthead-nav"><a href="../index.html">Essays</a><a href="../topics.html">Topics</a><a href="../about.html">About</a></nav>
   </div>
 </header>
@@ -23,14 +23,14 @@
     <p class="eyebrow"><a href="../topics.html#architecture">Architecture</a> · 28 November 2026</p>
     <h1 class="essay-title">The modern transformer block</h1>
     <p class="essay-standfirst">Seven years of small refinements, not a reinvention.</p>
-    <p class="essay-byline">By Atharva Patade · 2 min read</p>
+    <p class="essay-byline">By Atharva Patade · 1 min read</p>
   </header>
   <article class="essay-body">
     <p><span class="dropcap">P</span>ut GPT-2 next to a 2026 open model and the skeleton is the same: embeddings, a stack of blocks with attention and a feed-forward network, residuals, a norm, a linear head. What changed are small, cumulative refinements.</p>
     <p>The standard recipe now is RMSNorm instead of LayerNorm, SwiGLU instead of GELU, normalization before each sublayer, no bias terms, RoPE inside attention, and grouped-query attention. None of these is dramatic; together they make training more stable and inference cheaper at equal quality.</p>
     <p>Recent models add stability patches for scale and long context: QK-norm to keep attention logits tame, sigmoid or SiLU gating on attention outputs to damp attention sinks, and sometimes squared-ReLU feed-forward layers. They are fixes for problems that only appear at scale.</p>
     <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>The architecture barely changed. The recipe (normalization, activations, attention shapes) got sharper.</blockquote>
-    <p class="reference"><span class="ref-label">Reference</span> <a href="https://arxiv.org/abs/2302.13971" target="_blank" rel="noopener">LLaMA: Open and Efficient Foundation Language Models (Touvron et al., 2023)</a></p>
+    <p class="reference"><span class="ref-label">References</span> <a href="https://arxiv.org/abs/2307.09288" target="_blank" rel="noopener">Touvron et al., Llama 2: Open Foundation and Fine-Tuned Chat Models (2023)</a>; <a href="https://arxiv.org/abs/2302.13971" target="_blank" rel="noopener">Touvron et al., LLaMA: Open and Efficient Foundation Language Models (2023)</a></p>
     <p class="filed">Filed under rmsnorm · swiglu · residuals</p>
   </article>
   <nav class="post-nav"><a class="nav-prev" href="position-rope.html"><span class="nav-dir">← Previous</span><span class="nav-title">Position: why RoPE won</span></a><a class="nav-next" href="mha-gqa-mla.html"><span class="nav-dir">Next →</span><span class="nav-title">From MHA to GQA to MLA: the KV-cache wars</span></a></nav>

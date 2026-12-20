@@ -88,6 +88,12 @@ def first_letter_html(paragraph: str) -> str:
     return re.sub(r"^(\s*)([A-Za-z“\"'(])", r'\1<span class="dropcap">\2</span>', out, count=1)
 
 
+def reading_minutes(p: dict) -> int:
+    """Reading time from body word count at ~200 wpm, minimum 1 minute."""
+    words = len(" ".join(p.get("body", [])).split())
+    return max(1, round(words / 200))
+
+
 def track_label(posts_data: dict, tid: str) -> str:
     for t in posts_data["tracks"]:
         if t["id"] == tid:
@@ -129,7 +135,7 @@ def masthead(root: str = "") -> str:
     return f"""<header class="masthead">
   <div class="masthead-inner">
     <a class="wordmark" href="{root}index.html">LLM Notes</a>
-    <p class="tagline">Essays on how large language models are built, trained, and put to work.</p>
+    <p class="tagline">Short, plain-English essays on how large language models work, from attention to agent harnesses.</p>
     <nav class="masthead-nav"><a href="{root}index.html">Essays</a><a href="{root}topics.html">Topics</a><a href="{root}about.html">About</a></nav>
   </div>
 </header>"""
@@ -189,7 +195,7 @@ def build_index(data: dict, featured: dict, rest: list[dict]) -> str:
   <div class="index-main">
     <h3 class="index-title"><a href="posts/{p['id']}.html">{esc(p['title'])}</a></h3>
     <p class="index-hook">{esc(p['hook'])}</p>
-    <p class="index-meta">{esc(track_label(data, p['track']))} · {p['minutes']} min read</p>
+    <p class="index-meta">{esc(track_label(data, p['track']))} · {reading_minutes(p)} min read</p>
   </div>
 </article>""")
 
@@ -201,7 +207,7 @@ def build_index(data: dict, featured: dict, rest: list[dict]) -> str:
 <main class="page">
   <section class="frontmatter">
     <h1 class="page-title">Notes on language models, plainly written.</h1>
-    <p class="standfirst">Twenty-five short essays on attention, architectures, training, reasoning, serving, and the harnesses that turn models into agents.</p>
+    <p class="standfirst">{len(data['posts'])} short essays on attention, architectures, training, reasoning, serving, and the harnesses that turn models into agents.</p>
   </section>
   {featured_html}
   <section class="archive">
@@ -232,8 +238,11 @@ def build_post(data: dict, p: dict, prev: dict | None, nxt: dict | None, katex: 
 
     ref_html = ""
     if p.get("deeper"):
-        d = p["deeper"][0]
-        ref_html = f'<p class="reference"><span class="ref-label">Reference</span> <a href="{esc(d["url"])}" target="_blank" rel="noopener">{esc(d["title"])}</a></p>'
+        items = []
+        for d in p["deeper"]:
+            items.append(f'<a href="{esc(d["url"])}" target="_blank" rel="noopener">{esc(d["title"])}</a>')
+        label = "Reference" if len(items) == 1 else "References"
+        ref_html = f'<p class="reference"><span class="ref-label">{label}</span> ' + "; ".join(items) + '</p>'
 
     tags_html = ""
     if p.get("tags"):
@@ -254,7 +263,7 @@ def build_post(data: dict, p: dict, prev: dict | None, nxt: dict | None, katex: 
     <p class="eyebrow"><a href="../topics.html#{esc(p['track'])}">{esc(track_label(data, p['track']))}</a> · {fmt_date(p['date'])}</p>
     <h1 class="essay-title">{esc(p['title'])}</h1>
     <p class="essay-standfirst">{esc(p['hook'])}</p>
-    <p class="essay-byline">By {esc(author)} · {p['minutes']} min read</p>
+    <p class="essay-byline">By {esc(author)} · {reading_minutes(p)} min read</p>
   </header>
   <article class="essay-body">
 {body_html}
@@ -660,7 +669,7 @@ img{max-width:100%;display:block}
 .figure-frame .f-accent-stroke{fill:none;stroke:var(--accent);stroke-width:1.6}
 .figure-frame .f-accent-fill{fill:var(--accent);stroke:none}
 .figure-frame .f-label text{font-family:var(--sans);font-size:12px;fill:var(--ink);letter-spacing:.01em}
-.figure-frame .f-label .f-small{font-size:10.5px;fill:var(--muted)}
+.figure-frame .f-label .f-small,.figure-frame .f-small{font-size:11px;fill:var(--ink-soft)}
 .figure-frame .f-label .f-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;fill:var(--ink-soft)}
 .figure-frame .f-label .f-accent-fill{fill:var(--accent)}
 .essay-figure figcaption{

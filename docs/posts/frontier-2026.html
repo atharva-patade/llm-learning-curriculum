@@ -14,7 +14,7 @@
 <header class="masthead">
   <div class="masthead-inner">
     <a class="wordmark" href="../index.html">LLM Notes</a>
-    <p class="tagline">Essays on how large language models are built, trained, and put to work.</p>
+    <p class="tagline">Short, plain-English essays on how large language models work, from attention to agent harnesses.</p>
     <nav class="masthead-nav"><a href="../index.html">Essays</a><a href="../topics.html">Topics</a><a href="../about.html">About</a></nav>
   </div>
 </header>
@@ -23,16 +23,16 @@
     <p class="eyebrow"><a href="../topics.html#frontier">Frontier</a> · 17 December 2026</p>
     <h1 class="essay-title">The 2026 frontier in five shifts</h1>
     <p class="essay-standfirst">Where the field actually moved this year.</p>
-    <p class="essay-byline">By Atharva Patade · 2 min read</p>
+    <p class="essay-byline">By Atharva Patade · 1 min read</p>
   </header>
   <article class="essay-body">
     <p><strong>Architecture:</strong> full attention is no longer the default. Hybrid stacks (Gated DeltaNet, Mamba-2, sliding window, sparse attention) dominate new open models, with a few full-attention layers kept for recall.</p>
-    <p><strong>Post-training:</strong> RLVR has extended beyond math and code, and process/explanation scoring with a second model is coming back after DeepSeek-R1 called it unsuccessful at scale.</p>
+    <p>Post-training: RLVR has moved beyond math and code, and process or explanation scoring with a second model is being revisited after RL reasoning papers listed it as an open problem.</p>
     <p><strong>Inference:</strong> effort control is now a product feature. Models ship with low/medium/high thinking modes trained into them, and inference-time scaling is applied per request.</p>
     <p><strong>Agents:</strong> the harness became the battleground: context management, subagents, tool validation, and computer-use training. Agent RL directly on real harnesses is a live research area.</p>
     <p><strong>Research:</strong> looped transformers (reusing blocks across depth), sparse and compressed attention, and continual learning are the open questions. Pre-training is not plateauing; it's just quiet.</p>
     <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Five places to watch: hybrid attention, RLVR extensions, effort control, harness design, and looped depth.</blockquote>
-    <p class="reference"><span class="ref-label">Reference</span> <a href="https://arxiv.org/abs/2604.12374" target="_blank" rel="noopener">Nemotron 3 Super: Open, Efficient MoE Hybrid Mamba-Transformer Model for Agentic Reasoning (NVIDIA, 2026)</a></p>
+    <p class="reference"><span class="ref-label">References</span> <a href="https://arxiv.org/abs/2604.12374" target="_blank" rel="noopener">NVIDIA, Nemotron 3 Super: Open, Efficient MoE Hybrid Mamba-Transformer Model for Agentic Reasoning (2026)</a>; <a href="https://arxiv.org/abs/2501.12948" target="_blank" rel="noopener">DeepSeek-AI, DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning (2025)</a>; <a href="https://arxiv.org/abs/2411.15124" target="_blank" rel="noopener">Lambert et al., Tulu 3: Pushing Frontiers in Open Language Model Post-Training (2024)</a></p>
     <p class="filed">Filed under 2026 · trends</p>
   </article>
   <nav class="post-nav"><a class="nav-prev" href="reading-research.html"><span class="nav-dir">← Previous</span><span class="nav-title">Reading research without drowning</span></a></nav>

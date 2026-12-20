@@ -14,7 +14,7 @@
 <header class="masthead">
   <div class="masthead-inner">
     <a class="wordmark" href="../index.html">LLM Notes</a>
-    <p class="tagline">Essays on how large language models are built, trained, and put to work.</p>
+    <p class="tagline">Short, plain-English essays on how large language models work, from attention to agent harnesses.</p>
     <nav class="masthead-nav"><a href="../index.html">Essays</a><a href="../topics.html">Topics</a><a href="../about.html">About</a></nav>
   </div>
 </header>
@@ -23,14 +23,14 @@
     <p class="eyebrow"><a href="../topics.html#foundations">Foundations</a> · 25 November 2026</p>
     <h1 class="essay-title">Why attention is quadratic, and why that's not the real problem</h1>
     <p class="essay-standfirst">N tokens means N² scores. But bandwidth, not FLOPs, is what hurts.</p>
-    <p class="essay-byline">By Atharva Patade · 2 min read</p>
+    <p class="essay-byline">By Atharva Patade · 1 min read</p>
   </header>
   <article class="essay-body">
     <p><span class="dropcap">W</span>ith N tokens, every token compares against every other token, producing an N×N score matrix. Double the context and attention compute quadruples. That is the textbook objection to transformers.</p>
     <p>In training it is rarely the bottleneck. Attention is memory-bound: writing that N×N matrix to GPU memory and reading it back dominates. FlashAttention made exact attention much faster by tiling the computation so the full matrix never lands in slow memory.</p>
     <p>At inference the story shifts again. The cost of long context is not the dot products; it is the <strong>KV cache</strong> you must keep for every token at every layer. Nearly every modern attention variant exists to shrink that cache rather than to fix the N² math.</p>
     <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>N² is real, but in practice memory traffic and KV-cache size are what make long context expensive.</blockquote>
-    <p class="reference"><span class="ref-label">Reference</span> <a href="https://arxiv.org/abs/2205.14135" target="_blank" rel="noopener">FlashAttention (2022)</a></p>
+    <p class="reference"><span class="ref-label">References</span> <a href="https://arxiv.org/abs/2205.14135" target="_blank" rel="noopener">Dao et al., FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness (2022)</a>; <a href="https://arxiv.org/abs/2211.05102" target="_blank" rel="noopener">Pope et al., Efficiently Scaling Transformer Inference (2022)</a></p>
     <p class="filed">Filed under attention · flash-attention</p>
   </article>
   <nav class="post-nav"><a class="nav-prev" href="attention-is-routing.html"><span class="nav-dir">← Previous</span><span class="nav-title">Attention is content-based routing</span></a><a class="nav-next" href="kv-cache.html"><span class="nav-dir">Next →</span><span class="nav-title">The KV cache: why long context is expensive</span></a></nav>

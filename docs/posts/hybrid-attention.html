@@ -14,7 +14,7 @@
 <header class="masthead">
   <div class="masthead-inner">
     <a class="wordmark" href="../index.html">LLM Notes</a>
-    <p class="tagline">Essays on how large language models are built, trained, and put to work.</p>
+    <p class="tagline">Short, plain-English essays on how large language models work, from attention to agent harnesses.</p>
     <nav class="masthead-nav"><a href="../index.html">Essays</a><a href="../topics.html">Topics</a><a href="../about.html">About</a></nav>
   </div>
 </header>
@@ -23,14 +23,14 @@
     <p class="eyebrow"><a href="../topics.html#architecture">Architecture</a> · 1 December 2026</p>
     <h1 class="essay-title">Hybrid attention: when full attention is too expensive</h1>
     <p class="essay-standfirst">The 2026 move: cheap layers most of the time, full attention on occasion.</p>
-    <p class="essay-byline">By Atharva Patade · 2 min read</p>
+    <p class="essay-byline">By Atharva Patade · 1 min read</p>
   </header>
   <article class="essay-body">
     <p><span class="dropcap">T</span>he strongest open models of 2026 rarely use full attention in every layer. Instead they interleave cheap sequence layers (Mamba-2 state spaces, Gated DeltaNet linear attention, sliding windows, sparse attention) with occasional full-attention layers, often in a 3:1 ratio.</p>
     <p>The trade-off is real. Recurrent and linear layers keep a fixed-size state: constant memory per token and smooth scaling to long streams, but weaker exact recall. Full attention restores precise lookup at quadratic cost. Mixing them keeps most of the efficiency and most of the recall.</p>
-    <p>It is not a free lunch. The MiniMax team moved their M2 model back to full attention after linear layers hurt reasoning and multi-turn accuracy. Hybrids are a bet that works well for long-document and agent workloads, not a universal upgrade.</p>
+    <p>The trade-off is real. Recurrent and linear layers keep a fixed-size state: constant memory per token and smooth scaling to long streams, but weaker exact recall. Some teams have moved back to full attention after linear layers hurt reasoning and multi-turn accuracy. Hybrids work well for long-document and agent workloads, not as a universal upgrade.</p>
     <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Hybrid layers buy long-context efficiency; keep a few full-attention layers so retrieval stays sharp.</blockquote>
-    <p class="reference"><span class="ref-label">Reference</span> <a href="https://arxiv.org/abs/2412.06464" target="_blank" rel="noopener">Gated Delta Networks (2024)</a></p>
+    <p class="reference"><span class="ref-label">References</span> <a href="https://arxiv.org/abs/2412.06464" target="_blank" rel="noopener">Yang et al., Gated Delta Networks: Improving Mamba2 with Delta Rule (2024)</a>; <a href="https://arxiv.org/abs/2403.19887" target="_blank" rel="noopener">Lieber et al., Jamba: A Hybrid Transformer-Mamba Language Model (2024)</a></p>
     <p class="filed">Filed under mamba · gated-deltanet · hybrid</p>
   </article>
   <nav class="post-nav"><a class="nav-prev" href="mixture-of-experts.html"><span class="nav-dir">← Previous</span><span class="nav-title">Mixture of Experts: capacity without compute</span></a><a class="nav-next" href="tokenization.html"><span class="nav-dir">Next →</span><span class="nav-title">Tokenization is a leaky abstraction</span></a></nav>

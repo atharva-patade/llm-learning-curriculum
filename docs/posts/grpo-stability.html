@@ -17,7 +17,7 @@
 <header class="masthead">
   <div class="masthead-inner">
     <a class="wordmark" href="../index.html">LLM Notes</a>
-    <p class="tagline">Essays on how large language models are built, trained, and put to work.</p>
+    <p class="tagline">Short, plain-English essays on how large language models work, from attention to agent harnesses.</p>
     <nav class="masthead-nav"><a href="../index.html">Essays</a><a href="../topics.html">Topics</a><a href="../about.html">About</a></nav>
   </div>
 </header>
@@ -26,14 +26,14 @@
     <p class="eyebrow"><a href="../topics.html#reasoning">Reasoning</a> · 8 December 2026</p>
     <h1 class="essay-title">GRPO and the anatomy of a stable RL run</h1>
     <p class="essay-standfirst">Most of reasoning RL is reward design and stability tricks.</p>
-    <p class="essay-byline">By Atharva Patade · 2 min read</p>
+    <p class="essay-byline">By Atharva Patade · 1 min read</p>
   </header>
   <article class="essay-body">
     <p><span class="dropcap">G</span>RPO generates a group of answers for each prompt and derives advantages from the group's own reward statistics, $A_i = (r_i - \bar r)/\sigma_r$, with no critic model needed. It is cheaper than PPO and became the workhorse after DeepSeek-R1.</p>
     <p>Naive implementations destabilize quickly. Zero-variance groups contribute no gradient, length and standard-deviation normalization bias the objective, and a mis-tuned KL term lets the policy drift. Community fixes now standard reading: token-level loss, clipping higher, removing std and length normalization (Dr. GRPO), dynamic sampling, and careful KL handling (DAPO).</p>
-    <p>The reward only scores the final answer. Reasoning traces are learned implicitly, and format tags like <code>[think]</code> are just delimiters: they don't cause reasoning, they mark where it starts and ends.</p>
+    <p>The reward only scores the final answer. Reasoning traces are learned implicitly, and format tags like <code>&lt;think&gt;</code> are just delimiters: they don't cause reasoning, they mark where it starts and ends.</p>
     <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Reasoning RL is reward design plus stability engineering. Budget your time accordingly.</blockquote>
-    <p class="reference"><span class="ref-label">Reference</span> <a href="https://arxiv.org/abs/2503.14476" target="_blank" rel="noopener">DAPO (2025)</a></p>
+    <p class="reference"><span class="ref-label">References</span> <a href="https://arxiv.org/abs/2402.03300" target="_blank" rel="noopener">Shao et al., DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models (2024)</a>; <a href="https://arxiv.org/abs/2503.14476" target="_blank" rel="noopener">Yu et al., DAPO: An Open-Source LLM Reinforcement Learning System at Scale (2025)</a>; <a href="https://arxiv.org/abs/2503.20783" target="_blank" rel="noopener">Liu et al., Understanding R1-Zero-Like Training: A Critical Perspective (2025)</a></p>
     <p class="filed">Filed under grpo · dapo · rlvr</p>
   </article>
   <nav class="post-nav"><a class="nav-prev" href="alignment-arc.html"><span class="nav-dir">← Previous</span><span class="nav-title">Alignment in one arc: RLHF → DPO → RLVR</span></a><a class="nav-next" href="reasoning-is-a-budget.html"><span class="nav-dir">Next →</span><span class="nav-title">Reasoning is a budget, not a switch</span></a></nav>

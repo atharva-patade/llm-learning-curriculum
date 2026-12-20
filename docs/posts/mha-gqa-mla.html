@@ -14,7 +14,7 @@
 <header class="masthead">
   <div class="masthead-inner">
     <a class="wordmark" href="../index.html">LLM Notes</a>
-    <p class="tagline">Essays on how large language models are built, trained, and put to work.</p>
+    <p class="tagline">Short, plain-English essays on how large language models work, from attention to agent harnesses.</p>
     <nav class="masthead-nav"><a href="../index.html">Essays</a><a href="../topics.html">Topics</a><a href="../about.html">About</a></nav>
   </div>
 </header>
@@ -23,7 +23,7 @@
     <p class="eyebrow"><a href="../topics.html#architecture">Architecture</a> · 29 November 2026</p>
     <h1 class="essay-title">From MHA to GQA to MLA: the KV-cache wars</h1>
     <p class="essay-standfirst">Three ways to shrink the cache, three different trade-offs.</p>
-    <p class="essay-byline">By Atharva Patade · 2 min read</p>
+    <p class="essay-byline">By Atharva Patade · 1 min read</p>
   </header>
   <article class="essay-body">
     <p><span class="dropcap">M</span>ulti-head attention gives every query head its own keys and values. Best quality, worst cache: one KV pair per head per token.</p>
@@ -60,14 +60,14 @@
     <text x="464" y="176" text-anchor="middle">Q heads</text><text x="562" y="176" text-anchor="middle">KV latent</text>
   </g>
   <g class="f-label f-small f-accent-fill">
-    <text x="330" y="202" text-anchor="middle">cache ∝ kv_heads</text><text x="330" y="218" text-anchor="middle">cache ∝ latent rank</text>
+    <text x="374" y="202" text-anchor="middle">cache ∝ kv_heads</text><text x="562" y="202" text-anchor="middle">cache ∝ latent rank</text>
   </g>
 </svg></div>
   <figcaption><span class="fig-caption">Three ways to shrink the cache: every head keeps its own keys and values (MHA); query heads share KV heads (GQA); or keys and values are compressed into a latent vector (MLA).</span><span class="fig-credit">Original diagram, adapted from Ainslie et al., “GQA” (2023), and DeepSeek-AI, “DeepSeek-V2” (2024).</span></figcaption>
 </figure>
     <p>Multi-head latent attention (MLA) takes a different route: compress keys and values into a low-rank latent vector and decompress them at inference. Ablations in the MLA paper show it can match or beat MHA quality while cutting the cache further, at the cost of a more intricate implementation. GQA is the pragmatic default; MLA is what you choose when memory is the binding constraint.</p>
     <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>GQA buys most of the cache savings with almost no complexity. MLA buys more, at the price of implementation complexity.</blockquote>
-    <p class="reference"><span class="ref-label">Reference</span> <a href="https://arxiv.org/abs/2405.04434" target="_blank" rel="noopener">DeepSeek-V2 (MLA, 2024)</a></p>
+    <p class="reference"><span class="ref-label">References</span> <a href="https://arxiv.org/abs/2405.04434" target="_blank" rel="noopener">DeepSeek-AI, DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model (2024)</a>; <a href="https://arxiv.org/abs/2305.13245" target="_blank" rel="noopener">Ainslie et al., GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints (2023)</a></p>
     <p class="filed">Filed under gqa · mla · kv-cache</p>
   </article>
   <nav class="post-nav"><a class="nav-prev" href="modern-block.html"><span class="nav-dir">← Previous</span><span class="nav-title">The modern transformer block</span></a><a class="nav-next" href="mixture-of-experts.html"><span class="nav-dir">Next →</span><span class="nav-title">Mixture of Experts: capacity without compute</span></a></nav>

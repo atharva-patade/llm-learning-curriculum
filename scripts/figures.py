@@ -24,9 +24,6 @@ FIGURES: dict[str, dict[str, str]] = {
     <path d="M186 36 H206 V78 H228"/><path d="M186 95 H207 V94 H228"/><path d="M186 154 H206 V112 H228"/>
     <path d="M324 94 H358"/><path d="M446 94 H480"/><path d="M552 94 H586"/>
   </g>
-  <g class="f-accent-stroke">
-    <path d="M324 94 H358"/>
-  </g>
   <g class="f-label">
     <text x="49" y="100" text-anchor="middle">X</text>
     <text x="49" y="115" text-anchor="middle" class="f-small">tokens</text>
@@ -99,7 +96,7 @@ FIGURES: dict[str, dict[str, str]] = {
     <text x="464" y="176" text-anchor="middle">Q heads</text><text x="562" y="176" text-anchor="middle">KV latent</text>
   </g>
   <g class="f-label f-small f-accent-fill">
-    <text x="330" y="202" text-anchor="middle">cache ∝ kv_heads</text><text x="330" y="218" text-anchor="middle">cache ∝ latent rank</text>
+    <text x="374" y="202" text-anchor="middle">cache ∝ kv_heads</text><text x="562" y="202" text-anchor="middle">cache ∝ latent rank</text>
   </g>
 </svg>""",
     },
@@ -143,7 +140,6 @@ FIGURES: dict[str, dict[str, str]] = {
   <g class="f-line"><path d="M252 115 H408"/><path d="M330 37 V193"/></g>
   <g class="f-accent-stroke"><path d="M330 115 L382 78"/></g>
   <g class="f-stroke"><path d="M330 115 L366 152"/></g>
-  <g class="f-line"><path d="M330 115 L366 152"/></g>
   <g class="f-label f-small">
     <text x="392" y="74" class="f-accent-fill">q at position m</text>
     <text x="374" y="166">k at position n</text>
@@ -235,7 +231,7 @@ FIGURES: dict[str, dict[str, str]] = {
     <path d="M410 42 C450 42 520 54 540 88"/>
     <path d="M550 132 C520 166 450 178 410 178"/>
     <path d="M250 178 C170 178 110 166 110 132"/>
-    <path d="M110 88 C130 54 170 42 210 42"/>
+    <path d="M110 88 C130 54 170 42 250 42"/>
   </g>
   <g class="f-label">
     <text x="330" y="46" text-anchor="middle">reason</text>
@@ -274,21 +270,21 @@ FIGURES: dict[str, dict[str, str]] = {
 </svg>""",
     },
     "test-time": {
-        "caption": "Spending more tokens at inference time buys accuracy — but the returns depend on the method and the task.",
+        "caption": "Spending more tokens at inference time buys accuracy, but the returns depend on the method and the task.",
         "credit": "Original chart, illustrative; adapted from Snell et al. (2024) and Muennighoff et al., “s1” (2025).",
         "svg": """<svg viewBox="0 0 660 240" role="img" aria-label="Accuracy versus test-time compute">
   <g class="f-line"><path d="M70 200 H620"/><path d="M70 200 V24"/></g>
   <g class="f-label f-small">
     <text x="20" y="30">accuracy</text>
-    <text x="614" y="222" text-anchor="end">tokens at inference</text>
+    <text x="345" y="230" text-anchor="middle">tokens at inference</text>
     <text x="70" y="216" text-anchor="middle">1×</text><text x="250" y="216" text-anchor="middle">8×</text><text x="430" y="216" text-anchor="middle">32×</text><text x="610" y="216" text-anchor="middle">128×</text>
   </g>
   <g class="f-line" stroke-dasharray="3 4"><path d="M70 70 H620"/></g>
   <g class="f-label f-small"><text x="624" y="74" text-anchor="end">ceiling</text></g>
   <g class="f-stroke">
-    <path d="M70 150 C180 130 260 118 360 110 C460 103 540 98 610 96"/>
-    <path d="M70 162 C170 140 250 108 360 82 C450 64 540 52 610 46" class="f-accent-stroke"/>
-    <path d="M70 170 C160 166 250 158 360 148 C460 139 540 132 610 128"/>
+    <path d="M70 170 C180 160 260 146 360 132 C460 120 540 112 610 106"/>
+    <path d="M70 170 C170 150 250 118 360 90 C450 70 540 58 610 50" class="f-accent-stroke"/>
+    <path d="M70 170 C160 166 250 160 360 152 C460 144 540 138 610 134"/>
   </g>
   <g class="f-label f-small">
     <text x="612" y="112" text-anchor="end">self-consistency</text>

@@ -17,7 +17,7 @@
 <header class="masthead">
   <div class="masthead-inner">
     <a class="wordmark" href="../index.html">LLM Notes</a>
-    <p class="tagline">Essays on how large language models are built, trained, and put to work.</p>
+    <p class="tagline">Short, plain-English essays on how large language models work, from attention to agent harnesses.</p>
     <nav class="masthead-nav"><a href="../index.html">Essays</a><a href="../topics.html">Topics</a><a href="../about.html">About</a></nav>
   </div>
 </header>
@@ -26,7 +26,7 @@
     <p class="eyebrow"><a href="../topics.html#post-training">Post-training</a> · 7 December 2026</p>
     <h1 class="essay-title">Alignment in one arc: RLHF → DPO → RLVR</h1>
     <p class="essay-standfirst">Three eras, each removing a bottleneck from the last.</p>
-    <p class="essay-byline">By Atharva Patade · 3 min read</p>
+    <p class="essay-byline">By Atharva Patade · 1 min read</p>
   </header>
   <article class="essay-body">
     <p><span class="dropcap">R</span>LHF trains a reward model on human preference comparisons, then optimizes the policy with PPO against that model plus a KL penalty to stay near the starting point. It works, and it is how the first ChatGPT was aligned, but it keeps a reward model and a value model around, and PPO is finicky.</p>
@@ -68,7 +68,7 @@
 </figure>
     <p>RLVR changes the reward itself: instead of human preferences, it uses deterministic checkers: a math verifier, a code compiler, unit tests. That made post-training scale with compute, because labels are free. DeepSeek-R1 showed reasoning emerges from pure RLVR with GRPO.</p>
     <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Preference data for style and safety; verifiable rewards for reasoning: different problems, different tools.</blockquote>
-    <p class="reference"><span class="ref-label">Reference</span> <a href="https://arxiv.org/abs/2501.12948" target="_blank" rel="noopener">DeepSeek-R1 (2025)</a></p>
+    <p class="reference"><span class="ref-label">References</span> <a href="https://arxiv.org/abs/2203.02155" target="_blank" rel="noopener">Ouyang et al., Training Language Models to Follow Instructions with Human Feedback (2022)</a>; <a href="https://arxiv.org/abs/2305.18290" target="_blank" rel="noopener">Rafailov et al., Direct Preference Optimization: Your Language Model is Secretly a Reward Model (2023)</a>; <a href="https://arxiv.org/abs/2501.12948" target="_blank" rel="noopener">DeepSeek-AI, DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning (2025)</a>; <a href="https://arxiv.org/abs/2411.15124" target="_blank" rel="noopener">Lambert et al., Tulu 3: Pushing Frontiers in Open Language Model Post-Training (2024)</a></p>
     <p class="filed">Filed under rlhf · dpo · rlvr</p>
   </article>
   <nav class="post-nav"><a class="nav-prev" href="lora-qlora-dora.html"><span class="nav-dir">← Previous</span><span class="nav-title">LoRA, QLoRA, DoRA: adapting without copying</span></a><a class="nav-next" href="grpo-stability.html"><span class="nav-dir">Next →</span><span class="nav-title">GRPO and the anatomy of a stable RL run</span></a></nav>

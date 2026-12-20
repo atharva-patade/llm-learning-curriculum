@@ -14,7 +14,7 @@
 <header class="masthead">
   <div class="masthead-inner">
     <a class="wordmark" href="../index.html">LLM Notes</a>
-    <p class="tagline">Essays on how large language models are built, trained, and put to work.</p>
+    <p class="tagline">Short, plain-English essays on how large language models work, from attention to agent harnesses.</p>
     <nav class="masthead-nav"><a href="../index.html">Essays</a><a href="../topics.html">Topics</a><a href="../about.html">About</a></nav>
   </div>
 </header>
@@ -23,14 +23,14 @@
     <p class="eyebrow"><a href="../topics.html#agents">Agents &amp; Harness</a> · 15 December 2026</p>
     <h1 class="essay-title">Trusting agents: evals, sandboxes, and pass^k</h1>
     <p class="essay-standfirst">Measure agents like systems, not like models.</p>
-    <p class="essay-byline">By Atharva Patade · 2 min read</p>
+    <p class="essay-byline">By Atharva Patade · 1 min read</p>
   </header>
   <article class="essay-body">
     <p><span class="dropcap">A</span>gent success is high-variance: the same task can pass one run and fail the next. One number is not enough. Run each task several times and report pass@1, pass^k (consistency across k trials), token cost, and latency.</p>
     <p>Sandbox everything. Keep file access inside the workspace, require approval for writes and shell commands, bound subagents to read-only or capped depth, disable telemetry, and treat any repository as potentially hostile, because prompt injection hides in READMEs and tool output.</p>
     <p>Finally, trace every model call and tool call. Most agent failures fall into a few buckets: wrong tool, malformed arguments, a bad plan, or a context that drifted. Traces tell you which one you have.</p>
     <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Reliability, cost, and safety are part of the agent's score, not optional extras.</blockquote>
-    <p class="reference"><span class="ref-label">Reference</span> <a href="https://arxiv.org/abs/2407.01502" target="_blank" rel="noopener">AI Agents That Matter (2024)</a></p>
+    <p class="reference"><span class="ref-label">References</span> <a href="https://arxiv.org/abs/2406.12045" target="_blank" rel="noopener">Yao et al., tau-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains (2024)</a>; <a href="https://arxiv.org/abs/2407.01502" target="_blank" rel="noopener">Kapoor et al., AI Agents That Matter (2024)</a>; <a href="https://arxiv.org/abs/2302.12173" target="_blank" rel="noopener">Greshake et al., Not What You Have Signed Up For? Indirect Prompt Injection (2023)</a></p>
     <p class="filed">Filed under evals · sandboxing · pass^k</p>
   </article>
   <nav class="post-nav"><a class="nav-prev" href="context-engineering.html"><span class="nav-dir">← Previous</span><span class="nav-title">Context engineering is the quiet multiplier</span></a><a class="nav-next" href="reading-research.html"><span class="nav-dir">Next →</span><span class="nav-title">Reading research without drowning</span></a></nav>

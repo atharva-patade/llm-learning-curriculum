@@ -14,7 +14,7 @@
 <header class="masthead">
   <div class="masthead-inner">
     <a class="wordmark" href="../index.html">LLM Notes</a>
-    <p class="tagline">Essays on how large language models are built, trained, and put to work.</p>
+    <p class="tagline">Short, plain-English essays on how large language models work, from attention to agent harnesses.</p>
     <nav class="masthead-nav"><a href="../index.html">Essays</a><a href="../topics.html">Topics</a><a href="../about.html">About</a></nav>
   </div>
 </header>
@@ -23,11 +23,11 @@
     <p class="eyebrow"><a href="../topics.html#agents">Agents &amp; Harness</a> · 13 December 2026</p>
     <h1 class="essay-title">What a harness really is</h1>
     <p class="essay-standfirst">Same model, different harness, different agent.</p>
-    <p class="essay-byline">By Atharva Patade · 3 min read</p>
+    <p class="essay-byline">By Atharva Patade · 1 min read</p>
   </header>
   <article class="essay-body">
     <p><span class="dropcap">T</span>he harness is the software wrapped around the model. It assembles the prompt, exposes validated tools, runs commands in a sandbox, tracks state and memory, enforces approvals, caches a stable prompt prefix, trims context, counts tokens, and records traces.</p>
-    <p>That boundary explains why Claude Code or Codex feels so much stronger than the same model in a chat box. Vanilla frontier models are now close in raw ability; the harness (repo context, tool design, context management) is often the differentiator.</p>
+    <p>That boundary explains why a coding harness can feel much stronger than the same model in a plain chat box. Frontier models are now close in raw ability; the harness (repo context, tool design, context management) is often the differentiator.</p>
 <figure class="essay-figure">
   <div class="figure-frame"><svg viewBox="0 0 660 260" role="img" aria-label="Harness components around a model">
   <g class="f-stroke">
@@ -54,9 +54,9 @@
 </svg></div>
   <figcaption><span class="fig-caption">A harness wraps the model in a loop, with context, tools, memory, permissions, and traces around it.</span><span class="fig-credit">Original diagram, adapted from Raschka, “Components of a Coding Agent” (2026).</span></figcaption>
 </figure>
-    <p>Six components of a coding agent make a good checklist: live repo context, a cache-stable prompt shape, schema-validated tools with permissions, context reduction and output clipping, durable transcripts plus working memory, and bounded subagents that inherit just enough context. Build those and you've built an agent.</p>
+    <p>Six components of a coding agent form a good checklist: live repo context, a cache-stable prompt shape, schema-validated tools with permissions, context reduction and output clipping, durable transcripts plus working memory, and bounded subagents that inherit just enough context. Build those and you've built an agent.</p>
     <blockquote class="pull-takeaway"><span class="takeaway-label">Takeaway</span>Harness quality often matters more than model choice in agentic work.</blockquote>
-    <p class="reference"><span class="ref-label">Reference</span> <a href="https://arxiv.org/abs/2405.15793" target="_blank" rel="noopener">SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering (Yang et al., 2024)</a></p>
+    <p class="reference"><span class="ref-label">References</span> <a href="https://arxiv.org/abs/2405.15793" target="_blank" rel="noopener">Yang et al., SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering (2024)</a>; <a href="https://magazine.sebastianraschka.com/p/components-of-a-coding-agent" target="_blank" rel="noopener">Raschka, Components of a Coding Agent (2026)</a></p>
     <p class="filed">Filed under harness · coding-agent</p>
   </article>
   <nav class="post-nav"><a class="nav-prev" href="agents-are-loops.html"><span class="nav-dir">← Previous</span><span class="nav-title">Agents are loops</span></a><a class="nav-next" href="context-engineering.html"><span class="nav-dir">Next →</span><span class="nav-title">Context engineering is the quiet multiplier</span></a></nav>

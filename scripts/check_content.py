@@ -133,6 +133,14 @@ def check_figures() -> list[str]:
             fail(errors, f"[figure {key!r}] credit must mark the diagram as original")
         if "<svg" not in fig.get("svg", ""):
             fail(errors, f"[figure {key!r}] missing svg")
+        for fld in ("caption", "credit"):
+            text = fig.get(fld, "")
+            if EM_DASH in text:
+                fail(errors, f"[figure {key!r}] em dash in {fld}")
+            if EN_DASH in text:
+                fail(errors, f"[figure {key!r}] en dash in {fld}")
+            if VAGUE_CITE.search(text):
+                fail(errors, f"[figure {key!r}] vague attribution in {fld}")
     return errors
 
 

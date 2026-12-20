@@ -16,7 +16,7 @@ The key consequence is that the model has no memory between calls. Its only stat
 
 **Takeaway.** An LLM is a next-token predictor with no memory. Context is the only state you control.
 
-Reference: [Attention Is All You Need (2017)](https://arxiv.org/abs/1706.03762)
+Reference: [Vaswani et al., Attention Is All You Need (2017)](https://arxiv.org/abs/1706.03762)
 
 ### 2. Attention is content-based routing
 
@@ -30,7 +30,7 @@ Multi-head attention simply runs this several times in parallel with different p
 
 **Takeaway.** Attention is a differentiable lookup: queries match keys, and values get blended by the match strength.
 
-Reference: [Attention Is All You Need (Vaswani et al., 2017)](https://arxiv.org/abs/1706.03762)
+Reference: [Vaswani et al., Attention Is All You Need (2017)](https://arxiv.org/abs/1706.03762)
 
 ### 3. Why attention is quadratic, and why that's not the real problem
 
@@ -44,13 +44,13 @@ At inference the story shifts again. The cost of long context is not the dot pro
 
 **Takeaway.** N² is real, but in practice memory traffic and KV-cache size are what make long context expensive.
 
-Reference: [FlashAttention (2022)](https://arxiv.org/abs/2205.14135)
+Reference: [Dao et al., FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness (2022)](https://arxiv.org/abs/2205.14135), [Pope et al., Efficiently Scaling Transformer Inference (2022)](https://arxiv.org/abs/2211.05102)
 
 ### 4. The KV cache: why long context is expensive
 
 *26 November 2026 · Generation is cheap in math and expensive in memory.*
 
-To generate one token, a model needs keys and values for every token before it. Without caching, each decode step would recompute them for the whole history. The KV cache stores them once and reuses them, turning generation from quadratic in length into linear.
+To generate one token, a model needs keys and values for every token before it. Without caching, each decode step would recompute them for the whole history. The KV cache stores them once and reuses them, turning each decode step from quadratic in length to linear (total generation from cubic to quadratic).
 
 The bill is simple arithmetic: $$\mathrm{KV\ bytes} = 2 \cdot L \cdot T \cdot H_{kv} \cdot d_{head} \cdot \text{bytes}$$ At 128K context this can dwarf the model weights themselves, and it grows linearly with every turn of a conversation or every tool call in an agent loop.
 
@@ -58,7 +58,7 @@ This is why almost every modern architectural idea is a cache-reduction trick: s
 
 **Takeaway.** The KV cache is the true price of long context. Architecture innovation is mostly cache innovation.
 
-Reference: [Efficiently Scaling Transformer Inference (Pope et al., 2022)](https://arxiv.org/abs/2211.05102)
+Reference: [Pope et al., Efficiently Scaling Transformer Inference (2022)](https://arxiv.org/abs/2211.05102), [Shazeer, Fast Transformer Decoding: One Write-Head is All You Need (2019)](https://arxiv.org/abs/1911.02150)
 
 ### 5. Position: why RoPE won
 
@@ -66,13 +66,13 @@ Reference: [Efficiently Scaling Transformer Inference (Pope et al., 2022)](https
 
 Self-attention treats its input as a bag of tokens: swap two words and the scores are unchanged. Early models fixed this with position vectors: GPT-2 learned one per index, the original transformer used fixed sine and cosine waves. Both tie position to absolute index and extrapolate poorly beyond the trained length.
 
-RoPE rotates each query and key in 2D subspaces by an angle proportional to its position, $\theta_i = m/\text{base}^{2i/d}$. After rotation, the dot product depends only on the *relative* distance between two tokens: $q_m^\top k_n = f(m-n)$. It adds no parameters, behaves well at longer lengths, and can be extended with frequency scaling tricks like YaRN.
+RoPE rotates each query and key in 2D subspaces by an angle proportional to its position, $\theta_i = m/\text{base}^{2i/d}$. After rotation, the dot product depends only on the *relative* distance between two tokens: $q_m^\top k_n = f(m-n)$. It adds no parameters, extends with frequency-scaling methods such as YaRN, and still degrades beyond the trained length without them.
 
 Newer hybrids sometimes remove explicit position from global layers entirely (NoPE), letting the causal mask carry implicit order. The trend is clear: relative, cheap, and flexible beats fixed and absolute.
 
-**Takeaway.** RoPE won because relative position is cheap, parameter-free, and extensible, and it fits every modern attention variant.
+**Takeaway.** RoPE won because relative position is cheap, parameter-free, and extensible.
 
-Reference: [RoFormer (RoPE, 2021)](https://arxiv.org/abs/2104.09864)
+Reference: [Su et al., RoFormer: Enhanced Transformer with Rotary Position Embedding (2021)](https://arxiv.org/abs/2104.09864), [Peng et al., YaRN: Efficient Context Window Extension of Large Language Models (2023)](https://arxiv.org/abs/2309.00071)
 
 ### 10. Tokenization is a leaky abstraction
 
@@ -86,7 +86,7 @@ The tokenizer is frozen at pretraining time; changing it means retraining. When 
 
 **Takeaway.** Tokenization is fixed, invisible, and shapes what the model can easily do. Suspect it first on character-level failures.
 
-Reference: [Neural Machine Translation of Rare Words with Subword Units (Sennrich et al., 2015)](https://arxiv.org/abs/1508.07909)
+Reference: [Sennrich et al., Neural Machine Translation of Rare Words with Subword Units (2015)](https://arxiv.org/abs/1508.07909)
 
 ## Architecture
 
@@ -102,7 +102,7 @@ Recent models add stability patches for scale and long context: QK-norm to keep 
 
 **Takeaway.** The architecture barely changed. The recipe (normalization, activations, attention shapes) got sharper.
 
-Reference: [LLaMA: Open and Efficient Foundation Language Models (Touvron et al., 2023)](https://arxiv.org/abs/2302.13971)
+Reference: [Touvron et al., Llama 2: Open Foundation and Fine-Tuned Chat Models (2023)](https://arxiv.org/abs/2307.09288), [Touvron et al., LLaMA: Open and Efficient Foundation Language Models (2023)](https://arxiv.org/abs/2302.13971)
 
 ### 7. From MHA to GQA to MLA: the KV-cache wars
 
@@ -116,7 +116,7 @@ Multi-head latent attention (MLA) takes a different route: compress keys and val
 
 **Takeaway.** GQA buys most of the cache savings with almost no complexity. MLA buys more, at the price of implementation complexity.
 
-Reference: [DeepSeek-V2 (MLA, 2024)](https://arxiv.org/abs/2405.04434)
+Reference: [DeepSeek-AI, DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model (2024)](https://arxiv.org/abs/2405.04434), [Ainslie et al., GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints (2023)](https://arxiv.org/abs/2305.13245)
 
 ### 8. Mixture of Experts: capacity without compute
 
@@ -128,9 +128,9 @@ DeepSeek-V3 is the classic illustration: 671B parameters in total, roughly 37B a
 
 The difficulty is routing. If one expert wins too often it collapses and the rest never train, which is why load-balancing losses are standard. Shared experts that run for every token, and fine-grained experts that specialize more narrowly, tend to improve quality. MoE is a bet that sparse access to a large parameter store beats dense access to a smaller one.
 
-**Takeaway.** MoE decouples knowledge capacity from inference cost, if the router learns to balance load.
+**Takeaway.** MoE decouples knowledge capacity from per-token compute, though not from memory: every expert still has to be loaded.
 
-Reference: [DeepSeekMoE (2024)](https://arxiv.org/abs/2401.06066)
+Reference: [DeepSeek-AI, DeepSeek-V3 Technical Report (2024)](https://arxiv.org/abs/2412.19437), [Fedus et al., Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity (2022)](https://arxiv.org/abs/2101.03961)
 
 ### 9. Hybrid attention: when full attention is too expensive
 
@@ -140,11 +140,11 @@ The strongest open models of 2026 rarely use full attention in every layer. Inst
 
 The trade-off is real. Recurrent and linear layers keep a fixed-size state: constant memory per token and smooth scaling to long streams, but weaker exact recall. Full attention restores precise lookup at quadratic cost. Mixing them keeps most of the efficiency and most of the recall.
 
-It is not a free lunch. The MiniMax team moved their M2 model back to full attention after linear layers hurt reasoning and multi-turn accuracy. Hybrids are a bet that works well for long-document and agent workloads, not a universal upgrade.
+The trade-off is real. Recurrent and linear layers keep a fixed-size state: constant memory per token and smooth scaling to long streams, but weaker exact recall. Some teams have moved back to full attention after linear layers hurt reasoning and multi-turn accuracy. Hybrids work well for long-document and agent workloads, not as a universal upgrade.
 
 **Takeaway.** Hybrid layers buy long-context efficiency; keep a few full-attention layers so retrieval stays sharp.
 
-Reference: [Gated Delta Networks (2024)](https://arxiv.org/abs/2412.06464)
+Reference: [Yang et al., Gated Delta Networks: Improving Mamba2 with Delta Rule (2024)](https://arxiv.org/abs/2412.06464), [Lieber et al., Jamba: A Hybrid Transformer-Mamba Language Model (2024)](https://arxiv.org/abs/2403.19887)
 
 ## Training
 
@@ -158,9 +158,9 @@ Modern models deliberately break that ratio. They train far beyond compute-optim
 
 Scaling laws are a budgeting tool, not a promise of capability. They predict how much loss will drop, not whether the model will follow instructions, reason, or use tools.
 
-**Takeaway.** Scaling laws tell you where compute is best spent; they say nothing about post-training capabilities.
+**Takeaway.** Scaling laws tell you where compute is best spent; they predict loss, not whether a model will follow instructions or use tools.
 
-Reference: [Chinchilla (2022)](https://arxiv.org/abs/2203.15556)
+Reference: [Hoffmann et al., Training Compute-Optimal Large Language Models (2022)](https://arxiv.org/abs/2203.15556), [Kaplan et al., Scaling Laws for Neural Language Models (2020)](https://arxiv.org/abs/2001.08361)
 
 ### 12. What pretraining buys, and what it doesn't
 
@@ -172,9 +172,9 @@ What pretraining does *not* teach is instruction-following, a consistent chat fo
 
 Within pretraining, data work often beats architecture work. Filtering, deduplication, and the mix of web, code, and math change outcomes more than swapping RMSNorm for LayerNorm. Data cards matter as much as model cards.
 
-**Takeaway.** Pretraining gives the model knowledge and fluency. Everything that makes it useful is post-training.
+**Takeaway.** Pretraining gives the model knowledge and fluency. Most of what makes it a reliable assistant is post-training.
 
-Reference: [The Llama 3 Herd of Models (Meta AI, 2024)](https://arxiv.org/abs/2407.21783)
+Reference: [Grattafiori et al. (Meta Llama Team), The Llama 3 Herd of Models (2024)](https://arxiv.org/abs/2407.21783), [Penedo et al., FineWeb: Decanting the Web for the Finest Text Data at Scale (2024)](https://arxiv.org/abs/2406.17557)
 
 ### 13. Supervised fine-tuning is mostly data engineering
 
@@ -202,7 +202,7 @@ There is a catch: LoRA learns less and forgets less. It is excellent for style, 
 
 **Takeaway.** LoRA is the default adaptation tool. Reach for full fine-tuning when you need deep domain absorption.
 
-Reference: [LoRA (2021)](https://arxiv.org/abs/2106.09685)
+Reference: [Hu et al., LoRA: Low-Rank Adaptation of Large Language Models (2021)](https://arxiv.org/abs/2106.09685), [Dettmers et al., QLoRA: Efficient Finetuning of Quantized LLMs (2023)](https://arxiv.org/abs/2305.14314), [Liu et al., DoRA: Weight-Decomposed Low-Rank Adaptation (2024)](https://arxiv.org/abs/2402.09353), [Biderman et al., LoRA Learns Less and Forgets Less (2024)](https://arxiv.org/abs/2405.09673)
 
 ## Post-training
 
@@ -218,7 +218,7 @@ RLVR changes the reward itself: instead of human preferences, it uses determinis
 
 **Takeaway.** Preference data for style and safety; verifiable rewards for reasoning: different problems, different tools.
 
-Reference: [DeepSeek-R1 (2025)](https://arxiv.org/abs/2501.12948)
+Reference: [Ouyang et al., Training Language Models to Follow Instructions with Human Feedback (2022)](https://arxiv.org/abs/2203.02155), [Rafailov et al., Direct Preference Optimization: Your Language Model is Secretly a Reward Model (2023)](https://arxiv.org/abs/2305.18290), [DeepSeek-AI, DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning (2025)](https://arxiv.org/abs/2501.12948), [Lambert et al., Tulu 3: Pushing Frontiers in Open Language Model Post-Training (2024)](https://arxiv.org/abs/2411.15124)
 
 ## Reasoning
 
@@ -230,11 +230,11 @@ GRPO generates a group of answers for each prompt and derives advantages from th
 
 Naive implementations destabilize quickly. Zero-variance groups contribute no gradient, length and standard-deviation normalization bias the objective, and a mis-tuned KL term lets the policy drift. Community fixes now standard reading: token-level loss, clipping higher, removing std and length normalization (Dr. GRPO), dynamic sampling, and careful KL handling (DAPO).
 
-The reward only scores the final answer. Reasoning traces are learned implicitly, and format tags like `[think]` are just delimiters: they don't cause reasoning, they mark where it starts and ends.
+The reward only scores the final answer. Reasoning traces are learned implicitly, and format tags like `<think>` are just delimiters: they don't cause reasoning, they mark where it starts and ends.
 
 **Takeaway.** Reasoning RL is reward design plus stability engineering. Budget your time accordingly.
 
-Reference: [DAPO (2025)](https://arxiv.org/abs/2503.14476)
+Reference: [Shao et al., DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models (2024)](https://arxiv.org/abs/2402.03300), [Yu et al., DAPO: An Open-Source LLM Reinforcement Learning System at Scale (2025)](https://arxiv.org/abs/2503.14476), [Liu et al., Understanding R1-Zero-Like Training: A Critical Perspective (2025)](https://arxiv.org/abs/2503.20783)
 
 ### 17. Reasoning is a budget, not a switch
 
@@ -242,13 +242,13 @@ Reference: [DAPO (2025)](https://arxiv.org/abs/2503.14476)
 
 Reasoning models spend tokens before committing to an answer. That opens a dial: you can sample many chains and vote (self-consistency), score candidates with a verifier (best-of-N), search over steps, or force the model to keep thinking with "wait" tokens and budget forcing.
 
-The payoff can be large. With a good verifier and enough samples, a smaller model can match a much bigger one's single greedy pass; the trade is latency, cost, and complexity. The right strategy depends on difficulty: revise hard problems, but don't force extra thinking on easy ones (Snell et al., 2024).
+The payoff can be large. With a good verifier and enough samples, a smaller model can match a much bigger one's single greedy pass; the trade is latency, cost, and complexity. The right strategy depends on difficulty: parallel sampling tends to help on easier problems, while sequential revision helps on harder ones.
 
 Production models now expose effort levels (low, medium, high) trained through length targets and effort tokens. Effort is a setting you tune per request, not a property of the model.
 
 **Takeaway.** Treat test-time compute as a hyperparameter: decide where accuracy is worth latency.
 
-Reference: [Scaling test-time compute (2024)](https://arxiv.org/abs/2408.03314)
+Reference: [Snell et al., Scaling LLM Test-Time Compute Optimally can be More Effective than Scaling Model Parameters (2024)](https://arxiv.org/abs/2408.03314), [Wang et al., Self-Consistency Improves Chain of Thought Reasoning in Language Models (2022)](https://arxiv.org/abs/2203.11171), [Muennighoff et al., s1: Simple Test-Time Scaling (2025)](https://arxiv.org/abs/2501.19393)
 
 ## Evaluation
 
@@ -264,7 +264,7 @@ For agents, the useful numbers are pass@1 and pass^k (success on one attempt and
 
 **Takeaway.** Pick the eval that matches your task, and keep a small private set you trust.
 
-Reference: [Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena (Zheng et al., 2023)](https://arxiv.org/abs/2306.05685)
+Reference: [Zheng et al., Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena (2023)](https://arxiv.org/abs/2306.05685), [Hendrycks et al., Measuring Massive Multitask Language Understanding (2020)](https://arxiv.org/abs/2009.03300), [Yao et al., tau-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains (2024)](https://arxiv.org/abs/2406.12045)
 
 ## Inference
 
@@ -274,13 +274,13 @@ Reference: [Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena (Zheng et al.
 
 Prefill processes the whole prompt in parallel and is compute-bound. Decode generates one token at a time and is memory-bandwidth-bound: for every token you stream the weights and the KV cache through the GPU. That is why batching helps decode so much: the same weights serve many requests at once.
 
-KV memory is managed like an operating system. Paged attention (vLLM) stores the cache in fixed blocks with page tables, eliminating fragmentation and enabling shared prefixes.
+KV memory is managed like an operating system. Paged attention (vLLM) stores the cache in fixed blocks with page tables, cutting wasted KV memory to a few percent and enabling shared prefixes.
 
 Two more levers: quantization shrinks weights to 4 or 8 bits with modest quality loss, and speculative decoding lets a small draft model propose several tokens that the big model verifies in one pass. It is lossless and typically two to three times faster.
 
 **Takeaway.** Measure time-to-first-token and tokens/sec at your real context length. Most serving wins target decode memory.
 
-Reference: [vLLM / PagedAttention (2023)](https://arxiv.org/abs/2309.06180)
+Reference: [Kwon et al., Efficient Memory Management for Large Language Model Serving with PagedAttention (2023)](https://arxiv.org/abs/2309.06180), [Leviathan et al., Fast Inference from Transformers via Speculative Decoding (2022)](https://arxiv.org/abs/2211.17192)
 
 ## Agents & Harness
 
@@ -296,7 +296,7 @@ There are reusable patterns: plan-and-execute, reflection, routing, evaluator-op
 
 **Takeaway.** An agent is an LLM inside a designed loop. Improve the loop before swapping the model.
 
-Reference: [ReAct (2022)](https://arxiv.org/abs/2210.03629)
+Reference: [Yao et al., ReAct: Synergizing Reasoning and Acting in Language Models (2022)](https://arxiv.org/abs/2210.03629), [Anthropic, Building Effective Agents (2024)](https://www.anthropic.com/engineering/building-effective-agents)
 
 ### 21. What a harness really is
 
@@ -304,13 +304,13 @@ Reference: [ReAct (2022)](https://arxiv.org/abs/2210.03629)
 
 The harness is the software wrapped around the model. It assembles the prompt, exposes validated tools, runs commands in a sandbox, tracks state and memory, enforces approvals, caches a stable prompt prefix, trims context, counts tokens, and records traces.
 
-That boundary explains why Claude Code or Codex feels so much stronger than the same model in a chat box. Vanilla frontier models are now close in raw ability; the harness (repo context, tool design, context management) is often the differentiator.
+That boundary explains why a coding harness can feel much stronger than the same model in a plain chat box. Frontier models are now close in raw ability; the harness (repo context, tool design, context management) is often the differentiator.
 
-Six components of a coding agent make a good checklist: live repo context, a cache-stable prompt shape, schema-validated tools with permissions, context reduction and output clipping, durable transcripts plus working memory, and bounded subagents that inherit just enough context. Build those and you've built an agent.
+Six components of a coding agent form a good checklist: live repo context, a cache-stable prompt shape, schema-validated tools with permissions, context reduction and output clipping, durable transcripts plus working memory, and bounded subagents that inherit just enough context. Build those and you've built an agent.
 
 **Takeaway.** Harness quality often matters more than model choice in agentic work.
 
-Reference: [SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering (Yang et al., 2024)](https://arxiv.org/abs/2405.15793)
+Reference: [Yang et al., SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering (2024)](https://arxiv.org/abs/2405.15793), [Raschka, Components of a Coding Agent (2026)](https://magazine.sebastianraschka.com/p/components-of-a-coding-agent)
 
 ### 22. Context engineering is the quiet multiplier
 
@@ -324,7 +324,7 @@ Long context is not a substitute for good context. It costs memory and latency a
 
 **Takeaway.** Curate what enters the window, write carefully, and don't confuse a bigger context with a better one.
 
-Reference: [Lost in the Middle: How Language Models Use Long Contexts (Liu et al., 2023)](https://arxiv.org/abs/2307.03172)
+Reference: [Liu et al., Lost in the Middle: How Language Models Use Long Contexts (2023)](https://arxiv.org/abs/2307.03172), [Gim et al., Prompt Cache: Modular Attention Reuse for Low-Latency Inference (2023)](https://arxiv.org/abs/2311.04934)
 
 ### 23. Trusting agents: evals, sandboxes, and pass^k
 
@@ -338,7 +338,7 @@ Finally, trace every model call and tool call. Most agent failures fall into a f
 
 **Takeaway.** Reliability, cost, and safety are part of the agent's score, not optional extras.
 
-Reference: [AI Agents That Matter (2024)](https://arxiv.org/abs/2407.01502)
+Reference: [Yao et al., tau-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains (2024)](https://arxiv.org/abs/2406.12045), [Kapoor et al., AI Agents That Matter (2024)](https://arxiv.org/abs/2407.01502), [Greshake et al., Not What You Have Signed Up For? Indirect Prompt Injection (2023)](https://arxiv.org/abs/2302.12173)
 
 ## Frontier
 
@@ -362,7 +362,7 @@ Reference: [A Survey of Large Language Models (Zhao et al., 2023)](https://arxiv
 
 **Architecture:** full attention is no longer the default. Hybrid stacks (Gated DeltaNet, Mamba-2, sliding window, sparse attention) dominate new open models, with a few full-attention layers kept for recall.
 
-**Post-training:** RLVR has extended beyond math and code, and process/explanation scoring with a second model is coming back after DeepSeek-R1 called it unsuccessful at scale.
+Post-training: RLVR has moved beyond math and code, and process or explanation scoring with a second model is being revisited after RL reasoning papers listed it as an open problem.
 
 **Inference:** effort control is now a product feature. Models ship with low/medium/high thinking modes trained into them, and inference-time scaling is applied per request.
 
@@ -372,4 +372,4 @@ Reference: [A Survey of Large Language Models (Zhao et al., 2023)](https://arxiv
 
 **Takeaway.** Five places to watch: hybrid attention, RLVR extensions, effort control, harness design, and looped depth.
 
-Reference: [Nemotron 3 Super: Open, Efficient MoE Hybrid Mamba-Transformer Model for Agentic Reasoning (NVIDIA, 2026)](https://arxiv.org/abs/2604.12374)
+Reference: [NVIDIA, Nemotron 3 Super: Open, Efficient MoE Hybrid Mamba-Transformer Model for Agentic Reasoning (2026)](https://arxiv.org/abs/2604.12374), [DeepSeek-AI, DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning (2025)](https://arxiv.org/abs/2501.12948), [Lambert et al., Tulu 3: Pushing Frontiers in Open Language Model Post-Training (2024)](https://arxiv.org/abs/2411.15124)
