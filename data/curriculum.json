@@ -1,0 +1,914 @@
+{
+  "meta": {
+    "title": "LLM Engineering from Scratch to Frontier",
+    "subtitle": "A visual, source-backed curriculum for ML engineers: fundamentals, architectures, training, reasoning, inference, agents, and harness engineering.",
+    "version": "1.0.0",
+    "updated": "2026-12-20",
+    "estimatedWeeks": 14,
+    "estimatedHours": 120,
+    "primarySources": [
+      {"name": "Ahead of AI — Sebastian Raschka", "url": "https://magazine.sebastianraschka.com/"},
+      {"name": "A Visual Guide series — Maarten Grootendorst", "url": "https://newsletter.maartengrootendorst.com/"},
+      {"name": "LLM Architecture Gallery — Sebastian Raschka", "url": "https://sebastianraschka.com/llm-architecture-gallery/"}
+    ],
+    "howToUse": "Work modules in order. For each lesson: read/watch the sources, do the exercises (check them off), then finish the module checkpoint project. Track progress in the web app or with the markdown checklist."
+  },
+  "tracks": [
+    {"id": "foundations", "label": "Foundations"},
+    {"id": "architecture", "label": "Architecture"},
+    {"id": "training", "label": "Training & Post-training"},
+    {"id": "reasoning", "label": "Reasoning"},
+    {"id": "evaluation", "label": "Evaluation"},
+    {"id": "inference", "label": "Inference & Serving"},
+    {"id": "agents", "label": "Agents & Harness"},
+    {"id": "frontier", "label": "Frontier & Research"}
+  ],
+  "modules": [
+    {
+      "id": "m01-foundations",
+      "number": 1,
+      "title": "Foundations: Transformers & LLM Internals",
+      "tagline": "Build the mental model — and the code — for how a transformer actually computes.",
+      "icon": "🧱",
+      "color": "#4f8cff",
+      "track": "foundations",
+      "weeks": "Weeks 1–2",
+      "goals": [
+        "Explain self-attention, multi-head attention, causal masking, and the transformer block from first principles.",
+        "Implement and train a small GPT-style model from scratch in PyTorch.",
+        "Trace a token from text through embeddings, attention, FFN, logits, and sampling."
+      ],
+      "lessons": [
+        {
+          "id": "m01-l01-attention-intuition",
+          "title": "Attention intuition: history, encoder/decoder, and why attention was invented",
+          "summary": "Why RNNs hit a bottleneck, how attention broke it, and how encoder-only, decoder-only, and encoder-decoder models differ.",
+          "estHours": 2,
+          "sources": [
+            {"title": "Attention Is All You Need", "url": "https://arxiv.org/abs/1706.03762", "kind": "paper", "note": "The 2017 transformer paper. Read the abstract, architecture section, and Figs. 1–2."},
+            {"title": "Understanding Encoder and Decoder LLMs", "url": "https://magazine.sebastianraschka.com/p/understanding-encoder-and-decoder", "kind": "article"},
+            {"title": "Why the Original Transformer Figure Is Misleading", "url": "https://magazine.sebastianraschka.com/p/why-the-original-transformer-figure", "kind": "article"},
+            {"title": "The Illustrated Transformer", "url": "https://jalammar.github.io/illustrated-transformer/", "kind": "blog"}
+          ],
+          "exercises": [
+            "Sketch encoder-only, decoder-only, and encoder-decoder attention patterns from memory and label which tasks each suits.",
+            "Write a 150-word answer: why is attention a content-based routing over a set of tokens?"
+          ]
+        },
+        {
+          "id": "m01-l02-self-attention",
+          "title": "Self-attention & multi-head attention in code",
+          "summary": "Scaled dot-product attention, Q/K/V projections, 1/sqrt(d_k) scaling, causal masks, head splitting, and multi-head output projection.",
+          "estHours": 4,
+          "sources": [
+            {"title": "Understanding and Coding Self-Attention, Multi-Head Attention, Causal-Attention, and Cross-Attention", "url": "https://magazine.sebastianraschka.com/p/understanding-and-coding-self-attention", "kind": "article", "note": "Paid deep-dive; the code also lives in the LLMs-from-scratch repo."},
+            {"title": "LLMs from Scratch — Chapter 3 code", "url": "https://github.com/rasbt/LLMs-from-scratch/tree/main/ch03", "kind": "code"},
+            {"title": "LLMs from Scratch — Chapter 4 (architecture)", "url": "https://github.com/rasbt/LLMs-from-scratch/tree/main/ch04", "kind": "code"}
+          ],
+          "exercises": [
+            "Implement SelfAttention in PyTorch: W_q, W_k, W_v, softmax(QKᵀ/√d_k)V, and manual causal mask.",
+            "Rewrite it as MultiHeadAttention with explicit head reshape/transpose; assert output shapes for a toy batch.",
+            "Explain in a comment why dividing by sqrt(d_k) keeps softmax out of saturation."
+          ]
+        },
+        {
+          "id": "m01-l03-block-and-model",
+          "title": "The transformer block, embeddings, and training loop",
+          "summary": "LayerNorm/RMSNorm placement, residual stream, FFN, output head, cross-entropy loss, AdamW, and a full training step.",
+          "estHours": 4,
+          "sources": [
+            {"title": "Understanding Large Language Models", "url": "https://magazine.sebastianraschka.com/p/understanding-large-language-models", "kind": "article"},
+            {"title": "Coding LLMs from the Ground Up", "url": "https://magazine.sebastianraschka.com/p/coding-llms-from-the-ground-up", "kind": "article"},
+            {"title": "Karpathy: Neural Networks: Zero to Hero", "url": "https://karpathy.ai/zero-to-hero.html", "kind": "video", "note": "Videos 1–4 build a tokenizer, bigram model, MLP, and GPT."}
+          ],
+          "exercises": [
+            "Write the full GPTModel forward: embeddings → position info → N blocks → final norm → linear head.",
+            "Train on a tiny text corpus until loss decreases; print loss and perplexity.",
+            "Implement greedy, temperature, top-k, and top-p sampling and compare outputs."
+          ]
+        },
+        {
+          "id": "m01-l04-tokenization",
+          "title": "Tokenization and embeddings",
+          "summary": "Byte-level BPE, vocab sizes, special tokens, chat templates, and why tokenization shapes context and cost.",
+          "estHours": 3,
+          "sources": [
+            {"title": "Karpathy: Let's build the GPT Tokenizer", "url": "https://karpathy.ai/zero-to-hero.html", "kind": "video"},
+            {"title": "LLMs from Scratch — BPE from scratch notebook", "url": "https://github.com/rasbt/LLMs-from-scratch/tree/main/ch02", "kind": "code"},
+            {"title": "Hugging Face LLM Course — Tokenizers", "url": "https://huggingface.co/learn/llm-course/chapter2/1", "kind": "course"}
+          ],
+          "exercises": [
+            "Implement a byte-level BPE trainer on a small corpus; merge the most frequent pair for 100 steps.",
+            "Compare token counts of an English paragraph and a code snippet across two tokenizers."
+          ]
+        },
+        {
+          "id": "m01-l05-kv-cache",
+          "title": "KV cache from scratch",
+          "summary": "Prefill vs decode, caching K/V per layer, position tracking, reset semantics, and the memory formula for long context.",
+          "estHours": 3,
+          "sources": [
+            {"title": "Understanding and Coding the KV Cache in LLMs from Scratch", "url": "https://magazine.sebastianraschka.com/p/coding-the-kv-cache-in-llms", "kind": "article"},
+            {"title": "LLMs from Scratch — KV cache code", "url": "https://github.com/rasbt/LLMs-from-scratch/tree/main/ch04/03_kv-cache", "kind": "code"}
+          ],
+          "exercises": [
+            "Extend your GPT with cache_k/cache_v buffers, a use_cache flag, and reset_kv_cache().",
+            "Verify cached and uncached greedy generation produce identical tokens.",
+            "Compute KV cache bytes for Llama-3-8B-style configs at 8K and 128K context."
+          ],
+          "deliverable": "A from-scratch GPT that trains, samples, and runs cached generation."
+        }
+      ],
+      "checkpoint": {
+        "title": "Project 1 — GPT from zero",
+        "description": "Publish a notebook that trains a small GPT on a text corpus, implements KV cache, and compares cached vs uncached decoding speed and outputs. Include a diagram of your block.",
+        "tasks": [
+          "Training and sampling verified",
+          "KV cache correctness test",
+          "Readme with architecture sketch and loss curve"
+        ]
+      }
+    },
+    {
+      "id": "m02-data-pretraining",
+      "number": 2,
+      "title": "Data, Pretraining & Scaling Laws",
+      "tagline": "Understand how raw data becomes a base model — and how to reason about compute budgets.",
+      "icon": "📚",
+      "color": "#2fbf8f",
+      "track": "training",
+      "weeks": "Week 3",
+      "goals": [
+        "Explain scaling laws, compute-optimal training, and over-training.",
+        "Describe pretraining data pipelines, filtering, deduplication, and mid-training stages.",
+        "Design a small pretraining run and predict its loss."
+      ],
+      "lessons": [
+        {
+          "id": "m02-l01-scaling-laws",
+          "title": "Scaling laws: Kaplan, Chinchilla, and precision",
+          "summary": "Power-law loss vs parameters, data, and compute; 20 tokens/param rule; what happens when you over-train or quantize.",
+          "estHours": 3,
+          "sources": [
+            {"title": "Scaling Laws for Neural Language Models", "url": "https://arxiv.org/abs/2001.08361", "kind": "paper"},
+            {"title": "Training Compute-Optimal Large Language Models (Chinchilla)", "url": "https://arxiv.org/abs/2203.15556", "kind": "paper"},
+            {"title": "Scaling Laws for Precision", "url": "https://arxiv.org/abs/2411.04330", "kind": "paper"},
+            {"title": "The State of LLMs 2025", "url": "https://magazine.sebastianraschka.com/p/state-of-llms-2025", "kind": "article", "note": "Section 1 covers the 2025 reasoning/RLVR shift and cost numbers."}
+          ],
+          "exercises": [
+            "Estimate compute C ≈ 6ND for a 1B-param model trained on 20B tokens; compare with Chinchilla-optimal.",
+            "Explain why modern Llama-class models deliberately train far beyond compute-optimal on tokens."
+          ]
+        },
+        {
+          "id": "m02-l02-pretraining-pipelines",
+          "title": "Pretraining and mid-training pipelines",
+          "summary": "Data mixes, web/text/code, filtering, dedup, synthetic data, long-context stages, and how mid-training bridges to post-training.",
+          "estHours": 3,
+          "sources": [
+            {"title": "New LLM Pre-training and Post-training Trends", "url": "https://magazine.sebastianraschka.com/p/new-llm-pre-training-and-post-training", "kind": "article"},
+            {"title": "Tips for LLM Pretraining and Evaluating", "url": "https://magazine.sebastianraschka.com/p/tips-for-llm-pretraining-and-evaluating-rms", "kind": "article"},
+            {"title": "FineWeb: decanting the web for the finest text data", "url": "https://arxiv.org/abs/2406.17557", "kind": "paper"},
+            {"title": "Llama 3 Herd of Models", "url": "https://arxiv.org/abs/2407.21783", "kind": "paper", "note": "Skim the pretraining and post-training sections."}
+          ],
+          "exercises": [
+            "Write a one-page data card describing a hypothetical 10B-token mix: sources, dedup, filters, eval splits.",
+            "Define 5 quality filters for code data and justify each."
+          ]
+        },
+        {
+          "id": "m02-l03-modern-recipes",
+          "title": "Architecture recipes: Llama, Qwen, GPT-2 → GPT-oss",
+          "summary": "RMSNorm, SwiGLU, RoPE, GQA, weight tying, init, LR schedules, and the evolution of the decoder block.",
+          "estHours": 3,
+          "sources": [
+            {"title": "LLaMA: Open and Efficient Foundation Language Models", "url": "https://arxiv.org/abs/2302.13971", "kind": "paper"},
+            {"title": "From GPT-2 to GPT-OSS: Analyzing Modern Architectures", "url": "https://magazine.sebastianraschka.com/p/from-gpt-2-to-gpt-oss-analyzing-the", "kind": "article"},
+            {"title": "Qwen3 From Scratch", "url": "https://magazine.sebastianraschka.com/p/qwen3-from-scratch", "kind": "article"}
+          ],
+          "exercises": [
+            "Convert your GPT-2-style block to Llama-style: RMSNorm, SwiGLU, RoPE.",
+            "Build a comparison table of GPT-2 vs Llama 3 vs Qwen3 configs (layers, d_model, heads, vocab, norm, activation, position)."
+          ],
+          "deliverable": "A small pretraining notebook with a data card and a loss-curve report."
+        }
+      ],
+      "checkpoint": {
+        "title": "Project 2 — Pretrain a mini model",
+        "description": "Pretrain a 10–30M parameter model on a public corpus. Report tokens seen, flops, final perplexity, and a sample generation. Compare against a naive baseline.",
+        "tasks": [
+          "Data card + splits documented",
+          "Training log and perplexity curve",
+          "Short analysis of what helped most"
+        ]
+      }
+    },
+    {
+      "id": "m03-architecture",
+      "number": 3,
+      "title": "Modern LLM Architecture Lab",
+      "tagline": "Read real model configs and code, and understand the efficiency tricks behind 2025–2026 open models.",
+      "icon": "🏗️",
+      "color": "#9b6cff",
+      "track": "architecture",
+      "weeks": "Weeks 4–5",
+      "goals": [
+        "Inspect open-weight config.json and modeling code to reconstruct an architecture.",
+        "Explain MHA/MQA/GQA/MLA/SWA/sparse/linear/routed attention and KV cache trade-offs.",
+        "Compare MoE, positional encodings, normalization, and stability tricks across model families.",
+        "Sketch how US and Chinese open-weight models cross-pollinated ideas."
+      ],
+      "lessons": [
+        {
+          "id": "m03-l01-reading-models",
+          "title": "Raschka's workflow: read config + reference code",
+          "summary": "Technical reports are thin; a working reference implementation doesn't lie. Learn the config → code → sketch loop.",
+          "estHours": 2,
+          "sources": [
+            {"title": "My Workflow for Understanding LLM Architectures", "url": "https://magazine.sebastianraschka.com/p/workflow-for-understanding-llms", "kind": "article"},
+            {"title": "LLM Architecture Gallery", "url": "https://sebastianraschka.com/llm-architecture-gallery/", "kind": "tool"}
+          ],
+          "exercises": [
+            "Pick any supported model on Hugging Face (e.g. Llama 3.2 1B) and list every field it has in config.json.",
+            "Find modeling_<model>.py in transformers and map each config field to a line of code."
+          ]
+        },
+        {
+          "id": "m03-l02-attention-variants",
+          "title": "Attention variants: MHA, GQA, MLA, sliding window, sparse",
+          "summary": "One visual tour of the attention zoo and the KV cost each variant attacks.",
+          "estHours": 4,
+          "sources": [
+            {"title": "A Visual Guide to Attention Variants in Modern LLMs", "url": "https://magazine.sebastianraschka.com/p/visual-attention-variants", "kind": "article"},
+            {"title": "The Big LLM Architecture Comparison", "url": "https://magazine.sebastianraschka.com/p/the-big-llm-architecture-comparison", "kind": "article"},
+            {"title": "GQA: Training Generalized Multi-Query Transformer Models", "url": "https://arxiv.org/abs/2305.13245", "kind": "paper"},
+            {"title": "DeepSeek-V2 (MLA)", "url": "https://arxiv.org/abs/2405.04434", "kind": "paper"}
+          ],
+          "exercises": [
+            "Derive the KV cache size per token for MHA vs GQA with 8 KV heads vs MLA latent dim 512.",
+            "Implement GQA in your toy model by slicing K/V heads and repeating per query group."
+          ]
+        },
+        {
+          "id": "m03-l03-positional-encodings",
+          "title": "Positional embeddings: learned, sinusoidal, RoPE, YaRN, ALiBi, NoPE",
+          "summary": "How position enters the transformer and how modern models extend or drop explicit encodings.",
+          "estHours": 3,
+          "sources": [
+            {"title": "Understanding Positional Embeddings in Modern LLMs", "url": "https://magazine.sebastianraschka.com/p/understanding-positional-embeddings", "kind": "article"},
+            {"title": "RoFormer: Enhanced Transformer with Rotary Position Embedding", "url": "https://arxiv.org/abs/2104.09864", "kind": "paper"},
+            {"title": "YaRN: Efficient Context Window Extension", "url": "https://arxiv.org/abs/2309.00071", "kind": "paper"}
+          ],
+          "exercises": [
+            "Implement RoPE rotation and verify that <RoPE(q, m), RoPE(k, n)> depends only on m − n.",
+            "Explain trade-offs of NoPE layers in hybrids vs learned absolute embeddings."
+          ]
+        },
+        {
+          "id": "m03-l04-moe",
+          "title": "Mixture-of-Experts and capacity allocation",
+          "summary": "Routing, shared vs routed experts, fine-grained experts, load-balancing loss, and active-parameter math.",
+          "estHours": 3,
+          "sources": [
+            {"title": "A Visual Guide to Mixture of Experts", "url": "https://newsletter.maartengrootendorst.com/p/a-visual-guide-to-mixture-of-experts", "kind": "blog"},
+            {"title": "Switch Transformers", "url": "https://arxiv.org/abs/2101.03961", "kind": "paper"},
+            {"title": "DeepSeekMoE", "url": "https://arxiv.org/abs/2401.06066", "kind": "paper"},
+            {"title": "Mixtral of Experts", "url": "https://arxiv.org/abs/2401.04088", "kind": "paper"}
+          ],
+          "exercises": [
+            "Compute active params for DeepSeek-V3-style 256 experts, 9 active vs dense 671B.",
+            "Implement top-k router + load-balancing auxiliary loss for a toy MoE layer."
+          ]
+        },
+        {
+          "id": "m03-l05-hybrids-and-alternatives",
+          "title": "Hybrids, linear attention, SSMs, diffusion LMs, looped transformers",
+          "summary": "Gated DeltaNet, Mamba-2, sparse attention, looped depth, diffusion LMs — what is real and what is research-only.",
+          "estHours": 4,
+          "sources": [
+            {"title": "A Visual Guide to Mamba and State Space Models", "url": "https://newsletter.maartengrootendorst.com/p/a-visual-guide-to-mamba-and-state", "kind": "blog"},
+            {"title": "Beyond Standard LLMs", "url": "https://magazine.sebastianraschka.com/p/beyond-standard-llms", "kind": "article"},
+            {"title": "Recent Developments in LLM Architectures: KV Sharing, mHC, Compressed Attention", "url": "https://magazine.sebastianraschka.com/p/recent-developments-in-llm-architectures", "kind": "article"},
+            {"title": "GPT-6 Astra, Looped Transformers, and Hidden Reasoning", "url": "https://magazine.sebastianraschka.com/p/gpt-6-astra-looped-transformers-and", "kind": "article"},
+            {"title": "Mamba: Linear-Time Sequence Modeling with Selective State Spaces", "url": "https://arxiv.org/abs/2312.00752", "kind": "paper"},
+            {"title": "Gated Delta Networks: Improving Mamba2 with Delta Rule", "url": "https://arxiv.org/abs/2412.06464", "kind": "paper"}
+          ],
+          "exercises": [
+            "Make an architecture fact-sheet for 3 recent open models: attention type, position, MoE layout, active/total params, context.",
+            "Write a paragraph each on when hybrid attention helps vs where it hurts (reasoning, multi-turn, retrieval)."
+          ]
+        },
+        {
+          "id": "m03-l06-cross-pollination",
+          "title": "How US and Chinese open-weight models build on each other",
+          "summary": "Idea lineage — RoPE, GRPO, MLA, MoE, gated attention — and the open-weight lag to the frontier.",
+          "estHours": 2,
+          "sources": [
+            {"title": "How US and Chinese LLMs Build on Each Other", "url": "https://magazine.sebastianraschka.com/p/how-us-and-chinese-llms-build-on", "kind": "article"},
+            {"title": "A Dream of Spring for Open-Weight LLMs", "url": "https://magazine.sebastianraschka.com/p/a-dream-of-spring-for-open-weight", "kind": "article"},
+            {"title": "December 2026 LLM Research Roundup", "url": "https://magazine.sebastianraschka.com/p/roundup-looped-transformers-qwen4", "kind": "article"}
+          ],
+          "exercises": [
+            "Draw a timeline of 8 architecture ideas with origin lab and adopting labs.",
+            "Update the open-weight lag table with 3 models you find today on Artificial Analysis."
+          ],
+          "deliverable": "A comparison gallery of 5 modern open models generated from their actual configs."
+        }
+      ],
+      "checkpoint": {
+        "title": "Project 3 — Architecture fact sheets",
+        "description": "Produce a visual comparison of 5 modern models (one dense, one MoE GQA, one MLA, one hybrid linear, one looped or sparse). Include config-derived parameter counts and KV estimates.",
+        "tasks": [
+          "Configs inspected, not just papers",
+          "KV/active-param math shown for each",
+          "Hand-drawn or digital block diagrams"
+        ]
+      }
+    },
+    {
+      "id": "m04-finetuning",
+      "number": 4,
+      "title": "Fine-tuning & Parameter-Efficient Adaptation",
+      "tagline": "Adapt foundation models with the right memory and quality trade-offs.",
+      "icon": "🎛️",
+      "color": "#ff9f43",
+      "track": "training",
+      "weeks": "Week 6",
+      "goals": [
+        "Choose between full fine-tuning, LoRA/QLoRA/DoRA, and adapter methods.",
+        "Build and format supervised instruction datasets and chat templates.",
+        "Diagnose overfitting, forgetting, and data-quality problems."
+      ],
+      "lessons": [
+        {
+          "id": "m04-l01-sft-basics",
+          "title": "Instruction fine-tuning: formats, masking, packing",
+          "summary": "Chat templates, prompt token masking, packing sequences, loss curves, and common SFT bugs.",
+          "estHours": 3,
+          "sources": [
+            {"title": "Practical Tips for Finetuning LLMs", "url": "https://magazine.sebastianraschka.com/p/practical-tips-for-finetuning-llms", "kind": "article"},
+            {"title": "Understanding LLM Building, Training, and Finetuning", "url": "https://magazine.sebastianraschka.com/p/llms-building-training-finetuning", "kind": "article"},
+            {"title": "Hugging Face LLM Course — Fine-tuning", "url": "https://huggingface.co/learn/llm-course/chapter3/1", "kind": "course"}
+          ],
+          "exercises": [
+            "Format 500 instruction-response pairs into a chat template and mask prompt tokens in the loss.",
+            "Fine-tune a small model for 1 epoch and compare validation loss vs a 3-epoch run."
+          ]
+        },
+        {
+          "id": "m04-l02-peft",
+          "title": "LoRA, QLoRA, DoRA, and adapters from scratch",
+          "summary": "Low-rank math, alpha/r scaling, target module choices, NF4 quantization, magnitude-direction decomposition.",
+          "estHours": 4,
+          "sources": [
+            {"title": "LoRA and DoRA from Scratch", "url": "https://magazine.sebastianraschka.com/p/lora-and-dora-from-scratch", "kind": "article"},
+            {"title": "Understanding Parameter-Efficient Finetuning", "url": "https://magazine.sebastianraschka.com/p/understanding-parameter-efficient", "kind": "article"},
+            {"title": "LoRA: Low-Rank Adaptation of Large Language Models", "url": "https://arxiv.org/abs/2106.09685", "kind": "paper"},
+            {"title": "QLoRA: Efficient Finetuning of Quantized LLMs", "url": "https://arxiv.org/abs/2305.14314", "kind": "paper"},
+            {"title": "DoRA: Weight-Decomposed Low-Rank Adaptation", "url": "https://arxiv.org/abs/2402.09353", "kind": "paper"}
+          ],
+          "exercises": [
+            "Implement LoRALayer and LinearWithLoRAMerged; verify outputs match before/after training.",
+            "Fine-tune a 1–3B model with LoRA rank 8 on q,k,v,o and compare with rank 64 on all linear layers.",
+            "Merge LoRA weights and confirm outputs stay equal."
+          ]
+        },
+        {
+          "id": "m04-l03-forgetting-and-evals",
+          "title": "Forgetting, evaluation, and data quality",
+          "summary": "LoRA learns less and forgets less; continual pretraining replay; contamination and small eval sets.",
+          "estHours": 3,
+          "sources": [
+            {"title": "LoRA Learns Less and Forgets Less", "url": "https://arxiv.org/abs/2405.09673", "kind": "paper"},
+            {"title": "Simple and Scalable Strategies to Continually Pre-train LLMs", "url": "https://arxiv.org/abs/2403.08763", "kind": "paper"},
+            {"title": "Limitless: LIMO — Less is More for Reasoning", "url": "https://arxiv.org/abs/2502.03387", "kind": "paper"}
+          ],
+          "exercises": [
+            "Evaluate your fine-tuned model on a held-out set plus a general-knowledge set before/after.",
+            "Write a short report on the precision/recall trade-off between LoRA and full FT you observe."
+          ],
+          "deliverable": "A reproducible LoRA fine-tune repo with dataset, training config, and eval results."
+        }
+      ],
+      "checkpoint": {
+        "title": "Project 4 — Domain fine-tune",
+        "description": "Fine-tune a small open model on a domain dataset (your choice) using QLoRA. Compare base vs LoRA vs full FT on task accuracy and a general-knowledge regression check.",
+        "tasks": [
+          "Dataset and template documented",
+          "Training/eval scripts reproducible",
+          "Base vs LoRA vs full comparison table"
+        ]
+      }
+    },
+    {
+      "id": "m05-alignment",
+      "number": 5,
+      "title": "Post-training & Alignment",
+      "tagline": "From SFT to RLHF, DPO, RLVR, and distillation.",
+      "icon": "⚖️",
+      "color": "#f368e0",
+      "track": "training",
+      "weeks": "Week 7",
+      "goals": [
+        "Explain RLHF, reward modeling, PPO, DPO, and preference methods.",
+        "Walk through the DeepSeek-R1 training pipeline and why RLVR changed post-training.",
+        "Evaluate factuality, safety, and instruction-following with the four main eval approaches."
+      ],
+      "lessons": [
+        {
+          "id": "m05-l01-rlhf-dpo",
+          "title": "RLHF, PPO, and DPO",
+          "summary": "The InstructGPT pipeline, reward model training, PPO clipping/KL penalties, and DPO's direct policy optimization.",
+          "estHours": 4,
+          "sources": [
+            {"title": "LLM Training: RLHF and Its Alternatives", "url": "https://magazine.sebastianraschka.com/p/llm-training-rlhf-and-its-alternatives", "kind": "article"},
+            {"title": "Training Language Models to Follow Instructions with Human Feedback", "url": "https://arxiv.org/abs/2203.02155", "kind": "paper"},
+            {"title": "Direct Preference Optimization", "url": "https://arxiv.org/abs/2305.18290", "kind": "paper"}
+          ],
+          "exercises": [
+            "Write the PPO clipped objective and the DPO loss from memory; explain what each term prevents.",
+            "Run a DPO fine-tune on a small preference dataset and inspect chosen vs rejected log-ratios."
+          ]
+        },
+        {
+          "id": "m05-l02-r1-pipeline",
+          "title": "The DeepSeek-R1 pipeline and how reasoning models are trained",
+          "summary": "R1-Zero pure RL, cold-start SFT, rejection sampling, R1-Distill, accuracy + format rewards, 'Aha' moments.",
+          "estHours": 4,
+          "sources": [
+            {"title": "Understanding Reasoning LLMs", "url": "https://magazine.sebastianraschka.com/p/understanding-reasoning-llms", "kind": "article"},
+            {"title": "DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via RL", "url": "https://arxiv.org/abs/2501.12948", "kind": "paper"},
+            {"title": "From DeepSeek V3 to V3.2: Architecture, Sparse Attention, and RL Updates", "url": "https://magazine.sebastianraschka.com/p/technical-deepseek", "kind": "article"}
+          ],
+          "exercises": [
+            "Draw the R1-Zero / R1 / R1-Distill data flows and label where rewards enter.",
+            "Explain what a format reward does and why <think> tags are cosmetic, not causal."
+          ]
+        },
+        {
+          "id": "m05-l03-rlvr-grpo",
+          "title": "RLVR and GRPO in practice",
+          "summary": "GRPO advantage math, verifiable rewards, DAPO/Dr. GRPO fixes, and why bad updates corrupt runs.",
+          "estHours": 4,
+          "sources": [
+            {"title": "The State of Reinforcement Learning for LLM Reasoning", "url": "https://magazine.sebastianraschka.com/p/the-state-of-llm-reasoning-model-training", "kind": "article"},
+            {"title": "DeepSeekMath (GRPO)", "url": "https://arxiv.org/abs/2402.03300", "kind": "paper"},
+            {"title": "DAPO: An Open-Source LLM Reinforcement Learning System at Scale", "url": "https://arxiv.org/abs/2503.14476", "kind": "paper"},
+            {"title": "Understanding R1-Zero-Like Training (Dr. GRPO)", "url": "https://arxiv.org/abs/2503.20783", "kind": "paper"},
+            {"title": "reasoning-from-scratch GRPO code", "url": "https://github.com/rasbt/reasoning-from-scratch", "kind": "code"}
+          ],
+          "exercises": [
+            "Implement group sampling, group-normalized advantages, and the GRPO loss for a toy verifiable task.",
+            "Add zero-gradient filtering, token-level loss, and clip-higher; measure stability difference.",
+            "Log reward, response length, and accuracy over training."
+          ],
+          "deliverable": "A small GRPO training report showing reward and length curves."
+        }
+      ],
+      "checkpoint": {
+        "title": "Project 5 — Align and reason",
+        "description": "Take Project 4's model through DPO on a small preference set, then run a short GRPO loop on a math subset. Compare accuracy, verbosity, and failure modes.",
+        "tasks": [
+          "DPO pair loss decreases and chosen-rejected margin expands",
+          "GRPO reward rises without length explosion or reward hacking",
+          "Failure analysis with examples"
+        ]
+      }
+    },
+    {
+      "id": "m06-reasoning",
+      "number": 6,
+      "title": "Reasoning Models & Inference-Time Scaling",
+      "tagline": "Teach a model to think longer, search, verify, and budget its effort.",
+      "icon": "🧠",
+      "color": "#00b8d9",
+      "track": "reasoning",
+      "weeks": "Weeks 8–9",
+      "goals": [
+        "Contrast the four families of reasoning improvements.",
+        "Implement test-time scaling methods and measure accuracy vs token budget.",
+        "Control reasoning effort and evaluate reasoning correctly."
+      ],
+      "lessons": [
+        {
+          "id": "m06-l01-reasoning-taxonomy",
+          "title": "What is a reasoning model? Four ways to build one",
+          "summary": "Inference scaling, pure RL, SFT+RL, SFT/distillation; when reasoning models help and when they overthink.",
+          "estHours": 3,
+          "sources": [
+            {"title": "Understanding Reasoning LLMs", "url": "https://magazine.sebastianraschka.com/p/understanding-reasoning-llms", "kind": "article"},
+            {"title": "A Visual Guide to Reasoning LLMs", "url": "https://newsletter.maartengrootendorst.com/p/a-visual-guide-to-reasoning-llms", "kind": "blog"}
+          ],
+          "exercises": [
+            "For 5 tasks (summarization, translation, algebra, code debug, planning), decide whether a reasoning model is worth its cost.",
+            "Summarize the four families in your own table with data/cost/failure mode."
+          ]
+        },
+        {
+          "id": "m06-l02-test-time-compute",
+          "title": "Test-time compute scaling: self-consistency, best-of-N, search, budget forcing",
+          "summary": "Parallel vs sequential scaling, verifier-guided search, s1 budget forcing, when inference beats more parameters.",
+          "estHours": 4,
+          "sources": [
+            {"title": "Categories of Inference-Time Scaling for Improved LLM Reasoning", "url": "https://magazine.sebastianraschka.com/p/categories-of-inference-time-scaling", "kind": "article"},
+            {"title": "The State of LLM Reasoning Model Inference", "url": "https://magazine.sebastianraschka.com/p/state-of-llm-reasoning-and-inference-scaling", "kind": "article"},
+            {"title": "Scaling LLM Test-Time Compute Optimally Can Be More Effective Than Scaling Model Parameters", "url": "https://arxiv.org/abs/2408.03314", "kind": "paper"},
+            {"title": "s1: Simple test-time scaling", "url": "https://arxiv.org/abs/2501.19393", "kind": "paper"}
+          ],
+          "exercises": [
+            "Implement self-consistency (majority vote) and best-of-N with a verifier on a math set.",
+            "Plot accuracy against N and against total tokens generated.",
+            "Implement budget forcing with Wait / Final Answer on a reasoning model and observe length-accuracy."
+          ]
+        },
+        {
+          "id": "m06-l03-reasoning-effort",
+          "title": "Controlling reasoning effort: think tokens, effort modes, compressed CoT",
+          "summary": "How hybrid on/off reasoning and low/medium/high effort settings are trained and used.",
+          "estHours": 3,
+          "sources": [
+            {"title": "Controlling Reasoning Effort in LLMs", "url": "https://magazine.sebastianraschka.com/p/controlling-reasoning-effort-in-llms", "kind": "article"},
+            {"title": "Building Reasoning Models from the Ground Up (course)", "url": "https://magazine.sebastianraschka.com/p/building-reasoning-models", "kind": "video"}
+          ],
+          "exercises": [
+            "Inspect how a hybrid reasoning model exposes thinking on/off (e.g. Qwen3 chat template).",
+            "Design a small experiment comparing low vs high effort settings on accuracy and cost."
+          ]
+        },
+        {
+          "id": "m06-l04-evaluating-reasoning",
+          "title": "Evaluating reasoning: verifiers, pass@k, contamination, process rewards",
+          "summary": "Benchmarks, pass@k vs pass^k, process vs outcome reward models, and why evaluation is harder than generation.",
+          "estHours": 3,
+          "sources": [
+            {"title": "Understanding the 4 Main Approaches to LLM Evaluation", "url": "https://magazine.sebastianraschka.com/p/llm-evaluation-4-approaches", "kind": "article"},
+            {"title": "Let's Verify Step by Step", "url": "https://arxiv.org/abs/2305.20050", "kind": "paper"},
+            {"title": "DeepSeekMath-V2: Towards Self-Verifiable Mathematical Reasoning", "url": "https://arxiv.org/abs/2511.22570", "kind": "paper"}
+          ],
+          "exercises": [
+            "Build a deterministic verifier for a small math/code task set.",
+            "Compute pass@1 and pass@k for your model before and after inference scaling.",
+            "Audit a benchmark subset for likely contamination."
+          ],
+          "deliverable": "A scaling curve: accuracy vs test-time tokens for at least 3 methods."
+        }
+      ],
+      "checkpoint": {
+        "title": "Project 6 — Inference-scaling lab",
+        "description": "Take a small reasoning-capable model and compare CoT, self-consistency, best-of-N with verifier, and budget forcing on a fixed eval set. Deliver a chart and a short analysis of cost-efficiency.",
+        "tasks": [
+          "Fixed eval set with verifier",
+          "Two or more scaling methods compared",
+          "Token-cost vs accuracy plot and recommendation"
+        ]
+      }
+    },
+    {
+      "id": "m07-inference-serving",
+      "number": 7,
+      "title": "Inference Systems, Quantization & Serving",
+      "tagline": "Make models fast, cheap, and deployable.",
+      "icon": "⚡",
+      "color": "#ffd166",
+      "track": "inference",
+      "weeks": "Week 10",
+      "goals": [
+        "Explain prefill vs decode, batching, paged attention, and prefix caching.",
+        "Apply quantization and speculative decoding, and know their accuracy costs.",
+        "Deploy a model with vLLM/Ollama and benchmark throughput and latency."
+      ],
+      "lessons": [
+        {
+          "id": "m07-l01-serving-mental-model",
+          "title": "Serving mental model: prefill, decode, batching, paged attention",
+          "summary": "Why LLM serving is memory-bandwidth bound, how continuous batching works, and how vLLM fixes KV fragmentation.",
+          "estHours": 3,
+          "sources": [
+            {"title": "Efficient Memory Management for Large Language Model Serving with PagedAttention (vLLM)", "url": "https://arxiv.org/abs/2309.06180", "kind": "paper"},
+            {"title": "FlashAttention", "url": "https://arxiv.org/abs/2205.14135", "kind": "paper"},
+            {"title": "FlashAttention-3", "url": "https://arxiv.org/abs/2407.08608", "kind": "paper"}
+          ],
+          "exercises": [
+            "Describe the lifecycle of a request in vLLM: tokenize, schedule, prefill, decode, detokenize.",
+            "Measure time-to-first-token vs tokens/sec for a local model at 1K and 16K prompts."
+          ]
+        },
+        {
+          "id": "m07-l02-quantization",
+          "title": "Quantization: GPTQ, AWQ, GGUF/llama.cpp, and precision trade-offs",
+          "summary": "Post-training quantization, activation outliers, 4-bit and lower, and how quantization interacts with over-training.",
+          "estHours": 3,
+          "sources": [
+            {"title": "A Visual Guide to Quantization", "url": "https://newsletter.maartengrootendorst.com/p/a-visual-guide-to-quantization", "kind": "blog"},
+            {"title": "Which Quantization Method Is Right for You?", "url": "https://newsletter.maartengrootendorst.com/p/which-quantization-method-is-right", "kind": "blog"},
+            {"title": "GPTQ", "url": "https://arxiv.org/abs/2210.17323", "kind": "paper"},
+            {"title": "AWQ", "url": "https://arxiv.org/abs/2306.00978", "kind": "paper"}
+          ],
+          "exercises": [
+            "Quantize a model to 4-bit (GGUF/vLLM) and compare perplexity and a task benchmark vs fp16.",
+            "Estimate memory footprint of weights + KV cache for a 32B model at 4-bit and 64K context."
+          ]
+        },
+        {
+          "id": "m07-l03-faster-decoding",
+          "title": "Speculative decoding, multi-token prediction, and distributed serving",
+          "summary": "Draft models and verification, MTP heads, tensor/pipeline parallelism, and cost modeling.",
+          "estHours": 3,
+          "sources": [
+            {"title": "Fast Inference from Transformers via Speculative Decoding", "url": "https://arxiv.org/abs/2211.17192", "kind": "paper"},
+            {"title": "Better & Faster Large Language Models via Multi-token Prediction", "url": "https://arxiv.org/abs/2404.19737", "kind": "paper"},
+            {"title": "Using Local Coding Agents (Ollama setup and speed benchmarks)", "url": "https://magazine.sebastianraschka.com/p/using-local-coding-agents", "kind": "article"}
+          ],
+          "exercises": [
+            "Measure tokens/sec with and without speculative decoding on a local server.",
+            "Write a $/1M-token cost estimate for your setup including GPU hours and utilization."
+          ],
+          "deliverable": "A benchmark table comparing fp16, 4-bit, and speculative decoding on latency, memory, and quality."
+        }
+      ],
+      "checkpoint": {
+        "title": "Project 7 — Serve and benchmark",
+        "description": "Deploy an open model with vLLM and Ollama, expose it behind an OpenAI-compatible endpoint, and benchmark throughput/latency across context lengths and quantization levels.",
+        "tasks": [
+          "Reproducible launch commands",
+          "TTFT and tokens/sec at 1K/16K/64K",
+          "Quality comparison across precisions"
+        ]
+      }
+    },
+    {
+      "id": "m08-evaluation",
+      "number": 8,
+      "title": "Evaluation, Safety & Measurement",
+      "tagline": "If you can't measure it, you don't understand it.",
+      "icon": "📏",
+      "color": "#ef476f",
+      "track": "evaluation",
+      "weeks": "Week 11",
+      "goals": [
+        "Pick the right evaluation method for a task and avoid common benchmark traps.",
+        "Build an LLM-judge rubric with calibration and agreement checks.",
+        "Reason about safety, watermarking, and evaluation for agentic systems."
+      ],
+      "lessons": [
+        {
+          "id": "m08-l01-four-evals",
+          "title": "The four evaluation approaches + internal metrics",
+          "summary": "Multiple choice, verifiers, leaderboards, LLM-as-judge; loss/perplexity; when each is valid.",
+          "estHours": 3,
+          "sources": [
+            {"title": "Understanding the 4 Main Approaches to LLM Evaluation", "url": "https://magazine.sebastianraschka.com/p/llm-evaluation-4-approaches", "kind": "article"},
+            {"title": "MMLU", "url": "https://arxiv.org/abs/2009.03300", "kind": "paper"},
+            {"title": "HELM: Holistic Evaluation of Language Models", "url": "https://arxiv.org/abs/2211.09110", "kind": "paper"}
+          ],
+          "exercises": [
+            "Score a small model on an MMLU subset with letter-matching and log-prob scoring; explain the gap.",
+            "Write a task-appropriate eval plan: dataset, metric, contamination check, and cost."
+          ]
+        },
+        {
+          "id": "m08-l02-llm-judges",
+          "title": "Building LLM judges and rubric evals",
+          "summary": "Rubric design, reference answers, position bias, pairwise vs pointwise judging, calibration.",
+          "estHours": 3,
+          "sources": [
+            {"title": "Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena", "url": "https://arxiv.org/abs/2306.05685", "kind": "paper"},
+            {"title": "LLM-as-a-Judge survey and practice guide (arXiv 2411.15594)", "url": "https://arxiv.org/abs/2411.15594", "kind": "paper"}
+          ],
+          "exercises": [
+            "Write a 5-dimension rubric and a judge prompt; test it on 20 outputs and record agreement with your labels.",
+            "Swap answer order to measure position bias."
+          ]
+        },
+        {
+          "id": "m08-l03-safety-watermarking",
+          "title": "Safety, watermarking, detection, and agentic evals",
+          "summary": "Text watermarking mechanics, AI text detection, prompt injection surfaces, and pass@1 vs pass^k.",
+          "estHours": 3,
+          "sources": [
+            {"title": "How Claude Watermarks AI-Generated Text", "url": "https://magazine.sebastianraschka.com/p/claude-watermarking", "kind": "article"},
+            {"title": "Building an AI Text Detector From Scratch", "url": "https://magazine.sebastianraschka.com/p/ai-detector-from-scratch", "kind": "article"},
+            {"title": "AI Agents That Matter", "url": "https://arxiv.org/abs/2407.01502", "kind": "paper"}
+          ],
+          "exercises": [
+            "Implement a toy green-list watermark and a z-score detector; measure false positives on unwatermarked text.",
+            "List the threat model for a coding agent and 5 mitigations."
+          ],
+          "deliverable": "An eval report template you can reuse for every future project."
+        }
+      ],
+      "checkpoint": {
+        "title": "Project 8 — Build an eval harness",
+        "description": "Create a reusable eval repo with a verifier task, an MMLU-style subset, and an LLM-judge rubric. Run it on 2 models and report scores, cost, and known limitations.",
+        "tasks": [
+          "Deterministic verifier",
+          "Judge with agreement statistics",
+          "Findings memo noting contamination and bias risks"
+        ]
+      }
+    },
+    {
+      "id": "m09-agents-harness",
+      "number": 9,
+      "title": "AI Agents & Harness Engineering",
+      "tagline": "The model is the engine; the harness is the vehicle. Learn to build, audit, and evaluate the vehicle.",
+      "icon": "🤖",
+      "color": "#0ea5e9",
+      "track": "agents",
+      "weeks": "Weeks 12–13",
+      "goals": [
+        "Explain the agent loop, the six harness components, and context engineering.",
+        "Build a minimal coding agent from scratch, then compare real open-source harnesses.",
+        "Set up a local model + coding harness stack and benchmark it.",
+        "Threat-model and evaluate an agent with pass@1, pass^k, cost, and latency."
+      ],
+      "lessons": [
+        {
+          "id": "m09-l01-what-is-a-harness",
+          "title": "What is an agent harness? TinyAgent → Pi → OpenCode → Hermes → OpenClaw",
+          "summary": "Visual tour of how harnesses differ: same LLM, four different agents; code size, tools, memory, channels, and guardrails.",
+          "estHours": 3,
+          "sources": [
+            {"title": "A Visual Guide to Agent Harnesses", "url": "https://newsletter.maartengrootendorst.com/p/a-visual-guide-to-agent-harnesses", "kind": "blog"},
+            {"title": "A Visual Guide to LLM Agents", "url": "https://newsletter.maartengrootendorst.com/p/a-visual-guide-to-llm-agents", "kind": "blog"},
+            {"title": "An Illustrated Guide to AI Agents (book + TinyAgent code)", "url": "https://github.com/HandsOnLLM/An-Illustrated-Guide-To-AI-Agents", "kind": "code"}
+          ],
+          "exercises": [
+            "Define model vs harness vs agent in your own words and list the harness's responsibilities.",
+            "Read TinyAgent's ~600 lines and map each module to a harness component."
+          ]
+        },
+        {
+          "id": "m09-l02-components",
+          "title": "The six components of a coding agent",
+          "summary": "Live repo context, cache-stable prompt shape, validated tools & permissions, context reduction, transcripts/memory, bounded subagents.",
+          "estHours": 4,
+          "sources": [
+            {"title": "Components of A Coding Agent", "url": "https://magazine.sebastianraschka.com/p/components-of-a-coding-agent", "kind": "article"},
+            {"title": "Mini Coding Agent code (pure Python)", "url": "https://github.com/rasbt/mini-coding-agent", "kind": "code"},
+            {"title": "Building effective agents (Anthropic)", "url": "https://www.anthropic.com/engineering/building-effective-agents", "kind": "article"}
+          ],
+          "exercises": [
+            "Build a minimal loop: system prompt + repo summary + list/read/write/edit/bash/grep tools.",
+            "Add schema validation, path containment, and an approval gate before writes.",
+            "Split the prompt into stable prefix and mutable state; measure latency with prefix caching."
+          ]
+        },
+        {
+          "id": "m09-l03-context-engineering",
+          "title": "Context engineering & memory",
+          "summary": "Prompt caching, clipping, dedup, compaction/summarization, working vs durable memory, RAG vs long context, MCP.",
+          "estHours": 3,
+          "sources": [
+            {"title": "Effective context engineering for AI agents (Anthropic)", "url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents", "kind": "article"},
+            {"title": "Components of A Coding Agent — sections 2 & 4", "url": "https://magazine.sebastianraschka.com/p/components-of-a-coding-agent", "kind": "article"},
+            {"title": "The Story Behind the RAG Pack", "url": "https://newsletter.maartengrootendorst.com/p/the-story-behind-the-rag-pack", "kind": "blog"}
+          ],
+          "exercises": [
+            "Implement tool-output clipping (max chars) + repeated-read dedupe and log token savings over a session.",
+            "Add transcript compaction: summarize turns older than K and keep last N verbatim."
+          ]
+        },
+        {
+          "id": "m09-l04-agent-patterns-mcp",
+          "title": "Agent patterns, MCP, sub-agents, and frameworks",
+          "summary": "ReAct, plan-and-execute, reflection, router, evaluator-optimizer, orchestrator-worker, handoffs; MCP primitives; when NOT to use agents.",
+          "estHours": 3,
+          "sources": [
+            {"title": "ReAct: Synergizing Reasoning and Acting in Language Models", "url": "https://arxiv.org/abs/2210.03629", "kind": "paper"},
+            {"title": "Model Context Protocol — introduction", "url": "https://modelcontextprotocol.io/docs/getting-started/intro", "kind": "tool"},
+            {"title": "Toolformer", "url": "https://arxiv.org/abs/2302.04761", "kind": "paper"},
+            {"title": "Reflexion", "url": "https://arxiv.org/abs/2303.11366", "kind": "paper"},
+            {"title": "Lilian Weng: LLM Powered Autonomous Agents", "url": "https://lilianweng.github.io/posts/2023-06-23-agent/", "kind": "blog"}
+          ],
+          "exercises": [
+            "Add a read-only subagent tool that answers a focused question and returns a bounded summary.",
+            "Expose one local tool over MCP and call it from your harness.",
+            "Pick one task and argue why a fixed workflow beats an agent."
+          ]
+        },
+        {
+          "id": "m09-l05-local-stack",
+          "title": "Local coding agent stack and benchmarks",
+          "summary": "Ollama/LM Studio/vLLM/MLX, Qwen Code/Codex/Claude Code/Cline, model choice, quantization, long-context throughput, and auditing.",
+          "estHours": 3,
+          "sources": [
+            {"title": "Using Local Coding Agents", "url": "https://magazine.sebastianraschka.com/p/using-local-coding-agents", "kind": "article"},
+            {"title": "local-coding-agent-evals (speed/memory benchmarks)", "url": "https://github.com/rasbt/local-coding-agent-evals", "kind": "code"},
+            {"title": "Polar: Agentic RL on Any Harness at Scale", "url": "https://arxiv.org/abs/2605.24220", "kind": "paper"}
+          ],
+          "exercises": [
+            "Install Ollama, pull a coding model, and connect Qwen Code (or Codex CLI) to it.",
+            "Run a 1K→50K context speed/memory benchmark and a tool-calling probe.",
+            "Audit the harness for telemetry/hook/network behavior and write down how to disable it."
+          ]
+        },
+        {
+          "id": "m09-l06-agent-evals-safety",
+          "title": "Agent evaluation, guardrails, and threat modeling",
+          "summary": "SWE-bench/Terminal-Bench/τ-bench, pass@1 vs pass^k, sandboxing, prompt injection, approvals, observability.",
+          "estHours": 3,
+          "sources": [
+            {"title": "SWE-bench: Can Language Models Resolve Real-World GitHub Issues?", "url": "https://arxiv.org/abs/2310.06770", "kind": "paper"},
+            {"title": "SWE-agent", "url": "https://arxiv.org/abs/2405.15793", "kind": "paper"},
+            {"title": "τ-bench: A Benchmark for Tool-Agent-User Interaction", "url": "https://arxiv.org/abs/2406.12045", "kind": "paper"},
+            {"title": "AI Agents That Matter", "url": "https://arxiv.org/abs/2407.01502", "kind": "paper"}
+          ],
+          "exercises": [
+            "Write 10 repo tasks with deterministic success checks and run your agent 3 times each (pass@1 and pass^k).",
+            "Add tracing for model calls, tool calls, tokens, and costs; log to JSONL.",
+            "Run your agent on a hostile README containing a prompt injection; document what happened and the mitigation."
+          ],
+          "deliverable": "A working minimal coding agent with evals, traces, and a safety note."
+        }
+      ],
+      "checkpoint": {
+        "title": "Project 9 — Build & benchmark your harness",
+        "description": "Ship a minimal coding agent (from scratch or TinyAgent-derived) and evaluate it on 10 tasks vs an off-the-shelf harness (Qwen Code or Codex CLI) on the same local model. Report pass@1, pass^3, tokens, latency, and failure taxonomy (wrong tool, bad JSON, bad plan).",
+        "tasks": [
+          "Harness supports 6+ tools, approvals, compaction, and subagent",
+          "10-task eval with deterministic checks",
+          "Comparison table and failure taxonomy"
+        ]
+      }
+    },
+    {
+      "id": "m10-frontier-research",
+      "number": 10,
+      "title": "Frontier Research & Research Practice",
+      "tagline": "Stay current without drowning: read, reproduce, and track the right signals.",
+      "icon": "🔭",
+      "color": "#a0a0ff",
+      "track": "frontier",
+      "weeks": "Week 14 + ongoing",
+      "goals": [
+        "Build a weekly research routine and maintain a personal paper database.",
+        "Track the 2025–2026 frontier: hybrid attention, looped transformers, RLVR extensions, computer use, watermarking, continual learning.",
+        "Produce one small reproduction or original experiment per month."
+      ],
+      "lessons": [
+        {
+          "id": "m10-l01-paper-lists",
+          "title": "Curated paper lists: 2023 → 2026",
+          "summary": "Raschka's yearly lists as a map of the field; how to skim, tag, and file papers.",
+          "estHours": 3,
+          "sources": [
+            {"title": "LLM Research Papers: The 2026 List (January to May)", "url": "https://magazine.sebastianraschka.com/p/llm-research-papers-2026-part1", "kind": "article"},
+            {"title": "LLM Research Papers: 2025 List Part 1", "url": "https://magazine.sebastianraschka.com/p/llm-research-papers-2025-list-one", "kind": "article"},
+            {"title": "LLM Research Papers: 2025 List Part 2", "url": "https://magazine.sebastianraschka.com/p/llm-research-papers-2025-part2", "kind": "article"},
+            {"title": "LLM Research Papers: The 2024 List", "url": "https://magazine.sebastianraschka.com/p/llm-research-papers-the-2024-list", "kind": "article"},
+            {"title": "10 AI Research Papers of 2023", "url": "https://magazine.sebastianraschka.com/p/10-ai-research-papers-2023", "kind": "article"}
+          ],
+          "exercises": [
+            "Create a paper tracker (Zotero/Obsidian/CSV) with columns: ID, theme, claim, method, relevance, reproducibility.",
+            "Add 20 must-know papers from the reading paths in notes/SYLLABUS.md."
+          ]
+        },
+        {
+          "id": "m10-l02-2026-frontier",
+          "title": "What changed in 2025–2026",
+          "summary": "Hybrid attention dominance, Mamba-3/Gated DeltaNet-2, mHC, sparse attention, looped depth, computer-use RL, open-weight gap, continual learning.",
+          "estHours": 3,
+          "sources": [
+            {"title": "The State of LLMs 2025: Progress, Problems, and Predictions", "url": "https://magazine.sebastianraschka.com/p/state-of-llms-2025", "kind": "article"},
+            {"title": "December 2026 LLM Research Roundup", "url": "https://magazine.sebastianraschka.com/p/roundup-looped-transformers-qwen4", "kind": "article"},
+            {"title": "2026 List — Architecture section", "url": "https://magazine.sebastianraschka.com/p/llm-research-papers-2026-part1", "kind": "article"},
+            {"title": "Nemotron 3 Super", "url": "https://arxiv.org/abs/2604.12374", "kind": "paper"},
+            {"title": "Mamba-3", "url": "https://arxiv.org/abs/2603.15569", "kind": "paper"}
+          ],
+          "exercises": [
+            "Write a 1-page 'state of the field' memo with 5 trends, 5 papers, and 3 open problems.",
+            "Pick two 2026 papers and write a half-page critique each (claims, evidence, missing ablations)."
+          ]
+        },
+        {
+          "id": "m10-l03-research-routine",
+          "title": "Research practice: reproduce, ablate, write",
+          "summary": "Monthly reproduction habit, ablations, tracking model releases and benchmarks, writing up results.",
+          "estHours": 4,
+          "sources": [
+            {"title": "How to Stay Up to Date on AI Research (Raschka notes + workflow)", "url": "https://magazine.sebastianraschka.com/p/workflow-for-understanding-llms", "kind": "article"},
+            {"title": "LLM Architecture Gallery — track releases", "url": "https://sebastianraschka.com/llm-architecture-gallery/", "kind": "tool"},
+            {"title": "Artificial Analysis — model benchmarks", "url": "https://artificialanalysis.ai/", "kind": "tool"},
+            {"title": "arXiv cs.CL new submissions", "url": "https://arxiv.org/list/cs.CL/recent", "kind": "tool"}
+          ],
+          "exercises": [
+            "Reproduce one small result: a GRPO variant, hybrid attention layer, looped block, or speculative decoding demo.",
+            "Write it up with setup, results, and what surprised you; publish to your GitHub pages blog.",
+            "Schedule a recurring 90-minute weekly paper-reading block."
+          ],
+          "deliverable": "One public reproduction write-up + a personal reading routine."
+        }
+      ],
+      "checkpoint": {
+        "title": "Project 10 — Reproduction + roadmap",
+        "description": "Publish a reproduction of one 2025–2026 paper at small scale, with clean code and an honest report. Then write your next 3-month research learning plan.",
+        "tasks": [
+          "Public repo + write-up",
+          "Evidence-backed conclusions with ablations",
+          "Next-quarter learning plan"
+        ]
+      }
+    }
+  ]
+}
