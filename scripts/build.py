@@ -315,7 +315,7 @@ def build_about(data: dict) -> str:
   </section>
   <article class="essay-body about-body">
     <p><span class="dropcap">L</span>LM Notes is a small publication by {esc(author)}. It collects short, self-contained essays about how large language models work, from the attention matrix to the agent harness, written for engineers who want the idea without the noise.</p>
-    <p>Each piece is an original note: a few paragraphs, one thing to remember, and at most a single reference to read next. No link lists, no course scaffolding, no progress bars.</p>
+    <p>Each piece is an original note: a few paragraphs, one thing to remember, and a short reference list to read next. No link lists, no course scaffolding, no progress bars.</p>
     <p>If something here saves you a detour, that is the point.</p>
   </article>
   <p class="back-line"><a href="index.html">← All essays</a></p>
@@ -669,8 +669,8 @@ img{max-width:100%;display:block}
 .figure-frame .f-accent-stroke{fill:none;stroke:var(--accent);stroke-width:1.6}
 .figure-frame .f-accent-fill{fill:var(--accent);stroke:none}
 .figure-frame .f-label text{font-family:var(--sans);font-size:12px;fill:var(--ink);letter-spacing:.01em}
-.figure-frame .f-label .f-small,.figure-frame .f-small{font-size:11px;fill:var(--ink-soft)}
-.figure-frame .f-label .f-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;fill:var(--ink-soft)}
+.figure-frame .f-label.f-small text,.figure-frame .f-label .f-small,.figure-frame .f-small{font-size:11px;fill:var(--ink-soft)}
+.figure-frame .f-label.f-mono text,.figure-frame .f-label .f-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;fill:var(--ink-soft)}
 .figure-frame .f-label .f-accent-fill{fill:var(--accent)}
 .essay-figure figcaption{
   margin-top:12px;
@@ -680,7 +680,7 @@ img{max-width:100%;display:block}
   color:var(--ink-soft);
 }
 .fig-caption{display:block;margin-bottom:4px}
-.fig-credit{display:block;color:var(--muted);font-size:11px;font-style:italic}
+.fig-credit{display:block;color:var(--ink-soft);font-size:11px;font-style:italic}
 
 /* ---------- Math ---------- */
 

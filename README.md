@@ -2,7 +2,7 @@
 
 > Essays on how large language models are built, trained, and put to work.
 
-**Live:** https://atharva-patade.github.io/llm-learning-curriculum/
+**Live:** https://atharva-patade.github.io/llm-learning-curriculum
 
 A small, light-themed editorial publication: 25 short original essays covering the LLM stack, from the attention matrix to the agent harness. Not a study site: no progress bars, no modules, no link dumps.
 

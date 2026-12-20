@@ -35,22 +35,22 @@
   <g class="f-label f-small">
     <text x="20" y="30">accuracy</text>
     <text x="345" y="230" text-anchor="middle">tokens at inference</text>
-    <text x="70" y="216" text-anchor="middle">1×</text><text x="250" y="216" text-anchor="middle">8×</text><text x="430" y="216" text-anchor="middle">32×</text><text x="610" y="216" text-anchor="middle">128×</text>
+    <text x="70" y="216" text-anchor="middle">1×</text><text x="250" y="216" text-anchor="middle">4×</text><text x="430" y="216" text-anchor="middle">16×</text><text x="610" y="216" text-anchor="middle">64×</text>
   </g>
   <g class="f-line" stroke-dasharray="3 4"><path d="M70 70 H620"/></g>
-  <g class="f-label f-small"><text x="624" y="74" text-anchor="end">ceiling</text></g>
+  <g class="f-label f-small"><text x="624" y="64" text-anchor="end">ceiling</text></g>
   <g class="f-stroke">
     <path d="M70 170 C180 160 260 146 360 132 C460 120 540 112 610 106"/>
     <path d="M70 170 C170 150 250 118 360 90 C450 70 540 58 610 50" class="f-accent-stroke"/>
     <path d="M70 170 C160 166 250 160 360 152 C460 144 540 138 610 134"/>
   </g>
   <g class="f-label f-small">
-    <text x="612" y="112" text-anchor="end">self-consistency</text>
+    <text x="612" y="102" text-anchor="end">self-consistency</text>
     <text x="612" y="40" text-anchor="end" class="f-accent-fill">verifier-guided best-of-N</text>
-    <text x="612" y="148" text-anchor="end">single chain (effort)</text>
+    <text x="612" y="158" text-anchor="end">single chain (effort)</text>
   </g>
 </svg></div>
-  <figcaption><span class="fig-caption">Spending more tokens at inference time buys accuracy, and the returns depend on the method and the task: a single chain benefits least, self-consistency votes over samples, and a verifier-guided best-of-N gains most.</span><span class="fig-credit">Original chart, illustrative; adapted from Snell et al. (2024) and Muennighoff et al., “s1” (2025).</span></figcaption>
+  <figcaption><span class="fig-caption">Spending more tokens at inference time buys accuracy, and the returns depend on the method and the task: a single chain benefits least, self-consistency votes over samples, and a verifier-guided best-of-N gains most.</span><span class="fig-credit">Original chart, illustrative; adapted from Snell et al., Scaling LLM Test-Time Compute Optimally can be More Effective than Scaling Model Parameters (2024), and Muennighoff et al., s1: Simple Test-Time Scaling (2025).</span></figcaption>
 </figure>
     <p>Search treats the trace as a tree: expand several next steps, score them with a process verifier, and keep going on the best branches within a token budget. It reuses partial work, so it can beat fresh best-of-N on hard steps, but it needs reliable step scores and a budget policy. Budget forcing is cruder and targets models that stop thinking too early. When the model tries to end its trace, append the word &quot;Wait&quot;; the model continues, rechecks its work, and often fixes a wrong step. Alternatively, cut the trace at a token limit and force an answer. In the s1 experiments, scaling this way raised a 32B model from 50% to 57% on the 2024 American Invitational Mathematics Examination. The mechanism is just continuation: the stop is suppressed, and the model has been trained to keep reasoning after the nudge.</p>
     <p>Effort modes turn this into a setting. Production reasoning models expose low, medium, and high effort, trained through length targets or an effort token so the model learns to spend less or more trace on the same prompt. Effort is then a hyperparameter you tune per request, not a property of the model. The limitation is that more tokens do not fix a wrong premise. On tasks outside the model's knowledge, or where the trace lacks the needed information, extra sampling mostly produces more confident versions of the same error, and longer traces cost latency and money roughly linearly. Decide per request where accuracy is worth the wait.</p>

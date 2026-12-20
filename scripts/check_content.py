@@ -79,8 +79,8 @@ def check_posts() -> list[str]:
         if not p.get("body"):
             fail(errors, f"[{pid}] empty body")
         words = len(blob.split())
-        if words > 750:
-            fail(errors, f"[{pid}] too long ({words} words); keep to 2 to 3 minutes")
+        if words > 900:
+            fail(errors, f"[{pid}] too long ({words} words); keep to a 5 minute read")
         if not p.get("date") or not re.match(r"^\d{4}-\d{2}-\d{2}$", p["date"]):
             fail(errors, f"[{pid}] missing or malformed ISO date")
         if not p.get("track"):

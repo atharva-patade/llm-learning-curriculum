@@ -7,21 +7,22 @@ credits the paper or source the idea is adapted from.
 FIGURES: dict[str, dict[str, str]] = {
     "alignment": {
         "caption": "Three post-training setups: a reward model plus PPO (RLHF), a direct preference loss on pairs (DPO), and a deterministic verifier as reward (RLVR).",
-        "credit": "Original diagram, adapted from Ouyang et al. (2022), Rafailov et al. (2023), and DeepSeek-AI, “DeepSeek-R1” (2025).",
+        "credit": "Original diagram, adapted from Ouyang et al., Training Language Models to Follow Instructions with Human Feedback (2022); Rafailov et al., Direct Preference Optimization (2023); and DeepSeek-AI, DeepSeek-R1 (2025).",
         "svg": """<svg viewBox="0 0 660 250" role="img" aria-label="RLHF, DPO, and RLVR">
+  <defs><marker id="arr-align" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="none" stroke="#9b958a" stroke-width="1.1"/></marker></defs>
   <g class="f-line"><path d="M14 88 H646"/><path d="M14 168 H646"/></g>
   <g class="f-stroke">
     <!-- RLHF row -->
     <rect x="20" y="26" width="108" height="46"/><rect x="166" y="26" width="118" height="46"/><rect x="322" y="26" width="118" height="46"/><rect x="478" y="26" width="108" height="46"/>
     <!-- DPO row -->
-    <rect x="20" y="106" width="108" height="46"/><rect x="166" y="106" width="118" height="46"/><rect x="322" y="106" width="118" height="46"/>
+    <rect x="20" y="106" width="108" height="46"/><rect x="166" y="106" width="118" height="46"/><rect x="322" y="106" width="118" height="46"/><rect x="478" y="106" width="108" height="46"/>
     <!-- RLVR row -->
     <rect x="20" y="186" width="108" height="46"/><rect x="166" y="186" width="118" height="46"/><rect x="322" y="186" width="118" height="46"/><rect x="478" y="186" width="108" height="46"/>
   </g>
   <g class="f-line">
-    <path d="M128 49 H166"/><path d="M284 49 H322"/><path d="M440 49 H478"/>
-    <path d="M128 129 H166"/><path d="M284 129 H322"/>
-    <path d="M128 209 H166"/><path d="M284 209 H322"/><path d="M440 209 H478"/>
+    <path d="M128 49 H166" marker-end="url(#arr-align)"/><path d="M284 49 H322" marker-end="url(#arr-align)"/><path d="M440 49 H478" marker-end="url(#arr-align)"/>
+    <path d="M128 129 H166" marker-end="url(#arr-align)"/><path d="M284 129 H322" marker-end="url(#arr-align)"/><path d="M440 129 H478" marker-end="url(#arr-align)"/>
+    <path d="M128 209 H166" marker-end="url(#arr-align)"/><path d="M284 209 H322" marker-end="url(#arr-align)"/><path d="M440 209 H478" marker-end="url(#arr-align)"/>
   </g>
   <g class="f-label">
     <text x="74" y="48" text-anchor="middle">prompt</text><text x="74" y="62" text-anchor="middle" class="f-small">+ responses</text>
@@ -30,7 +31,7 @@ FIGURES: dict[str, dict[str, str]] = {
     <text x="532" y="48" text-anchor="middle">aligned model</text>
     <text x="74" y="128" text-anchor="middle">prompt</text><text x="74" y="142" text-anchor="middle" class="f-small">chosen / rejected</text>
     <text x="225" y="128" text-anchor="middle">DPO loss</text><text x="225" y="142" text-anchor="middle" class="f-small">no reward model</text>
-    <text x="381" y="128" text-anchor="middle">policy update</text>
+    <text x="381" y="128" text-anchor="middle">policy update</text><text x="532" y="128" text-anchor="middle">tuned model</text>
     <text x="74" y="208" text-anchor="middle">prompt</text><text x="74" y="222" text-anchor="middle" class="f-small">math, code</text>
     <text x="225" y="208" text-anchor="middle">verifier</text><text x="225" y="222" text-anchor="middle" class="f-small">deterministic 0 / 1</text>
     <text x="381" y="208" text-anchor="middle">GRPO-style RL</text><text x="381" y="222" text-anchor="middle" class="f-small">group advantage</text>
@@ -45,6 +46,7 @@ FIGURES: dict[str, dict[str, str]] = {
         "caption": "A harness wraps the model in a loop, with context, tools, memory, permissions, and traces around it.",
         "credit": "Original diagram, adapted from Raschka, “Components of a Coding Agent” (2026).",
         "svg": """<svg viewBox="0 0 660 260" role="img" aria-label="Harness components around a model">
+  <defs><marker id="arr-loop" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="none" stroke="#8b2f1f" stroke-width="1.4"/></marker></defs>
   <g class="f-stroke">
     <rect x="20" y="18" width="620" height="224"/>
     <rect x="150" y="62" width="360" height="136"/>
@@ -54,6 +56,7 @@ FIGURES: dict[str, dict[str, str]] = {
     <text x="330" y="128" text-anchor="middle">model</text><text x="330" y="144" text-anchor="middle" class="f-small">next-token</text>
     <text x="330" y="86" text-anchor="middle">agent loop</text>
     <text x="330" y="186" text-anchor="middle" class="f-small">observe · inspect · choose · act</text>
+    <path class="f-accent-stroke" d="M330 92 C404 92 420 108 420 130 C420 162 382 174 330 174 C278 174 240 162 240 130 C240 108 256 92 330 92" marker-end="url(#arr-loop)"/>
     <text x="30" y="38" class="f-small">harness</text>
     <text x="466" y="42" class="f-small">context &amp; cache</text>
     <text x="24" y="122" class="f-small">tools</text>
@@ -70,25 +73,25 @@ FIGURES: dict[str, dict[str, str]] = {
     },
     "test-time": {
         "caption": "Spending more tokens at inference time buys accuracy, but the returns depend on the method and the task.",
-        "credit": "Original chart, illustrative; adapted from Snell et al. (2024) and Muennighoff et al., “s1” (2025).",
+        "credit": "Original chart, illustrative; adapted from Snell et al., Scaling LLM Test-Time Compute Optimally can be More Effective than Scaling Model Parameters (2024), and Muennighoff et al., s1: Simple Test-Time Scaling (2025).",
         "svg": """<svg viewBox="0 0 660 240" role="img" aria-label="Accuracy versus test-time compute">
   <g class="f-line"><path d="M70 200 H620"/><path d="M70 200 V24"/></g>
   <g class="f-label f-small">
     <text x="20" y="30">accuracy</text>
     <text x="345" y="230" text-anchor="middle">tokens at inference</text>
-    <text x="70" y="216" text-anchor="middle">1×</text><text x="250" y="216" text-anchor="middle">8×</text><text x="430" y="216" text-anchor="middle">32×</text><text x="610" y="216" text-anchor="middle">128×</text>
+    <text x="70" y="216" text-anchor="middle">1×</text><text x="250" y="216" text-anchor="middle">4×</text><text x="430" y="216" text-anchor="middle">16×</text><text x="610" y="216" text-anchor="middle">64×</text>
   </g>
   <g class="f-line" stroke-dasharray="3 4"><path d="M70 70 H620"/></g>
-  <g class="f-label f-small"><text x="624" y="74" text-anchor="end">ceiling</text></g>
+  <g class="f-label f-small"><text x="624" y="64" text-anchor="end">ceiling</text></g>
   <g class="f-stroke">
     <path d="M70 170 C180 160 260 146 360 132 C460 120 540 112 610 106"/>
     <path d="M70 170 C170 150 250 118 360 90 C450 70 540 58 610 50" class="f-accent-stroke"/>
     <path d="M70 170 C160 166 250 160 360 152 C460 144 540 138 610 134"/>
   </g>
   <g class="f-label f-small">
-    <text x="612" y="112" text-anchor="end">self-consistency</text>
+    <text x="612" y="102" text-anchor="end">self-consistency</text>
     <text x="612" y="40" text-anchor="end" class="f-accent-fill">verifier-guided best-of-N</text>
-    <text x="612" y="148" text-anchor="end">single chain (effort)</text>
+    <text x="612" y="158" text-anchor="end">single chain (effort)</text>
   </g>
 </svg>""",
     },
@@ -140,22 +143,22 @@ FIGURES: dict[str, dict[str, str]] = {
     <text x="80" y="151" text-anchor="end">10×</text>
     <text x="80" y="194" text-anchor="end">1×</text>
     <text x="120" y="220" text-anchor="middle">4K</text>
-    <text x="270" y="220" text-anchor="middle">16K</text>
-    <text x="420" y="220" text-anchor="middle">64K</text>
+    <text x="296" y="220" text-anchor="middle">16K</text>
+    <text x="472" y="220" text-anchor="middle">64K</text>
     <text x="560" y="220" text-anchor="middle">128K</text>
     <text x="360" y="236" text-anchor="middle">context length (tokens)</text>
   </g>
   <g class="f-accent-stroke">
-    <path d="M120 190 L270 139 L420 87 L560 62"/>
+    <path d="M120 190 L296 104 L472 62 L560 50"/>
   </g>
   <g class="f-stroke">
-    <path d="M120 190 L270 164 L420 139 L560 126"/>
+    <path d="M120 190 L296 171 L472 152 L560 143"/>
   </g>
   <g class="f-line" stroke-dasharray="3 4">
     <path d="M120 190 H560"/>
   </g>
   <g class="f-accent-fill">
-    <circle cx="120" cy="190" r="2.5"/><circle cx="270" cy="139" r="2.5"/><circle cx="420" cy="87" r="2.5"/><circle cx="560" cy="62" r="2.5"/>
+    <circle cx="120" cy="190" r="2.5"/><circle cx="296" cy="104" r="2.5"/><circle cx="472" cy="62" r="2.5"/><circle cx="560" cy="50" r="2.5"/>
   </g>
   <g class="f-label f-small">
     <text x="624" y="46" text-anchor="end" class="f-accent-fill">attention compute (~N²)</text>
@@ -222,12 +225,12 @@ FIGURES: dict[str, dict[str, str]] = {
         "caption": "Without compaction, a fixed 5.5K prefix plus 1.5K per turn crosses a 32K window around turn 18; compacting old turns drops the total after turns 10 and 20 and keeps it under 24K.",
         "credit": "Original chart, illustrative; adapted from Liu et al., “Lost in the Middle: How Language Models Use Long Contexts” (2023), and Gim et al., “Prompt Cache: Modular Attention Reuse for Low-Latency Inference” (2023).",
         "svg": """<svg viewBox="0 0 660 240" role="img" aria-label="Context budget over 30 agent turns with and without compaction">
-  <g class="f-line"><path d="M70 200 H600"/><path d="M70 200 V24"/></g>
-  <g class="f-line" stroke-dasharray="3 4"><path d="M70 106 H600"/></g>
+  <g class="f-line"><path d="M70 200 H600"/><path d="M70 200 V8"/></g>
+  <g class="f-line" stroke-dasharray="3 4"><path d="M70 99.7 H600"/></g>
   <g class="f-stroke"><path d="M70 184 L600 52"/></g>
   <g class="f-accent-stroke"><path d="M70 184 L246.7 139.9 V175.1 L423.3 131.1 V175.1 L600 131.1"/></g>
   <g class="f-label f-small">
-    <text x="62" y="28" text-anchor="end">60K</text>
+    <text x="62" y="15" text-anchor="end">60K</text>
     <text x="62" y="116" text-anchor="end">30K</text>
     <text x="62" y="204" text-anchor="end">0</text>
     <text x="70" y="216" text-anchor="middle">0</text>
@@ -237,7 +240,7 @@ FIGURES: dict[str, dict[str, str]] = {
     <text x="335" y="232" text-anchor="middle">turns</text>
     <text x="520" y="44" text-anchor="middle">no compaction</text>
     <text x="520" y="168" text-anchor="middle">compacted</text>
-    <text x="596" y="98" text-anchor="end" class="f-accent-fill">32K window</text>
+    <text x="596" y="90" text-anchor="end" class="f-accent-fill">32K window</text>
   </g>
 </svg>""",
     },
@@ -305,8 +308,8 @@ FIGURES: dict[str, dict[str, str]] = {
     <text x="445" y="138" text-anchor="middle">A = -1</text>
     <text x="205" y="16" text-anchor="middle" class="f-small">rewards</text>
     <text x="445" y="16" text-anchor="middle" class="f-small">advantages</text>
-    <text x="325" y="100" text-anchor="middle" class="f-small">subtract mean,</text>
-    <text x="325" y="114" text-anchor="middle" class="f-small">divide by std</text>
+    <text x="325" y="88" text-anchor="middle" class="f-small">subtract mean,</text>
+    <text x="325" y="116" text-anchor="middle" class="f-small">divide by std</text>
     <text x="330" y="180" text-anchor="middle" class="f-small">mean = 0.5, std = 0.5, A = (r - mean) / std</text>
   </g>
 </svg>""",
