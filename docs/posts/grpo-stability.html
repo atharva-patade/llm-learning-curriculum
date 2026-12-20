@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>GRPO and the anatomy of a stable RL run — LLM Notes</title>
+<meta name="description" content="Most of reasoning RL is reward design and stability tricks." />
+<link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+<header class="site-header"><a class="wordmark" href="../index.html">LLM Notes</a><span class="byline">Atharva Patade</span></header>
+<main class="post-page">
+  <p class="post-kicker"><a href="../tracks/reasoning.html" class="pill" style="--pill:#00b8d9">Reasoning</a> · 2 min read</p>
+  <h1 class="post-title">GRPO and the anatomy of a stable RL run</h1>
+  <p class="post-hook">Most of reasoning RL is reward design and stability tricks.</p>
+  <article class="post-body">
+    <p>GRPO generates a group of answers for each prompt and derives advantages from the group's own reward statistics — no critic model needed. It is cheaper than PPO and became the workhorse after DeepSeek-R1.</p>
+    <p>Naive implementations destabilize quickly. Zero-variance groups contribute no gradient, length and standard-deviation normalization bias the objective, and a mis-tuned KL term lets the policy drift. Community fixes now standard reading: token-level loss, clipping higher, removing std and length normalization (Dr. GRPO), dynamic sampling, and careful KL handling (DAPO).</p>
+    <p>The reward only scores the final answer. Reasoning traces are learned implicitly, and format tags like <code>[think]</code> are just delimiters — they don't cause reasoning, they mark where it starts and ends.</p>
+    <blockquote class="takeaway"><strong>Takeaway.</strong> Reasoning RL is reward design plus stability engineering. Budget your time accordingly.</blockquote>
+    <aside class="deeper"><h4>Go deeper</h4><ul><li><a href="https://arxiv.org/abs/2503.14476" target="_blank" rel="noopener">DAPO (2025)</a></li></ul></aside>
+    <div class="post-tags"><span class="tag">grpo</span><span class="tag">dapo</span><span class="tag">rlvr</span></div>
+  </article>
+  <hr />
+  <nav class="post-nav"><a href="../index.html">← All notes</a></nav>
+</main>
+<footer class="site-footer">Written by Atharva Patade. Last updated 2026-12-20.</footer>
+</body>
+</html>

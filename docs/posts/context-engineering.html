@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Context engineering is the quiet multiplier — LLM Notes</title>
+<meta name="description" content="A lot of apparent model quality is really context quality." />
+<link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+<header class="site-header"><a class="wordmark" href="../index.html">LLM Notes</a><span class="byline">Atharva Patade</span></header>
+<main class="post-page">
+  <p class="post-kicker"><a href="../tracks/agents.html" class="pill" style="--pill:#0ea5e9">Agents &amp; Harness</a> · 2 min read</p>
+  <h1 class="post-title">Context engineering is the quiet multiplier</h1>
+  <p class="post-hook">A lot of apparent model quality is really context quality.</p>
+  <article class="post-body">
+    <p>Every turn re-sends the whole conversation. In an agent, that means file dumps, logs, and tool output pile up fast. Left alone, context balloons and the model gets slower, more expensive, and — because irrelevant tokens add noise — less accurate.</p>
+    <p>The fixes are straightforward once you name them: keep a stable prefix (instructions, tool descriptions, workspace summary) so prompt caching can reuse it; clip long tool outputs; deduplicate repeated file reads; compact or summarize old turns; keep a short working memory separate from the full transcript.</p>
+    <p>Long context is not a substitute for good context. It costs memory and latency and can dilute attention. What matters is what is in the window, not how big the window is.</p>
+    <blockquote class="takeaway"><strong>Takeaway.</strong> Curate what enters the window, write carefully, and don't confuse a bigger context with a better one.</blockquote>
+    
+    <div class="post-tags"><span class="tag">context</span><span class="tag">compaction</span><span class="tag">prompt-cache</span></div>
+  </article>
+  <hr />
+  <nav class="post-nav"><a href="../index.html">← All notes</a></nav>
+</main>
+<footer class="site-footer">Written by Atharva Patade. Last updated 2026-12-20.</footer>
+</body>
+</html>

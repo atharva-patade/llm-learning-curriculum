@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Reasoning is a budget, not a switch — LLM Notes</title>
+<meta name="description" content="More tokens before the answer can beat a bigger model." />
+<link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+<header class="site-header"><a class="wordmark" href="../index.html">LLM Notes</a><span class="byline">Atharva Patade</span></header>
+<main class="post-page">
+  <p class="post-kicker"><a href="../tracks/reasoning.html" class="pill" style="--pill:#00b8d9">Reasoning</a> · 2 min read</p>
+  <h1 class="post-title">Reasoning is a budget, not a switch</h1>
+  <p class="post-hook">More tokens before the answer can beat a bigger model.</p>
+  <article class="post-body">
+    <p>Reasoning models spend tokens before committing to an answer. That opens a dial: you can sample many chains and vote (self-consistency), score candidates with a verifier (best-of-N), search over steps, or force the model to keep thinking with &quot;wait&quot; tokens and budget forcing.</p>
+    <p>The payoff can be large. With a good verifier and enough samples, a smaller model can match a much bigger one's single greedy pass — the trade is latency, cost, and complexity. Research shows the right strategy depends on difficulty: revise hard problems, but don't force extra thinking on easy ones.</p>
+    <p>Production models now expose effort levels — low, medium, high — trained through length targets and effort tokens. Effort is a setting you tune per request, not a property of the model.</p>
+    <blockquote class="takeaway"><strong>Takeaway.</strong> Treat test-time compute as a hyperparameter: decide where accuracy is worth latency.</blockquote>
+    <aside class="deeper"><h4>Go deeper</h4><ul><li><a href="https://arxiv.org/abs/2408.03314" target="_blank" rel="noopener">Scaling test-time compute (2024)</a></li></ul></aside>
+    <div class="post-tags"><span class="tag">test-time-compute</span><span class="tag">self-consistency</span></div>
+  </article>
+  <hr />
+  <nav class="post-nav"><a href="../index.html">← All notes</a></nav>
+</main>
+<footer class="site-footer">Written by Atharva Patade. Last updated 2026-12-20.</footer>
+</body>
+</html>

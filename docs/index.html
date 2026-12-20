@@ -1,28 +1,36 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>LLM Engineering — Visual Curriculum</title>
-  <link rel="stylesheet" href="assets/style.css" />
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>LLM Notes — short essays on how LLMs work</title>
+<meta name="description" content="Short, plain-English essays on large language models — attention, architecture, training, reasoning, inference, and agent harnesses." />
+<link rel="stylesheet" href="assets/style.css" />
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="#/">🧠 LLM Engineering</a>
-    <nav>
-      <a href="#/">Curriculum</a>
-      <a href="#/papers">Papers</a>
-      <a href="#/resources">Resources</a>
-      <a href="#/notes">My Notes</a>
-      <a href="#/about">About</a>
-    </nav>
-    <div class="progress-wrap" title="Overall progress">
-      <div class="progress"><div id="progress-fill"></div></div>
-      <span id="progress-label">0%</span>
-    </div>
-  </header>
-  <main id="app"></main>
-  <div id="toast" class="toast"></div>
-  <script src="assets/app.js"></script>
+<header class="site-header">
+  <a class="wordmark" href="index.html">LLM Notes</a>
+  <span class="byline">Atharva Patade</span>
+  <nav class="top-links"><a href="#all">All</a><a href="#tracks">Tracks</a><a href="#about">About</a></nav>
+</header>
+<main>
+  <section class="intro">
+    <h1>Short notes on how large language models work.</h1>
+    <p class="lede">Plain-English essays, two to three minutes each. No link dumps, no filler — just the idea, why it matters, and one thing to remember. Read top to bottom, or pick a track.</p>
+  </section>
+
+  <section id="tracks" class="tracks-wrap">
+    <div id="track-filters" class="chips"></div>
+  </section>
+
+  <section id="all" class="notes-wrap">
+    <div id="note-list" class="note-list"></div>
+  </section>
+</main>
+<footer id="about" class="site-footer">
+  <p>Written by Atharva Patade. These are original study notes distilled from papers, blog posts, and hands-on practice; every note links to at most one source to go deeper.</p>
+  <p>Last updated <span id="updated"></span>.</p>
+</footer>
+<script src="assets/app.js"></script>
 </body>
 </html>

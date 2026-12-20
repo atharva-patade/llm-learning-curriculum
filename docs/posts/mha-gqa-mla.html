@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>From MHA to GQA to MLA: the KV-cache wars — LLM Notes</title>
+<meta name="description" content="Three ways to shrink the cache, three different trade-offs." />
+<link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+<header class="site-header"><a class="wordmark" href="../index.html">LLM Notes</a><span class="byline">Atharva Patade</span></header>
+<main class="post-page">
+  <p class="post-kicker"><a href="../tracks/architecture.html" class="pill" style="--pill:#9b6cff">Architecture</a> · 2 min read</p>
+  <h1 class="post-title">From MHA to GQA to MLA: the KV-cache wars</h1>
+  <p class="post-hook">Three ways to shrink the cache, three different trade-offs.</p>
+  <article class="post-body">
+    <p>Multi-head attention gives every query head its own keys and values. Best quality, worst cache — one KV pair per head per token.</p>
+    <p>Grouped-query attention (GQA) shares a small number of KV heads across groups of query heads. Quality stays close to MHA while the cache drops by the group size. It is simple to implement, easy to train, and now the default in Llama, Qwen, and Gemma.</p>
+    <p>Multi-head latent attention (MLA) takes a different route: compress keys and values into a low-rank latent vector and decompress them at inference. DeepSeek's ablations show it can match or beat MHA quality while cutting the cache further, at the cost of a more intricate implementation. GQA is the pragmatic default; MLA is what you choose when memory is the binding constraint.</p>
+    <blockquote class="takeaway"><strong>Takeaway.</strong> GQA buys most of the cache savings with almost no complexity. MLA buys more, at the price of implementation complexity.</blockquote>
+    <aside class="deeper"><h4>Go deeper</h4><ul><li><a href="https://arxiv.org/abs/2405.04434" target="_blank" rel="noopener">DeepSeek-V2 (MLA, 2024)</a></li></ul></aside>
+    <div class="post-tags"><span class="tag">gqa</span><span class="tag">mla</span><span class="tag">kv-cache</span></div>
+  </article>
+  <hr />
+  <nav class="post-nav"><a href="../index.html">← All notes</a></nav>
+</main>
+<footer class="site-footer">Written by Atharva Patade. Last updated 2026-12-20.</footer>
+</body>
+</html>

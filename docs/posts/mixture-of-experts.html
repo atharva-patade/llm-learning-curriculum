@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mixture of Experts: capacity without compute — LLM Notes</title>
+<meta name="description" content="More parameters, same electrons per token." />
+<link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+<header class="site-header"><a class="wordmark" href="../index.html">LLM Notes</a><span class="byline">Atharva Patade</span></header>
+<main class="post-page">
+  <p class="post-kicker"><a href="../tracks/architecture.html" class="pill" style="--pill:#9b6cff">Architecture</a> · 2 min read</p>
+  <h1 class="post-title">Mixture of Experts: capacity without compute</h1>
+  <p class="post-hook">More parameters, same electrons per token.</p>
+  <article class="post-body">
+    <p>A mixture-of-experts layer replaces one feed-forward network with many expert networks plus a router. For each token, the router activates only a few experts. Total parameters grow; compute per token does not.</p>
+    <p>DeepSeek-V3 is the classic illustration: 671B parameters in total, roughly 37B active for any token. Most of the model sits unused at any given moment, storing knowledge the router can pull when it is relevant.</p>
+    <p>The difficulty is routing. If one expert wins too often it collapses and the rest never train, which is why load-balancing losses are standard. Shared experts that run for every token, and fine-grained experts that specialize more narrowly, tend to improve quality. MoE is a bet that sparse access to a large parameter store beats dense access to a smaller one.</p>
+    <blockquote class="takeaway"><strong>Takeaway.</strong> MoE decouples knowledge capacity from inference cost — if the router learns to balance load.</blockquote>
+    <aside class="deeper"><h4>Go deeper</h4><ul><li><a href="https://arxiv.org/abs/2401.06066" target="_blank" rel="noopener">DeepSeekMoE (2024)</a></li></ul></aside>
+    <div class="post-tags"><span class="tag">moe</span><span class="tag">routing</span></div>
+  </article>
+  <hr />
+  <nav class="post-nav"><a href="../index.html">← All notes</a></nav>
+</main>
+<footer class="site-footer">Written by Atharva Patade. Last updated 2026-12-20.</footer>
+</body>
+</html>

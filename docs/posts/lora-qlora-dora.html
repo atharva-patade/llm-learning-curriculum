@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>LoRA, QLoRA, DoRA: adapting without copying — LLM Notes</title>
+<meta name="description" content="Freeze the model. Learn a small delta." />
+<link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+<header class="site-header"><a class="wordmark" href="../index.html">LLM Notes</a><span class="byline">Atharva Patade</span></header>
+<main class="post-page">
+  <p class="post-kicker"><a href="../tracks/training.html" class="pill" style="--pill:#2fbf8f">Training</a> · 2 min read</p>
+  <h1 class="post-title">LoRA, QLoRA, DoRA: adapting without copying</h1>
+  <p class="post-hook">Freeze the model. Learn a small delta.</p>
+  <article class="post-body">
+    <p>Full fine-tuning updates every weight, which needs memory proportional to the whole model plus optimizer state. LoRA freezes the original weight <code>W</code> and learns a low-rank update <code>ΔW = BA</code> alongside it — often under one percent of parameters. The delta can be merged back for inference, so nothing gets slower.</p>
+    <p>QLoRA quantizes the frozen base to 4-bit and trains LoRA adapters on top, bringing 65B models onto a single GPU. DoRA splits each weight into magnitude and direction and adapts the direction, getting closer to full fine-tuning quality at low rank.</p>
+    <p>There is a catch: LoRA learns less and forgets less. It is excellent for style, format, and narrow tasks; absorbing a genuinely new domain usually still benefits from full fine-tuning.</p>
+    <blockquote class="takeaway"><strong>Takeaway.</strong> LoRA is the default adaptation tool. Reach for full fine-tuning when you need deep domain absorption.</blockquote>
+    <aside class="deeper"><h4>Go deeper</h4><ul><li><a href="https://arxiv.org/abs/2106.09685" target="_blank" rel="noopener">LoRA (2021)</a></li></ul></aside>
+    <div class="post-tags"><span class="tag">lora</span><span class="tag">peft</span></div>
+  </article>
+  <hr />
+  <nav class="post-nav"><a href="../index.html">← All notes</a></nav>
+</main>
+<footer class="site-footer">Written by Atharva Patade. Last updated 2026-12-20.</footer>
+</body>
+</html>

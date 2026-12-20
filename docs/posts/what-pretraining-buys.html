@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>What pretraining buys — and what it doesn't — LLM Notes</title>
+<meta name="description" content="Knowledge comes from pretraining. Usefulness comes later." />
+<link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+<header class="site-header"><a class="wordmark" href="../index.html">LLM Notes</a><span class="byline">Atharva Patade</span></header>
+<main class="post-page">
+  <p class="post-kicker"><a href="../tracks/training.html" class="pill" style="--pill:#2fbf8f">Training</a> · 2 min read</p>
+  <h1 class="post-title">What pretraining buys — and what it doesn't</h1>
+  <p class="post-hook">Knowledge comes from pretraining. Usefulness comes later.</p>
+  <article class="post-body">
+    <p>Next-token prediction over huge corpora teaches a model syntax, facts, and a rough model of the world. It also teaches it to imitate whatever text dominates the data. That is an enormous amount of latent capability.</p>
+    <p>What pretraining does *not* teach is instruction-following, a consistent chat format, tool use, or the habit of checking its own work. Those come from post-training — supervised fine-tuning, preference optimization, and reinforcement learning.</p>
+    <p>Within pretraining, data work often beats architecture work. Filtering, deduplication, and the mix of web, code, and math change outcomes more than swapping RMSNorm for LayerNorm. Data cards matter as much as model cards.</p>
+    <blockquote class="takeaway"><strong>Takeaway.</strong> Pretraining gives the model knowledge and fluency. Everything that makes it useful is post-training.</blockquote>
+    
+    <div class="post-tags"><span class="tag">pretraining</span><span class="tag">data</span></div>
+  </article>
+  <hr />
+  <nav class="post-nav"><a href="../index.html">← All notes</a></nav>
+</main>
+<footer class="site-footer">Written by Atharva Patade. Last updated 2026-12-20.</footer>
+</body>
+</html>

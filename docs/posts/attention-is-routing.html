@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Attention is content-based routing — LLM Notes</title>
+<meta name="description" content="Queries match keys; softmax decides how much each value contributes." />
+<link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+<header class="site-header"><a class="wordmark" href="../index.html">LLM Notes</a><span class="byline">Atharva Patade</span></header>
+<main class="post-page">
+  <p class="post-kicker"><a href="../tracks/foundations.html" class="pill" style="--pill:#4f8cff">Foundations</a> · 2 min read</p>
+  <h1 class="post-title">Attention is content-based routing</h1>
+  <p class="post-hook">Queries match keys; softmax decides how much each value contributes.</p>
+  <article class="post-body">
+    <p>Attention answers one question: when updating this token, which other tokens matter — and how much? Each token projects into three vectors: a <strong>query</strong> (what I'm looking for), a <strong>key</strong> (what I offer for matching), and a <strong>value</strong> (what I pass along if chosen).</p>
+    <p>Scores are the dot product of query and key, divided by the square root of the head dimension, masked so a token cannot see the future, and normalized with softmax. Those weights blend the value vectors into a new representation. The scaling matters: without it, dot products grow with dimension and softmax saturates.</p>
+    <p>Multi-head attention simply runs this several times in parallel with different projections. Different heads can track different relationships — nearby syntax, long-range references, repeated patterns — and their outputs are concatenated. Nothing is hand-coded; the routing pattern is learned.</p>
+    <blockquote class="takeaway"><strong>Takeaway.</strong> Attention is a differentiable lookup: queries match keys, and values get blended by the match strength.</blockquote>
+    
+    <div class="post-tags"><span class="tag">attention</span><span class="tag">qkv</span></div>
+  </article>
+  <hr />
+  <nav class="post-nav"><a href="../index.html">← All notes</a></nav>
+</main>
+<footer class="site-footer">Written by Atharva Patade. Last updated 2026-12-20.</footer>
+</body>
+</html>

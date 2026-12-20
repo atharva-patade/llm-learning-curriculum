@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>What a harness really is — LLM Notes</title>
+<meta name="description" content="Same model, different harness, different agent." />
+<link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+<header class="site-header"><a class="wordmark" href="../index.html">LLM Notes</a><span class="byline">Atharva Patade</span></header>
+<main class="post-page">
+  <p class="post-kicker"><a href="../tracks/agents.html" class="pill" style="--pill:#0ea5e9">Agents &amp; Harness</a> · 3 min read</p>
+  <h1 class="post-title">What a harness really is</h1>
+  <p class="post-hook">Same model, different harness, different agent.</p>
+  <article class="post-body">
+    <p>The harness is the software wrapped around the model. It assembles the prompt, exposes validated tools, runs commands in a sandbox, tracks state and memory, enforces approvals, caches a stable prompt prefix, trims context, counts tokens, and records traces.</p>
+    <p>That boundary explains why Claude Code or Codex feels so much stronger than the same model in a chat box. Vanilla frontier models are now close in raw ability; the harness — repo context, tool design, context management — is often the differentiator.</p>
+    <p>Raschka's six components of a coding agent are a good checklist: live repo context, a cache-stable prompt shape, schema-validated tools with permissions, context reduction and output clipping, durable transcripts plus working memory, and bounded subagents that inherit just enough context. Build those and you've built an agent.</p>
+    <blockquote class="takeaway"><strong>Takeaway.</strong> Harness quality often matters more than model choice in agentic work.</blockquote>
+    
+    <div class="post-tags"><span class="tag">harness</span><span class="tag">coding-agent</span></div>
+  </article>
+  <hr />
+  <nav class="post-nav"><a href="../index.html">← All notes</a></nav>
+</main>
+<footer class="site-footer">Written by Atharva Patade. Last updated 2026-12-20.</footer>
+</body>
+</html>

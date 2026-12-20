@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>The KV cache: why long context is expensive — LLM Notes</title>
+<meta name="description" content="Generation is cheap in math and expensive in memory." />
+<link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+<header class="site-header"><a class="wordmark" href="../index.html">LLM Notes</a><span class="byline">Atharva Patade</span></header>
+<main class="post-page">
+  <p class="post-kicker"><a href="../tracks/foundations.html" class="pill" style="--pill:#4f8cff">Foundations</a> · 2 min read</p>
+  <h1 class="post-title">The KV cache: why long context is expensive</h1>
+  <p class="post-hook">Generation is cheap in math and expensive in memory.</p>
+  <article class="post-body">
+    <p>To generate one token, a model needs keys and values for every token before it. Without caching, each decode step would recompute them for the whole history. The KV cache stores them once and reuses them, turning generation from quadratic in length into linear.</p>
+    <p>The bill is simple arithmetic: <code>2 × layers × tokens × kv_heads × head_dim × bytes</code>. At 128K context this can dwarf the model weights themselves, and it grows linearly with every turn of a conversation or every tool call in an agent loop.</p>
+    <p>This is why almost every modern architectural idea is a cache-reduction trick: share KV heads (GQA), compress them into a latent (MLA), bound attention to a window (sliding window), or replace most layers with fixed-size recurrent states (hybrids).</p>
+    <blockquote class="takeaway"><strong>Takeaway.</strong> The KV cache is the true price of long context. Architecture innovation is mostly cache innovation.</blockquote>
+    
+    <div class="post-tags"><span class="tag">kv-cache</span><span class="tag">inference</span></div>
+  </article>
+  <hr />
+  <nav class="post-nav"><a href="../index.html">← All notes</a></nav>
+</main>
+<footer class="site-footer">Written by Atharva Patade. Last updated 2026-12-20.</footer>
+</body>
+</html>

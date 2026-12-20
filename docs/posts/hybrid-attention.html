@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Hybrid attention: when full attention is too expensive — LLM Notes</title>
+<meta name="description" content="The 2026 move: cheap layers most of the time, full attention on occasion." />
+<link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+<header class="site-header"><a class="wordmark" href="../index.html">LLM Notes</a><span class="byline">Atharva Patade</span></header>
+<main class="post-page">
+  <p class="post-kicker"><a href="../tracks/architecture.html" class="pill" style="--pill:#9b6cff">Architecture</a> · 2 min read</p>
+  <h1 class="post-title">Hybrid attention: when full attention is too expensive</h1>
+  <p class="post-hook">The 2026 move: cheap layers most of the time, full attention on occasion.</p>
+  <article class="post-body">
+    <p>The strongest open models of 2026 rarely use full attention in every layer. Instead they interleave cheap sequence layers — Mamba-2 state spaces, Gated DeltaNet linear attention, sliding windows, sparse attention — with occasional full-attention layers, often in a 3:1 ratio.</p>
+    <p>The trade-off is real. Recurrent and linear layers keep a fixed-size state: constant memory per token and smooth scaling to long streams, but weaker exact recall. Full attention restores precise lookup at quadratic cost. Mixing them keeps most of the efficiency and most of the recall.</p>
+    <p>It is not a free lunch. The MiniMax team moved their M2 model back to full attention after linear layers hurt reasoning and multi-turn accuracy. Hybrids are a bet that works well for long-document and agent workloads, not a universal upgrade.</p>
+    <blockquote class="takeaway"><strong>Takeaway.</strong> Hybrid layers buy long-context efficiency; keep a few full-attention layers so retrieval stays sharp.</blockquote>
+    <aside class="deeper"><h4>Go deeper</h4><ul><li><a href="https://arxiv.org/abs/2412.06464" target="_blank" rel="noopener">Gated Delta Networks (2024)</a></li></ul></aside>
+    <div class="post-tags"><span class="tag">mamba</span><span class="tag">gated-deltanet</span><span class="tag">hybrid</span></div>
+  </article>
+  <hr />
+  <nav class="post-nav"><a href="../index.html">← All notes</a></nav>
+</main>
+<footer class="site-footer">Written by Atharva Patade. Last updated 2026-12-20.</footer>
+</body>
+</html>

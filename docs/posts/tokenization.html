@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tokenization is a leaky abstraction — LLM Notes</title>
+<meta name="description" content="The model never sees characters. It sees pieces." />
+<link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+<header class="site-header"><a class="wordmark" href="../index.html">LLM Notes</a><span class="byline">Atharva Patade</span></header>
+<main class="post-page">
+  <p class="post-kicker"><a href="../tracks/foundations.html" class="pill" style="--pill:#4f8cff">Foundations</a> · 2 min read</p>
+  <h1 class="post-title">Tokenization is a leaky abstraction</h1>
+  <p class="post-hook">The model never sees characters. It sees pieces.</p>
+  <article class="post-body">
+    <p>Language models read token IDs, not text. A tokenizer trained with byte-pair encoding splits common strings into single tokens and rare ones into pieces. English words are often one token; unusual names, many languages, and messy code can shatter into many.</p>
+    <p>Everything downstream inherits that choice. Context limits and cost are counted in tokens. Counting letters in a word, doing digit-level arithmetic, or matching indentation depends on how the text was cut — which is why models that &quot;know&quot; a fact still stumble on a character-level question.</p>
+    <p>The tokenizer is frozen at pretraining time; changing it means retraining. When a model fails at a symbolic task, check the tokenization before blaming reasoning.</p>
+    <blockquote class="takeaway"><strong>Takeaway.</strong> Tokenization is fixed, invisible, and shapes what the model can easily do. Suspect it first on character-level failures.</blockquote>
+    
+    <div class="post-tags"><span class="tag">bpe</span><span class="tag">tokenizer</span></div>
+  </article>
+  <hr />
+  <nav class="post-nav"><a href="../index.html">← All notes</a></nav>
+</main>
+<footer class="site-footer">Written by Atharva Patade. Last updated 2026-12-20.</footer>
+</body>
+</html>

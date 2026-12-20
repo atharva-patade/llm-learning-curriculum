@@ -1,66 +1,45 @@
-# LLM Engineering from Scratch to Frontier
+﻿# LLM Notes
 
-> A visual, source-backed curriculum for ML engineers: fundamentals, architectures, training, reasoning, inference, agents, and harness engineering.
+> Short, plain-English essays on how large language models work — from attention to agent harnesses.
 
-## What is this?
+**Live:** https://atharva-patade.github.io/llm-learning-curriculum/
 
-A visual, source-backed curriculum for ML engineers who want strong LLM fundamentals, modern architecture, training, reasoning, evaluation, inference, agents, and harness engineering — and to stay current with 2025–2026 research.
+## What this is
 
-- **10 modules · 39 lessons · 14 weeks (~120h)**
-- **89 papers** with verified arXiv IDs, plus **22 curated visual/hands-on resources**.
-- Every lesson links to primary sources (papers, Ahead of AI posts, visual guides, code), has exercises, and each module ends with a checkpoint project.
+25 original short notes (about 2 minutes each) covering the full arc of LLM engineering:
 
-## Quick start
+- **Foundations** — what an LLM computes, attention, quadratic cost, KV cache, RoPE, tokenization
+- **Architecture** — modern block, MHA/GQA/MLA, MoE, hybrid attention
+- **Training** — scaling laws, pretraining vs post-training, SFT, LoRA/QLoRA/DoRA
+- **Post-training** — RLHF → DPO → RLVR, GRPO stability
+- **Reasoning** — test-time compute as a budget
+- **Evaluation** — the four eval methods
+- **Inference** — prefill/decode, quantization, speculative decoding
+- **Agents & Harness** — agents as loops, what a harness is, context engineering, trusting agents
+- **Frontier** — reading research, the 2026 frontier
 
-1. Read the syllabus: [notes/SYLLABUS.md](./notes/SYLLABUS.md)
-2. Browse the visual site locally:
+Each note is a short essay with a one-line hook, a takeaway, and at most one optional link to go deeper.
 
-   ```powershell
-   python scripts/build.py
-   python -m http.server 8000 --directory docs
-   # open http://localhost:8000
-   ```
-
-3. Or deploy to GitHub Pages (Settings → Pages → Source: GitHub Actions). The included workflow builds and publishes `docs/`.
-
-## How to use
-
-Work modules in order. For each lesson: read/watch the sources, do the exercises (check them off), then finish the module checkpoint project. Track progress in the web app or with the markdown checklist.
-
-## Repository layout
+## Structure
 
 ```
-.
-├── data/
-│   ├── curriculum.json     # source of truth: modules, lessons, sources, exercises
-│   └── papers.json         # papers with arXiv IDs, resources, reading paths
-├── scripts/
-│   └── build.py            # regenerates docs/ + notes/ from data/
-├── docs/                   # static web app (GitHub Pages)
-│   ├── index.html
-│   └── assets/             # app.js, style.css, *.json data copies
-├── notes/
-│   ├── SYLLABUS.md
-│   ├── PAPERS.md
-│   └── RESOURCES.md
-└── .github/workflows/pages.yml
+data/posts.json        # source of truth: all notes
+scripts/build.py       # generates docs/ + notes/NOTES.md
+docs/                  # static site (GitHub Pages)
+  index.html           # home: track filters + all notes
+  posts/<id>.html      # static post pages
+  tracks/<id>.html     # static track pages
+  assets/              # style.css, app.js, posts.json
+notes/NOTES.md         # all notes as markdown
 ```
 
-## Editing the curriculum
+## Editing
 
-Edit `data/curriculum.json` or `data/papers.json`, then run:
+Edit `data/posts.json`, then:
 
 ```powershell
-python scripts/build.py
+python scripts\build.py
+git add -A; git commit -m "Update notes"; git push
 ```
 
-Progress is stored in your browser's `localStorage` (no backend). Use **Export progress** on the home page to back it up as JSON.
-
-## Credits & sources
-
-Built from public work of:
-- **Sebastian Raschka** — [Ahead of AI](https://magazine.sebastianraschka.com/), [LLM Architecture Gallery](https://sebastianraschka.com/llm-architecture-gallery/), [LLMs from Scratch](https://github.com/rasbt/LLMs-from-scratch)
-- **Maarten Grootendorst** — [A Visual Guide series](https://newsletter.maartengrootendorst.com/)
-- **Anthropic**, **Karpathy**, **Hugging Face**, and the authors of the cited papers.
-
-Only links and short summaries are included; all rights remain with the original authors.
+The GitHub Actions workflow republishes `docs/` to GitHub Pages automatically.
